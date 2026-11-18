@@ -1,0 +1,8 @@
+{{!-- Bản "chưa làm" cho trang tĩnh (layout tinh chỉ có Tailwind, không có Bootstrap) --}}
+<div class="py-16 text-center">
+  <span class="mb-3 inline-block rounded bg-amber-300 px-2 py-0.5 text-xs font-semibold">Chưa làm</span>
+  <h1 class="text-2xl font-semibold">{{trang.ma}} {{trang.ten}}</h1>
+  <p class="mt-2 text-slate-600">Trang này chưa làm. Người phụ trách: <strong>{{trang.nguoi}}</strong> (module <code>{{trang.module}}</code>).</p>
+  <p class="text-slate-600">Đường dẫn: <code>{{trang.duongDan}}</code></p>
+  <a class="mt-4 inline-block text-blue-700 underline" href="/so-do-trang">Xem sơ đồ trang</a>
+</div>

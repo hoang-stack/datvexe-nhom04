@@ -1,0 +1,66 @@
+{{!-- Layout quản trị (Bootstrap) cho trang Q và N.
+      Menu trái theo vai trò (partial menu-quan-tri), breadcrumb tự tạo từ tieuDe và duongDanCha:
+        res.render('danh-muc/views/ben-xe-sua', {
+          layout: 'quan-tri',
+          tieuDe: 'Sửa bến xe',
+          duongDanCha: [{ ten: 'Bến xe', url: '/quan-tri/ben-xe' }],
+        }) --}}
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{csrfToken}}" />
+    <title>{{#if tieuDe}}{{tieuDe}} | {{/if}}Quản trị {{tenUngDung}}</title>
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="/css/ung-dung.css" />
+    {{#each css}}<link rel="stylesheet" href="{{this}}" />{{/each}}
+  </head>
+  <body class="bg-body-tertiary">
+    <div class="d-flex min-vh-100">
+      <aside class="khung-menu-quan-tri text-bg-dark d-none d-lg-flex flex-column flex-shrink-0 p-3">
+        {{> menu-quan-tri}}
+      </aside>
+
+      <div class="offcanvas offcanvas-start text-bg-dark" tabindex="-1" id="menuQuanTri" aria-labelledby="tieuDeMenuQuanTri">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title fs-5" id="tieuDeMenuQuanTri">Menu</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">{{> menu-quan-tri}}</div>
+      </div>
+
+      <div class="flex-grow-1 d-flex flex-column min-w-0">
+        <header class="navbar bg-body border-bottom px-3 py-2">
+          <div class="d-flex align-items-center gap-2 min-w-0">
+            <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas"
+              data-bs-target="#menuQuanTri" aria-controls="menuQuanTri" aria-label="Mở menu">
+              <i class="bi bi-list"></i>
+            </button>
+            {{> breadcrumb}}
+          </div>
+          {{#if nguoiDung}}
+            <div class="d-flex align-items-center gap-2">
+              <span class="small text-body-secondary d-none d-sm-inline"><i class="bi bi-person-circle"></i> {{nguoiDung.hoTen}}</span>
+              <form method="post" action="/dang-xuat">
+                {{> form/csrf}}
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Đăng xuất</button>
+              </form>
+            </div>
+          {{/if}}
+        </header>
+
+        <main class="p-3 p-lg-4">
+          {{> thong-bao}}
+          {{{body}}}
+        </main>
+      </div>
+    </div>
+
+    {{> xac-nhan}}
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="/js/chung.js"></script>
+    {{#each js}}<script type="module" src="{{this}}"></script>{{/each}}
+  </body>
+</html>

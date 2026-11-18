@@ -1,0 +1,81 @@
+{{!-- Trang mẫu: mỗi khối dưới đây là một cách dùng partial dùng chung. Chép sang view của module mình.
+      Route và dữ liệu: src/trang-chung.js --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Mẫu giao diện</h1>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Chọn layout">
+    <a class="btn btn-outline-secondary {{#if (giong layout 'khach')}}active{{/if}}" href="/mau-giao-dien">Layout khách</a>
+    <a class="btn btn-outline-secondary {{#if (giong layout 'quan-tri')}}active{{/if}}" href="/mau-giao-dien?layout=quan-tri">Layout quản trị</a>
+  </div>
+</div>
+<p class="text-body-secondary">Dữ liệu giả, không đọc hoặc ghi CSDL. Mã nguồn: <code>src/trang-chung.js</code> và <code>src/views/chung/mau-giao-dien.hbs</code>.</p>
+
+<h2 class="h5 mt-4">1. Bảng có tìm kiếm, bộ lọc, phân trang, xác nhận xóa</h2>
+{{#*inline "bo-loc"}}
+  <div class="col-auto">
+    <select name="tinh" class="form-select" aria-label="Lọc theo tỉnh">
+      <option value="">Mọi tỉnh/thành</option>
+      {{#each dsTinh}}<option value="{{giaTri}}" {{chon giaTri ../tinh}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+{{/inline}}
+{{#> bang timKiem=true goiYTim="Tìm theo tên bến (gõ không dấu được)" boLoc=true nutThem="#form-mau" nhanNutThem="Thêm bến" phanTrang=phanTrang}}
+  <thead>
+    <tr><th>#</th><th>Tên bến</th><th>Tỉnh/thành</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td>{{id}}</td>
+        <td>{{ten}}</td>
+        <td>{{tinhThanh}}</td>
+        <td>{{> trang-thai loai="chuyen" ma=trangThai}}</td>
+        <td class="text-end">
+          <form method="post" action="/mau-giao-dien/xoa/{{id}}" class="d-inline" data-xac-nhan="Xóa {{ten}}? (trang mẫu không xóa thật)">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=5 noiDung="Không tìm thấy bến nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}
+
+<h2 class="h5 mt-5" id="form-mau">2. Form kiểm tra bằng zod, lỗi hiện dưới từng ô, giữ dữ liệu đã nhập</h2>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <p class="small text-body-secondary">Thử bỏ trống tên, nhập số điện thoại sai rồi bấm Lưu. Đúng hết thì có thông báo flash.</p>
+    <form method="post" action="/mau-giao-dien" novalidate>
+      {{> form/csrf}}
+      {{> form/loi-chung}}
+      <div class="row">
+        <div class="col-md-6">{{> form/o-nhap ten="ten" nhan="Tên bến" batBuoc=true goiY="Bến xe Miền Đông mới"}}</div>
+        <div class="col-md-6">{{> form/o-chon ten="tinhThanh" nhan="Tỉnh/thành" luaChon=dsTinh goiY="Chọn tỉnh/thành" batBuoc=true}}</div>
+        <div class="col-md-6">{{> form/o-nhap ten="soDienThoai" nhan="Số điện thoại" kieu="tel" batBuoc=true huongDan="10 số, bắt đầu bằng 0"}}</div>
+        <div class="col-12">{{> form/o-van-ban ten="ghiChu" nhan="Ghi chú" soDong=2}}</div>
+      </div>
+      <button class="btn btn-primary" type="submit">Lưu</button>
+    </form>
+  </div>
+</div>
+
+<h2 class="h5 mt-5">3. Thẻ chuyến, định dạng tiền và ngày giờ, nhãn trạng thái</h2>
+{{> the-chuyen chuyenMau}}
+<ul class="small">
+  <li><code>\{{tien 300000}}</code> → {{tien 300000}}</li>
+  <li><code>\{{ngayGio chuyenMau.gioKhoiHanh}}</code> → {{ngayGio chuyenMau.gioKhoiHanh}}</li>
+  <li><code>\{{thu chuyenMau.gioKhoiHanh}}</code> → {{thu chuyenMau.gioKhoiHanh}}</li>
+  <li>
+    Đặt chỗ:
+    {{> trang-thai loai="dat_cho" ma="pending"}} {{> trang-thai loai="dat_cho" ma="paid"}}
+    {{> trang-thai loai="dat_cho" ma="cancelled"}} {{> trang-thai loai="dat_cho" ma="expired"}}
+    {{> trang-thai loai="dat_cho" ma="checked_in"}}
+  </li>
+</ul>
+
+<h2 class="h5 mt-5">4. Gọi AJAX bằng goiApi (public/js/chung.js)</h2>
+<p class="small text-body-secondary">Nút dưới gọi <code>GET /suc-khoe</code> và <code>GET /api/chuyen/1/ghe</code> (chưa làm, trả lỗi 501 tiếng Việt).</p>
+<button class="btn btn-outline-primary btn-sm" type="button" data-thu-api="/suc-khoe">Gọi /suc-khoe</button>
+<button class="btn btn-outline-primary btn-sm" type="button" data-thu-api="/api/chuyen/1/ghe">Gọi /api/chuyen/1/ghe</button>
+<pre class="small bg-body-tertiary border rounded p-3 mt-2" data-ket-qua-api>Chưa gọi</pre>

@@ -1,0 +1,8 @@
+{{!-- Ô nhập nhiều dòng: {{> form/o-van-ban ten="moTa" nhan="Mô tả" soDong=4 giaTri=khuyenMai.moTa}} --}}
+<div class="mb-3">
+  <label for="o-{{ten}}" class="form-label">{{nhan}}{{#if batBuoc}} <span class="text-danger">*</span>{{/if}}</label>
+  <textarea class="form-control{{#if (lookup loi ten)}} is-invalid{{/if}}" id="o-{{ten}}" name="{{ten}}"
+    rows="{{#if soDong}}{{soDong}}{{else}}3{{/if}}" {{#if batBuoc}}required{{/if}}>{{#if duLieu}}{{lookup duLieu ten}}{{else}}{{giaTri}}{{/if}}</textarea>
+  {{#if (lookup loi ten)}}<div class="invalid-feedback">{{lookup loi ten}}</div>{{/if}}
+  {{#if huongDan}}<div class="form-text">{{huongDan}}</div>{{/if}}
+</div>

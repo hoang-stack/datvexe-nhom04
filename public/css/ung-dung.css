@@ -1,0 +1,28 @@
+/* CSS bổ sung cho trang Bootstrap (layout khách, layout quản trị).
+   Ưu tiên class có sẵn của Bootstrap; chỉ thêm ở đây khi Bootstrap không có. */
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.khung-menu-quan-tri {
+  width: 250px;
+}
+
+.menu-nhom {
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.5);
+  list-style: none;
+}
+
+.the-chuyen {
+  transition: box-shadow 0.15s ease;
+}
+
+.the-chuyen:hover {
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
+}

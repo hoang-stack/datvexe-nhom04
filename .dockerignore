@@ -1,0 +1,12 @@
+node_modules
+.git
+.github
+.cursor
+.vscode
+.env
+docs
+tests
+uploads/*
+!uploads/.gitkeep
+public/css/tinh.css
+*.log

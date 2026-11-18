@@ -1,0 +1,37 @@
+{{!-- Layout tĩnh cho S01-S04 (Phúc): CHỈ nạp Tailwind (public/css/tinh.css, build bằng npm run build:css),
+      không nạp Bootstrap. Class Tailwind chỉ được quét trong layout này, src/views/chung/*-tinh.hbs
+      và src/modules/noi-dung/views/tinh/ (xem src/styles/tinh.css). --}}
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{csrfToken}}" />
+    <title>{{#if tieuDe}}{{tieuDe}} | {{/if}}{{tenUngDung}}</title>
+    <link rel="stylesheet" href="/css/tinh.css" />
+  </head>
+  <body class="flex min-h-screen flex-col bg-white text-slate-800">
+    <header class="border-b border-slate-200">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <a href="/" class="text-lg font-semibold text-blue-700">{{tenUngDung}}</a>
+        <nav class="flex flex-wrap gap-4 text-sm">
+          <a class="hover:text-blue-700" href="/">Đặt vé</a>
+          <a class="hover:text-blue-700" href="/gioi-thieu">Giới thiệu</a>
+          <a class="hover:text-blue-700" href="/hoi-dap">Hỏi đáp</a>
+          <a class="hover:text-blue-700" href="/lien-he">Liên hệ</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      {{#each thongBao}}
+        <div class="mb-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3" role="status">{{noiDung}}</div>
+      {{/each}}
+      {{{body}}}
+    </main>
+
+    <footer class="border-t border-slate-200 bg-slate-50">
+      <div class="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-600">&copy; {{nam}} {{tenUngDung}}</div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+# Chạy lint và test cho mỗi Pull Request và mỗi lần đẩy lên main.
+name: Kiểm tra
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint-va-test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: datvexe
+          POSTGRES_PASSWORD: datvexe_dev
+          POSTGRES_DB: datvexe_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U datvexe -d datvexe_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://datvexe:datvexe_dev@localhost:5432/datvexe_test
+      SESSION_SECRET: chi-dung-trong-ci
+      TZ: Asia/Ho_Chi_Minh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run ai:dong-bo -- --kiem-tra
+      - run: npm test
+      - run: npm run build:css
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ảnh Docker
+        run: docker build -t datvexe-app .

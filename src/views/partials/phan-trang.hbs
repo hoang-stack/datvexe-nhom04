@@ -1,0 +1,21 @@
+{{!-- Phân trang, nhận object từ src/lib/phan-trang.js: {{> phan-trang phanTrang}} --}}
+<div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+  <span class="small text-body-secondary">{{tong}} dòng{{#if (lonHon tongTrang 1)}} · trang {{trang}}/{{tongTrang}}{{/if}}</span>
+  {{#if (lonHon tongTrang 1)}}
+    <nav aria-label="Phân trang">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {{#unless truoc}}disabled{{/unless}}">
+          <a class="page-link" href="{{#if truoc}}{{truoc}}{{else}}#{{/if}}" aria-label="Trang trước">&laquo;</a>
+        </li>
+        {{#each cacTrang}}
+          <li class="page-item {{#if dangXem}}active{{/if}}">
+            <a class="page-link" href="{{url}}" {{#if dangXem}}aria-current="page"{{/if}}>{{so}}</a>
+          </li>
+        {{/each}}
+        <li class="page-item {{#unless sau}}disabled{{/unless}}">
+          <a class="page-link" href="{{#if sau}}{{sau}}{{else}}#{{/if}}" aria-label="Trang sau">&raquo;</a>
+        </li>
+      </ul>
+    </nav>
+  {{/if}}
+</div>

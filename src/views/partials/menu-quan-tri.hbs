@@ -1,0 +1,33 @@
+{{!-- Menu trái của layout quản trị: quản trị viên thấy hết, nhân viên chỉ thấy mục soát vé. --}}
+<a href="{{#if (coVaiTro nguoiDung 'quan_tri')}}/quan-tri{{else}}/nhan-vien{{/if}}"
+  class="d-flex align-items-center mb-3 text-white text-decoration-none fw-semibold">
+  <i class="bi bi-bus-front me-2"></i> Quản trị
+</a>
+<ul class="nav nav-pills flex-column gap-1 small">
+  {{#if (coVaiTro nguoiDung 'quan_tri')}}
+    <li class="nav-item"><a class="nav-link text-white {{dangO duongDan '/quan-tri' chinhXac=true}}" href="/quan-tri"><i class="bi bi-speedometer2 me-2"></i>Tổng quan</a></li>
+
+    <li class="menu-nhom">Vận hành</li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/chuyen'}}" href="/quan-tri/chuyen"><i class="bi bi-calendar-week me-2"></i>Chuyến và lịch chạy</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/dat-cho'}}" href="/quan-tri/dat-cho"><i class="bi bi-ticket-perforated me-2"></i>Đặt chỗ</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/nhan-vien'}}" href="/nhan-vien"><i class="bi bi-qr-code-scan me-2"></i>Soát vé</a></li>
+
+    <li class="menu-nhom">Danh mục</li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/ben-xe'}}" href="/quan-tri/ben-xe"><i class="bi bi-geo-alt me-2"></i>Bến xe, điểm đón/trả</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/tuyen'}}" href="/quan-tri/tuyen"><i class="bi bi-signpost-split me-2"></i>Tuyến</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/so-do-ghe'}}" href="/quan-tri/so-do-ghe"><i class="bi bi-grid-3x3-gap me-2"></i>Sơ đồ ghế</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/xe'}}" href="/quan-tri/xe"><i class="bi bi-truck-front me-2"></i>Xe</a></li>
+
+    <li class="menu-nhom">Nội dung</li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/tin-tuc'}}" href="/quan-tri/tin-tuc"><i class="bi bi-newspaper me-2"></i>Tin tức</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/khuyen-mai'}}" href="/quan-tri/khuyen-mai"><i class="bi bi-gift me-2"></i>Khuyến mãi</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/noi-dung'}}" href="/quan-tri/noi-dung"><i class="bi bi-question-circle me-2"></i>FAQ và chính sách</a></li>
+
+    <li class="menu-nhom">Hệ thống</li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/nguoi-dung'}}" href="/quan-tri/nguoi-dung"><i class="bi bi-people me-2"></i>Người dùng</a></li>
+    <li><a class="nav-link text-white {{dangO duongDan '/quan-tri/bao-cao'}}" href="/quan-tri/bao-cao"><i class="bi bi-graph-up me-2"></i>Báo cáo</a></li>
+  {{else if (coVaiTro nguoiDung 'nhan_vien')}}
+    <li><a class="nav-link text-white {{dangO duongDan '/nhan-vien'}}" href="/nhan-vien"><i class="bi bi-qr-code-scan me-2"></i>Chuyến hôm nay</a></li>
+  {{/if}}
+</ul>
+<div class="mt-auto pt-3 small"><a class="link-light" href="/"><i class="bi bi-box-arrow-up-right me-1"></i>Xem trang khách</a></div>

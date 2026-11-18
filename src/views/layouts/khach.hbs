@@ -1,0 +1,85 @@
+{{!-- Layout khách (Bootstrap) cho trang K, T. BẢN KHUNG: Trúc Đào hoàn thiện theo Figma K00
+      (menu thu gọn trên điện thoại, chân trang, chỗ chừa khung chat của Hoàng).
+      View thêm JS/CSS riêng bằng biến js, css: res.render('...', { js: ['/js/chon-ghe.js'] }) --}}
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{csrfToken}}" />
+    <title>{{#if tieuDe}}{{tieuDe}} | {{/if}}{{tenUngDung}}</title>
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="/css/ung-dung.css" />
+    {{#each css}}<link rel="stylesheet" href="{{this}}" />{{/each}}
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg bg-body border-bottom">
+      <div class="container">
+        <a class="navbar-brand fw-semibold" href="/"><i class="bi bi-bus-front"></i> {{tenUngDung}}</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuKhach"
+          aria-controls="menuKhach" aria-expanded="false" aria-label="Mở menu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="menuKhach">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link {{dangO duongDan '/tim-chuyen'}}" href="/tim-chuyen">Tìm chuyến</a></li>
+            <li class="nav-item"><a class="nav-link {{dangO duongDan '/tra-cuu'}}" href="/tra-cuu">Tra cứu vé</a></li>
+            <li class="nav-item"><a class="nav-link {{dangO duongDan '/khuyen-mai'}}" href="/khuyen-mai">Khuyến mãi</a></li>
+            <li class="nav-item"><a class="nav-link {{dangO duongDan '/tin-tuc'}}" href="/tin-tuc">Tin tức</a></li>
+          </ul>
+          {{#if nguoiDung}}
+            <div class="dropdown">
+              <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-circle"></i> {{nguoiDung.hoTen}}
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                {{#if (coVaiTro nguoiDung "quan_tri")}}<li><a class="dropdown-item" href="/quan-tri">Trang quản trị</a></li>{{/if}}
+                {{#if (coVaiTro nguoiDung "nhan_vien")}}<li><a class="dropdown-item" href="/nhan-vien">Soát vé</a></li>{{/if}}
+                <li><a class="dropdown-item" href="/tai-khoan">Tài khoản</a></li>
+                <li><a class="dropdown-item" href="/tai-khoan/ve-cua-toi">Vé của tôi</a></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <form method="post" action="/dang-xuat">
+                    {{> form/csrf}}
+                    <button class="dropdown-item" type="submit">Đăng xuất</button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          {{else}}
+            <div class="d-flex gap-2">
+              <a class="btn btn-outline-primary" href="/dang-nhap">Đăng nhập</a>
+              <a class="btn btn-primary" href="/dang-ky">Đăng ký</a>
+            </div>
+          {{/if}}
+        </div>
+      </div>
+    </nav>
+
+    <main class="flex-grow-1 py-4">
+      <div class="container">
+        {{> thong-bao}}
+        {{{body}}}
+      </div>
+    </main>
+
+    <footer class="border-top bg-body-tertiary py-4 mt-auto">
+      <div class="container d-flex flex-column flex-md-row gap-3 justify-content-between small">
+        <span>&copy; {{nam}} {{tenUngDung}}</span>
+        <nav class="d-flex flex-wrap gap-3">
+          <a href="/gioi-thieu">Giới thiệu</a>
+          <a href="/chinh-sach/huy-ve">Chính sách hủy vé</a>
+          <a href="/hoi-dap">Câu hỏi thường gặp</a>
+          <a href="/lien-he">Liên hệ</a>
+        </nav>
+      </div>
+    </footer>
+
+    {{> tro-ly/khung-chat}}
+    {{> xac-nhan}}
+    <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="/js/chung.js"></script>
+    {{#each js}}<script type="module" src="{{this}}"></script>{{/each}}
+  </body>
+</html>

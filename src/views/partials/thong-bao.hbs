@@ -1,0 +1,7 @@
+{{!-- Thông báo flash (req.thongBao(...) ở thao tác trước), layout tự chèn. --}}
+{{#each thongBao}}
+  <div class="alert alert-{{loai}} alert-dismissible fade show" role="alert">
+    {{noiDung}}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+  </div>
+{{/each}}

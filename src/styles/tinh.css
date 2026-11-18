@@ -1,0 +1,7 @@
+/* Nguồn CSS cho trang tĩnh S01-S04 (Tailwind CSS v4). Build: npm run build:css -> public/css/tinh.css
+   Chỉ quét class trong các file dưới đây, để Tailwind không lẫn vào trang ứng dụng (Bootstrap). */
+@import 'tailwindcss' source(none);
+
+@source "../views/layouts/tinh.hbs";
+@source "../views/chung/*-tinh.hbs";
+@source "../modules/noi-dung/views/tinh";

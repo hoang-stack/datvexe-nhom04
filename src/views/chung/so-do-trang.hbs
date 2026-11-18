@@ -1,0 +1,23 @@
+<h1 class="h3 mb-1">Sơ đồ trang</h1>
+<p class="text-body-secondary">
+  Toàn bộ {{danhSach.length}} trang theo file phân công. Trang có tham số (<code>:id</code>, <code>:slug</code>...) mở bằng giá trị mẫu.
+  Cách dùng các partial dùng chung xem ở <a href="/mau-giao-dien">trang mẫu giao diện</a>.
+</p>
+
+{{#> bang}}
+  <thead>
+    <tr><th>Mã</th><th>Trang</th><th>Đường dẫn</th><th>Người làm</th><th>Module</th><th>Quyền</th></tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td><span class="badge text-bg-light border">{{ma}}</span></td>
+        <td>{{ten}}</td>
+        <td><a href="{{lienKet}}"><code>{{duongDan}}</code></a></td>
+        <td>{{nguoi}}</td>
+        <td><code>{{module}}</code></td>
+        <td class="small">{{#if vaiTro}}{{vaiTro}}{{else}}ai cũng xem được{{/if}}</td>
+      </tr>
+    {{/each}}
+  </tbody>
+{{/bang}}

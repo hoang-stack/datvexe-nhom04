@@ -1,0 +1,44 @@
+{{!-- Bảng danh sách có ô tìm, bộ lọc và phân trang. Dùng dạng khối, phần giữa là <thead> và <tbody>:
+
+  {{#> bang timKiem=true goiYTim="Tìm theo tên bến" phanTrang=phanTrang}}
+    <thead><tr><th>Tên bến</th><th>Tỉnh</th><th class="text-end">Thao tác</th></tr></thead>
+    <tbody>
+      {{#each danhSach}}
+        <tr><td>{{ten}}</td><td>{{tinhThanh}}</td><td class="text-end">...</td></tr>
+      {{else}}
+        {{> dong-trong cot=3}}
+      {{/each}}
+    </tbody>
+  {{/bang}}
+
+  Ô tìm gửi GET ?q=...; giá trị đang tìm đọc từ biến `q` của view.
+  Thêm bộ lọc: khai báo {{#*inline "bo-loc"}}<div class="col-auto">...</div>{{/inline}} trong view và truyền boLoc=true.
+  Nút thêm mới: truyền nutThem="/quan-tri/ben-xe/them" (và nhanNutThem nếu muốn đổi chữ). --}}
+<div class="card shadow-sm">
+  {{#if (hoac timKiem boLoc nutThem)}}
+    <div class="card-header bg-body py-3">
+      <div class="d-flex flex-wrap gap-2 justify-content-between">
+        <form method="get" class="row g-2 flex-grow-1" role="search">
+          {{#if timKiem}}
+            <div class="col-12 col-sm-6 col-lg-4">
+              <input type="search" name="q" value="{{q}}" class="form-control" placeholder="{{#if goiYTim}}{{goiYTim}}{{else}}Tìm kiếm{{/if}}" aria-label="Tìm kiếm" />
+            </div>
+          {{/if}}
+          {{#if boLoc}}{{> bo-loc}}{{/if}}
+          <div class="col-auto"><button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i> Lọc</button></div>
+        </form>
+        {{#if nutThem}}
+          <a class="btn btn-primary" href="{{nutThem}}"><i class="bi bi-plus-lg"></i> {{#if nhanNutThem}}{{nhanNutThem}}{{else}}Thêm mới{{/if}}</a>
+        {{/if}}
+      </div>
+    </div>
+  {{/if}}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      {{> @partial-block}}
+    </table>
+  </div>
+  {{#if phanTrang}}
+    <div class="card-footer bg-body">{{> phan-trang phanTrang}}</div>
+  {{/if}}
+</div>

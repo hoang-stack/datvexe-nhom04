@@ -1,0 +1,6 @@
+// Module tro-ly (Hoàng): handler cho từng trang.
+// Handler đọc yêu cầu, gọi hàm trong truy-van.js (hoặc dung-chung.js của module khác),
+// rồi res.render('tro-ly/views/<ten-view>', { ... }) hoặc res.json(...).
+// Express 5 tự bắt lỗi của hàm async, không cần try/catch chỉ để gọi next(loi).
+
+module.exports = {};

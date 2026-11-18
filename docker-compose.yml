@@ -1,0 +1,52 @@
+# docker compose up --build    chạy toàn bộ: app http://localhost:3000, hộp thư giả http://localhost:8025
+# docker compose up -d db mailpit   chỉ chạy CSDL + hộp thư, còn app chạy trên máy bằng npm run dev
+name: datvexe
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: datvexe
+      POSTGRES_PASSWORD: datvexe_dev
+      POSTGRES_DB: datvexe
+      TZ: Asia/Ho_Chi_Minh
+      PGTZ: Asia/Ho_Chi_Minh
+    ports:
+      - '5433:5432' # cổng 5433 trên máy, tránh đụng PostgreSQL cài sẵn ở 5432
+    volumes:
+      # PostgreSQL 18 lưu dữ liệu trong /var/lib/postgresql (không còn /data như bản cũ)
+      - db-data:/var/lib/postgresql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U datvexe -d datvexe']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    ports:
+      - '8025:8025' # giao diện xem email
+      - '1025:1025' # SMTP
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://datvexe:datvexe_dev@db:5432/datvexe
+      SESSION_SECRET: chi-dung-de-demo-doi-khi-trien-khai-that
+      APP_URL: http://localhost:3000
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    ports:
+      - '3000:3000'
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  db-data:
+  uploads:

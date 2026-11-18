@@ -1,0 +1,14 @@
+{{!-- Ô chọn (select). luaChon là mảng { giaTri, nhan }:
+  {{> form/o-chon ten="tinhThanh" nhan="Tỉnh/thành" luaChon=dsTinh goiY="Chọn tỉnh/thành" batBuoc=true}}
+  Giữ lựa chọn cũ từ `duLieu` (khi nhập sai) hoặc `giaTri` (khi mở form sửa). --}}
+<div class="mb-3">
+  <label for="o-{{ten}}" class="form-label">{{nhan}}{{#if batBuoc}} <span class="text-danger">*</span>{{/if}}</label>
+  <select class="form-select{{#if (lookup loi ten)}} is-invalid{{/if}}" id="o-{{ten}}" name="{{ten}}" {{#if batBuoc}}required{{/if}}>
+    {{#if goiY}}<option value="">{{goiY}}</option>{{/if}}
+    {{#each luaChon}}
+      <option value="{{giaTri}}" {{#if ../duLieu}}{{chon giaTri (lookup ../duLieu ../ten)}}{{else}}{{chon giaTri ../giaTri}}{{/if}}>{{nhan}}</option>
+    {{/each}}
+  </select>
+  {{#if (lookup loi ten)}}<div class="invalid-feedback">{{lookup loi ten}}</div>{{/if}}
+  {{#if huongDan}}<div class="form-text">{{huongDan}}</div>{{/if}}
+</div>

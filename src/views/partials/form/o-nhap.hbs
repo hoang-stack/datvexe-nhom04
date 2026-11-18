@@ -1,0 +1,23 @@
+{{!-- Ô nhập có nhãn và lỗi dưới ô. Tự lấy giá trị cũ từ `duLieu` và lỗi từ `loi` (kiemTraForm truyền vào).
+  {{> form/o-nhap ten="ten" nhan="Tên bến" batBuoc=true}}
+  {{> form/o-nhap ten="email" nhan="Email" kieu="email" tuDong="email"}}
+  {{> form/o-nhap ten="giaCoBan" nhan="Giá cơ bản" kieu="number" giaTri=tuyen.giaCoBan huongDan="Đơn vị: đồng"}}
+  Tham số: ten, nhan, kieu (text|email|password|number|date|datetime-local|tel), batBuoc, giaTri
+  (giá trị ban đầu khi sửa), goiY (placeholder), huongDan (dòng chữ nhỏ dưới ô), tuDong (autocomplete).
+  Ô mật khẩu không bao giờ điền lại giá trị cũ. --}}
+<div class="mb-3">
+  <label for="o-{{ten}}" class="form-label">{{nhan}}{{#if batBuoc}} <span class="text-danger">*</span>{{/if}}</label>
+  <input
+    type="{{#if kieu}}{{kieu}}{{else}}text{{/if}}"
+    class="form-control{{#if (lookup loi ten)}} is-invalid{{/if}}"
+    id="o-{{ten}}"
+    name="{{ten}}"
+    {{#unless (giong kieu 'password')}}value="{{#if duLieu}}{{lookup duLieu ten}}{{else}}{{giaTri}}{{/if}}"{{/unless}}
+    {{#if batBuoc}}required{{/if}}
+    {{#if goiY}}placeholder="{{goiY}}"{{/if}}
+    {{#if tuDong}}autocomplete="{{tuDong}}"{{/if}}
+    {{#if (lookup loi ten)}}aria-describedby="loi-{{ten}}"{{/if}}
+  />
+  {{#if (lookup loi ten)}}<div class="invalid-feedback" id="loi-{{ten}}">{{lookup loi ten}}</div>{{/if}}
+  {{#if huongDan}}<div class="form-text">{{huongDan}}</div>{{/if}}
+</div>

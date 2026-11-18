@@ -1,0 +1,23 @@
+{{!-- Hộp xác nhận trước khi xóa/hủy, layout đã chèn sẵn. Chỉ cần thêm data-xac-nhan vào form:
+
+  <form method="post" action="/quan-tri/ben-xe/{{id}}/xoa" data-xac-nhan="Xóa bến {{ten}}?">
+    {{> form/csrf}}
+    <button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
+  </form>
+
+  public/js/chung.js chặn lần gửi đầu, hiện hộp này, bấm Đồng ý mới gửi thật. --}}
+<div class="modal fade" id="hopXacNhan" tabindex="-1" aria-labelledby="tieuDeHopXacNhan" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="tieuDeHopXacNhan">Xác nhận</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body" data-noi-dung></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Không</button>
+        <button type="button" class="btn btn-danger" data-dong-y>Đồng ý</button>
+      </div>
+    </div>
+  </div>
+</div>

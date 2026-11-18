@@ -1,0 +1,5 @@
+{{!-- Lỗi không thuộc ô nào (ví dụ "Email hoặc mật khẩu không đúng"), đặt ở đầu form: {{> form/loi-chung}}
+      Trong xu-ly.js: res.status(400).render(view, { loi: { _chung: 'Email hoặc mật khẩu không đúng' }, duLieu: req.body }) --}}
+{{#if loi._chung}}
+  <div class="alert alert-danger" role="alert">{{loi._chung}}</div>
+{{/if}}

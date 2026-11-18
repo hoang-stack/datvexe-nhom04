@@ -1,0 +1,10 @@
+{{!-- Breadcrumb của layout quản trị: Quản trị > (duongDanCha...) > tieuDe --}}
+<nav aria-label="breadcrumb" class="min-w-0">
+  <ol class="breadcrumb mb-0 small text-truncate">
+    <li class="breadcrumb-item"><a href="{{#if (coVaiTro nguoiDung 'nhan_vien')}}/nhan-vien{{else}}/quan-tri{{/if}}">Quản trị</a></li>
+    {{#each duongDanCha}}
+      <li class="breadcrumb-item"><a href="{{url}}">{{ten}}</a></li>
+    {{/each}}
+    {{#if tieuDe}}<li class="breadcrumb-item active" aria-current="page">{{tieuDe}}</li>{{/if}}
+  </ol>
+</nav>

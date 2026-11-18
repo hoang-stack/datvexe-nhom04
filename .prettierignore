@@ -1,0 +1,7 @@
+node_modules
+uploads
+public/css/tinh.css
+package-lock.json
+*.sql
+*.hbs
+.github/copilot-instructions.md

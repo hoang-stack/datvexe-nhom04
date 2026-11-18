@@ -1,0 +1,7 @@
+{{!-- Dòng báo "chưa có dữ liệu" trong bảng: {{> dong-trong cot=4}} hoặc {{> dong-trong cot=4 noiDung="Không tìm thấy bến nào"}} --}}
+<tr>
+  <td colspan="{{cot}}" class="text-center text-body-secondary py-5">
+    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+    {{#if noiDung}}{{noiDung}}{{else}}Chưa có dữ liệu{{/if}}
+  </td>
+</tr>
