@@ -1,0 +1,23 @@
+{{!-- Q02 Thêm/sửa bến xe. Thêm bến thì tự tạo một điểm đón/trả trùng tên tại bến. --}}
+<h1 class="h3 mb-3">{{tieuDe}}</h1>
+<div class="card shadow-sm col-xl-8 px-0">
+  <div class="card-body">
+    <form method="post" action="{{hanhDong}}" novalidate>
+      {{> form/csrf}}
+      {{> form/loi-chung}}
+      <div class="row">
+        <div class="col-md-7">{{> form/o-nhap ten="ten" nhan="Tên bến" batBuoc=true giaTri=benXe.ten goiY="Bến xe Miền Đông mới"}}</div>
+        <div class="col-md-5">{{> form/o-nhap ten="tinhThanh" nhan="Tỉnh/thành" batBuoc=true giaTri=benXe.tinhThanh goiY="TP. Hồ Chí Minh"}}</div>
+        <div class="col-12">{{> form/o-nhap ten="diaChi" nhan="Địa chỉ" batBuoc=true giaTri=benXe.diaChi}}</div>
+        <div class="col-md-5">{{> form/o-nhap ten="soDienThoai" nhan="Số điện thoại" kieu="tel" giaTri=benXe.soDienThoai huongDan="Không bắt buộc. 10 số, bắt đầu bằng 0"}}</div>
+      </div>
+      {{#unless laSua}}
+        <p class="small text-body-secondary"><i class="bi bi-info-circle"></i> Lưu xong, bến có sẵn một điểm đón/trả cùng tên để xếp vào tuyến.</p>
+      {{/unless}}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+        <a class="btn btn-outline-secondary" href="/quan-tri/ben-xe">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>
