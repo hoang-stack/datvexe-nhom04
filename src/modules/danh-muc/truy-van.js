@@ -300,7 +300,100 @@ const luuDiemDung = (tuyenId, diemDung) =>
     return true;
   });
 
+// ---------- Sơ đồ ghế (Q04) ----------
+
+dangKyThongBaoLoi({
+  so_do_ghe_ten_key: 'Đã có sơ đồ cùng tên',
+  xe_so_do_ghe_fkey: 'Sơ đồ đang được xe sử dụng, không xóa được',
+});
+
+const COT_SO_DO = `s.id, s.ten, s.so_tang AS "soTang", s.so_hang AS "soHang", s.so_cot AS "soCot",
+  s.tong_ghe AS "tongGhe"`;
+
+async function danhSachSoDo() {
+  const { rows } = await db.query(
+    `SELECT ${COT_SO_DO}, (SELECT count(*) FROM xe WHERE xe.so_do_ghe_id = s.id) AS "soXe"
+     FROM so_do_ghe s ORDER BY s.ten`,
+  );
+  return rows;
+}
+
+/** Sơ đồ kèm danh sách vị trí ghế (maGhe, tang, hang, cot, loaiGhe); null nếu không có */
+async function laySoDo(id) {
+  const {
+    rows: [soDo],
+  } = await db.query(`SELECT ${COT_SO_DO} FROM so_do_ghe s WHERE s.id = $1`, [id]);
+  if (!soDo) return null;
+  const { rows: viTri } = await db.query(
+    `SELECT ma_ghe AS "maGhe", tang, hang, cot, loai_ghe AS "loaiGhe"
+     FROM so_do_ghe_vi_tri WHERE so_do_id = $1 ORDER BY tang, hang, cot`,
+    [id],
+  );
+  return { ...soDo, viTri };
+}
+
+/** Biển số các xe đang dùng sơ đồ (để cảnh báo trước khi sửa) */
+async function xeDungSoDo(id) {
+  const { rows } = await db.query(
+    'SELECT id, bien_so AS "bienSo" FROM xe WHERE so_do_ghe_id = $1 ORDER BY bien_so',
+    [id],
+  );
+  return rows;
+}
+
+/**
+ * Thêm (id = null) hoặc sửa sơ đồ trong một giao dịch: lưu khung, xóa vị trí cũ, thêm vị trí mới,
+ * cập nhật tong_ghe đúng bằng số vị trí. viTri đã có maGhe. Trả id, null nếu sửa sơ đồ không tồn tại.
+ */
+const luuSoDo = (id, { ten, soTang, soHang, soCot, viTri }) =>
+  db.giaoDich(async (client) => {
+    let soDoId = id;
+    if (soDoId) {
+      const { rowCount } = await client.query(
+        'UPDATE so_do_ghe SET ten = $2, so_tang = $3, so_hang = $4, so_cot = $5 WHERE id = $1',
+        [soDoId, ten, soTang, soHang, soCot],
+      );
+      if (!rowCount) return null;
+      await client.query('DELETE FROM so_do_ghe_vi_tri WHERE so_do_id = $1', [soDoId]);
+    } else {
+      const { rows } = await client.query(
+        'INSERT INTO so_do_ghe (ten, so_tang, so_hang, so_cot) VALUES ($1, $2, $3, $4) RETURNING id',
+        [ten, soTang, soHang, soCot],
+      );
+      soDoId = rows[0].id;
+    }
+    await client.query(
+      `INSERT INTO so_do_ghe_vi_tri (so_do_id, ma_ghe, tang, hang, cot, loai_ghe)
+       SELECT $1, * FROM unnest($2::text[], $3::int[], $4::int[], $5::int[], $6::text[])`,
+      [
+        soDoId,
+        viTri.map((v) => v.maGhe),
+        viTri.map((v) => v.tang),
+        viTri.map((v) => v.hang),
+        viTri.map((v) => v.cot),
+        viTri.map((v) => v.loaiGhe),
+      ],
+    );
+    await client.query(
+      `UPDATE so_do_ghe SET tong_ghe = (SELECT count(*) FROM so_do_ghe_vi_tri WHERE so_do_id = $1)
+       WHERE id = $1`,
+      [soDoId],
+    );
+    return soDoId;
+  });
+
+/** Xóa sơ đồ (vị trí ghế xóa theo); còn xe dùng thì lỗi khóa ngoại. Trả tên, null nếu không có. */
+async function xoaSoDo(id) {
+  const { rows } = await db.query('DELETE FROM so_do_ghe WHERE id = $1 RETURNING ten', [id]);
+  return rows[0]?.ten ?? null;
+}
+
 module.exports = {
+  danhSachSoDo,
+  laySoDo,
+  xeDungSoDo,
+  luuSoDo,
+  xoaSoDo,
   demTuyen,
   danhSachTuyen,
   layTuyen,
