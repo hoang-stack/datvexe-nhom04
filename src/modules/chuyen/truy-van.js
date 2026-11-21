@@ -1,5 +1,201 @@
 // Module chuyen (Trúc Đào): câu SQL cho bảng của module này: chuyen, chuyen_diem_dung.
 // Luôn dùng tham số $1, $2; thao tác nhiều bảng dùng db.giaoDich(...).
-// Cần dữ liệu bảng của người khác thì gọi hàm trong dung-chung.js của module đó.
+// Cần dữ liệu bảng của người khác (tuyến, xe, điểm đón/trả) thì gọi hàm trong dung-chung.js của module đó.
 
-module.exports = {};
+const db = require('../../db');
+const { dangKyThongBaoLoi } = require('../../lib/loi-csdl');
+
+dangKyThongBaoLoi({
+  chuyen_xe_khong_chong_gio: 'Xe này đã có chuyến khác trùng giờ',
+  chuyen_gio_check: 'Giờ đến phải sau giờ khởi hành',
+  chuyen_gia_ve_check: 'Giá vé phải lớn hơn 0',
+  chuyen_xe_bat_buoc_check: 'Chuyến đang bán phải có xe',
+  chuyen_ly_do_huy_check: 'Vui lòng nhập lý do hủy chuyến',
+  chuyen_tuyen_fkey: 'Tuyến không tồn tại',
+  chuyen_xe_fkey: 'Xe không tồn tại',
+});
+
+const MUI_GIO_SQL = `'Asia/Ho_Chi_Minh'`;
+
+// gioKhoiHanhNhap: giá trị ô datetime-local ('2026-11-25T07:30'), hiểu là giờ Việt Nam
+const COT_CHUYEN = `c.id, c.tuyen_id AS "tuyenId", c.xe_id AS "xeId",
+  c.gio_khoi_hanh AS "gioKhoiHanh", c.gio_den_du_kien AS "gioDenDuKien",
+  c.gia_ve::integer AS "giaVe", c.trang_thai AS "trangThai", c.ly_do_huy AS "lyDoHuy",
+  to_char(c.gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL}, 'YYYY-MM-DD"T"HH24:MI') AS "gioKhoiHanhNhap"`;
+
+/** Điều kiện lọc dùng chung cho đếm và lấy trang: tuyenId, trangThai, ngay ('YYYY-MM-DD') */
+function dieuKien({ tuyenId, trangThai, ngay }) {
+  const dk = [];
+  const thamSo = [];
+  if (tuyenId) {
+    thamSo.push(tuyenId);
+    dk.push(`c.tuyen_id = $${thamSo.length}`);
+  }
+  if (trangThai) {
+    thamSo.push(trangThai);
+    dk.push(`c.trang_thai = $${thamSo.length}`);
+  }
+  if (ngay) {
+    thamSo.push(ngay);
+    dk.push(`(c.gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date = $${thamSo.length}::date`);
+  }
+  return { where: dk.length ? `WHERE ${dk.join(' AND ')}` : '', thamSo };
+}
+
+async function demChuyen(loc) {
+  const { where, thamSo } = dieuKien(loc);
+  const {
+    rows: [{ tong }],
+  } = await db.query(`SELECT count(*) AS tong FROM chuyen c ${where}`, thamSo);
+  return tong;
+}
+
+/** Một trang danh sách chuyến, mới nhất lên đầu */
+async function danhSachChuyen(loc, { limit, offset }) {
+  const { where, thamSo } = dieuKien(loc);
+  const n = thamSo.length;
+  const { rows } = await db.query(
+    `SELECT ${COT_CHUYEN} FROM chuyen c ${where}
+     ORDER BY c.gio_khoi_hanh DESC, c.id DESC LIMIT $${n + 1} OFFSET $${n + 2}`,
+    [...thamSo, limit, offset],
+  );
+  return rows;
+}
+
+async function layChuyenQuanTri(id) {
+  const {
+    rows: [chuyen],
+  } = await db.query(`SELECT ${COT_CHUYEN} FROM chuyen c WHERE c.id = $1`, [id]);
+  return chuyen ?? null;
+}
+
+/** Khóa dòng chuyến trong giao dịch để hai người không đổi trạng thái cùng lúc */
+async function khoaChuyen(client, id) {
+  const {
+    rows: [chuyen],
+  } = await client.query(`SELECT ${COT_CHUYEN} FROM chuyen c WHERE c.id = $1 FOR UPDATE`, [id]);
+  return chuyen ?? null;
+}
+
+async function layDiemDungCuaChuyen(chuyenId) {
+  const { rows } = await db.query(
+    `SELECT diem_id AS "diemId", thu_tu AS "thuTu", gio_du_kien AS "gioDuKien", loai
+     FROM chuyen_diem_dung WHERE chuyen_id = $1 ORDER BY thu_tu`,
+    [chuyenId],
+  );
+  return rows;
+}
+
+/** Chép điểm dừng của tuyến vào chuyến: giờ dự kiến = giờ khởi hành + số phút từ lúc đi */
+async function ghiDiemDung(client, chuyenId, diemDung) {
+  await client.query('DELETE FROM chuyen_diem_dung WHERE chuyen_id = $1', [chuyenId]);
+  if (!diemDung.length) return;
+  await client.query(
+    `INSERT INTO chuyen_diem_dung (chuyen_id, diem_id, thu_tu, gio_du_kien, loai)
+     SELECT c.id, d.diem_id, d.thu_tu, c.gio_khoi_hanh + make_interval(mins => d.phut), d.loai
+     FROM chuyen c,
+          unnest($2::int[], $3::int[], $4::int[], $5::text[]) AS d (diem_id, thu_tu, phut, loai)
+     WHERE c.id = $1`,
+    [
+      chuyenId,
+      diemDung.map((d) => d.diemId),
+      diemDung.map((d) => d.thuTu),
+      diemDung.map((d) => d.phutTuLucDi),
+      diemDung.map((d) => d.loai),
+    ],
+  );
+}
+
+/**
+ * Tạo chuyến ở trạng thái draft cùng điểm dừng, trong một giao dịch.
+ * @returns {Promise<number>} id chuyến mới
+ */
+function themChuyen({ tuyenId, xeId, gioKhoiHanhNhap, giaVe, thoiGianPhut, diemDung }) {
+  return db.giaoDich(async (client) => {
+    const {
+      rows: [{ id }],
+    } = await client.query(
+      `WITH gio AS (SELECT ($4::timestamp AT TIME ZONE ${MUI_GIO_SQL}) AS di)
+       INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+       SELECT $1::int, $2::int, gio.di, gio.di + make_interval(mins => $3::int), $5::numeric, 'draft'
+       FROM gio
+       RETURNING id`,
+      [tuyenId, xeId, thoiGianPhut, gioKhoiHanhNhap, giaVe],
+    );
+    await ghiDiemDung(client, id, diemDung);
+    return id;
+  });
+}
+
+/**
+ * Sửa chuyến draft (xe, giờ, giá) và tính lại giờ đến, giờ ở điểm dừng.
+ * @returns {Promise<boolean>} false nếu chuyến không còn là draft
+ */
+function suaChuyenNhap(id, { xeId, gioKhoiHanhNhap, giaVe, thoiGianPhut, diemDung }) {
+  return db.giaoDich(async (client) => {
+    const { rowCount } = await client.query(
+      `WITH gio AS (SELECT ($4::timestamp AT TIME ZONE ${MUI_GIO_SQL}) AS di)
+       UPDATE chuyen SET xe_id = $2::int, gio_khoi_hanh = gio.di,
+              gio_den_du_kien = gio.di + make_interval(mins => $3::int), gia_ve = $5::numeric
+       FROM gio WHERE chuyen.id = $1 AND chuyen.trang_thai = 'draft'`,
+      [id, xeId, thoiGianPhut, gioKhoiHanhNhap, giaVe],
+    );
+    if (!rowCount) return false;
+    await ghiDiemDung(client, id, diemDung);
+    return true;
+  });
+}
+
+/** Chép lại điểm dừng mặc định của tuyến vào chuyến draft (xóa điểm dừng đang có) */
+function datLaiDiemDung(id, diemDung) {
+  return db.giaoDich(async (client) => {
+    const chuyen = await khoaChuyen(client, id);
+    if (!chuyen || chuyen.trangThai !== 'draft') return false;
+    await ghiDiemDung(client, id, diemDung);
+    return true;
+  });
+}
+
+/** Mở bán: draft -> active. Cần đã có xe và giờ khởi hành chưa qua. */
+async function moBan(id) {
+  const { rowCount } = await db.query(
+    `UPDATE chuyen SET trang_thai = 'active'
+     WHERE id = $1 AND trang_thai = 'draft' AND xe_id IS NOT NULL AND gio_khoi_hanh > now()`,
+    [id],
+  );
+  return rowCount === 1;
+}
+
+/** Đổi trạng thái sang cancelled trong giao dịch của người gọi (client) */
+async function datDaHuy(client, id, lyDo) {
+  await client.query(`UPDATE chuyen SET trang_thai = 'cancelled', ly_do_huy = $2 WHERE id = $1`, [
+    id,
+    lyDo,
+  ]);
+}
+
+/** Id các xe (trong xeIds) đang có chuyến active chưa tới giờ chạy */
+async function xeCoChuyenDangBan(xeIds) {
+  const ids = (xeIds ?? []).map(Number).filter(Number.isInteger);
+  if (!ids.length) return [];
+  const { rows } = await db.query(
+    `SELECT DISTINCT xe_id AS "xeId" FROM chuyen
+     WHERE xe_id = ANY($1::int[]) AND trang_thai = 'active' AND gio_khoi_hanh > now()`,
+    [ids],
+  );
+  return rows.map((r) => r.xeId);
+}
+
+module.exports = {
+  demChuyen,
+  danhSachChuyen,
+  layChuyenQuanTri,
+  khoaChuyen,
+  layDiemDungCuaChuyen,
+  themChuyen,
+  suaChuyenNhap,
+  datLaiDiemDung,
+  moBan,
+  datDaHuy,
+  xeCoChuyenDangBan,
+};
