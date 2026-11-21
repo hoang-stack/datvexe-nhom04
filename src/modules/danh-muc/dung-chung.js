@@ -58,4 +58,19 @@ async function layDanhSachDiemDung(tuyenId) {
   return rows;
 }
 
-module.exports = { laySoDoGheCuaXe, layDanhSachDiemDung };
+/**
+ * HÀM MỚI (21/11, chờ Trúc Đào đồng ý): xe đang hoạt động để chọn khi tạo chuyến (Q06).
+ * Xe bảo trì không có trong danh sách.
+ * @returns {Promise<Array<{id:number, bienSo:string, loaiXe:string, soDo:string, tongGhe:number}>>}
+ */
+async function layXeHoatDong() {
+  const { rows } = await db.query(
+    `SELECT x.id, x.bien_so AS "bienSo", x.loai_xe AS "loaiXe", s.ten AS "soDo", s.tong_ghe AS "tongGhe"
+     FROM xe x JOIN so_do_ghe s ON s.id = x.so_do_ghe_id
+     WHERE x.trang_thai = 'hoat_dong'
+     ORDER BY x.bien_so`,
+  );
+  return rows;
+}
+
+module.exports = { laySoDoGheCuaXe, layDanhSachDiemDung, layXeHoatDong };

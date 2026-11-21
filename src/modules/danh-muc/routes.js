@@ -1,12 +1,10 @@
 const { Router } = require('express');
 const { z } = require('zod');
-const { chuaLam } = require('../../lib/chua-lam');
 const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
 const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const xuLy = require('./xu-ly');
 
 // Module danh-muc (Phúc): Q02-Q05
-// Thay chuaLam(...) bằng handler thật trong xu-ly.js khi làm xong từng trang.
 // Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong src/app.js.
 
 const router = Router();
@@ -201,8 +199,40 @@ router.get('/quan-tri/so-do-ghe/:id/sua', xuLy.formSuaSoDo);
 router.post('/quan-tri/so-do-ghe/:id', kiemTraSoDo, xuLy.luuSoDo);
 router.post('/quan-tri/so-do-ghe/:id/xoa', xuLy.xoaSoDo);
 
-// ---------- Chưa làm ----------
+// ---------- Q05 Xe ----------
 
-router.get('/quan-tri/xe', chuaLam('Q05'));
+const schemaXe = z.object({
+  // 51B-123.45, 51B-1234, 29B1-123.45 (tự viết hoa, khoảng trắng đổi thành dấu gạch)
+  bienSo: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .transform((s) => s.replace(/\s*-\s*|\s+/g, '-'))
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^\d{2}[A-Z][A-Z0-9]?-\d{3}(\.\d{2}|\d{1,2})$/,
+          'Biển số dạng 51B-123.45 hoặc 51B-1234',
+        ),
+    ),
+  loaiXe: z.string().trim().min(2, 'Vui lòng nhập loại xe').max(40, 'Loại xe tối đa 40 ký tự'),
+  soDoGheId: z.coerce.number().int().positive('Vui lòng chọn sơ đồ ghế'),
+  // Ô tích: không tích gì thì không gửi, tích 1 ô thì là chuỗi, nhiều ô thì là mảng
+  tienIch: z.preprocess(
+    (v) => (v === undefined ? [] : [v].flat()),
+    z.array(z.enum(xuLy.TIEN_ICH, { error: 'Tiện ích không hợp lệ' })),
+  ),
+  trangThai: z.enum(['hoat_dong', 'bao_tri'], { error: 'Trạng thái không hợp lệ' }),
+});
+
+const kiemTraXe = kiemTraForm(schemaXe, 'danh-muc/views/xe-form', (req) => xuLy.duLieuFormXe(req));
+
+router.get('/quan-tri/xe', xuLy.danhSachXe);
+router.get('/quan-tri/xe/them', xuLy.formThemXe);
+router.post('/quan-tri/xe', kiemTraXe, xuLy.themXe);
+router.get('/quan-tri/xe/:id/sua', xuLy.formSuaXe);
+router.post('/quan-tri/xe/:id', kiemTraXe, xuLy.suaXe);
+router.post('/quan-tri/xe/:id/trang-thai', xuLy.doiTrangThaiXe);
 
 module.exports = router;

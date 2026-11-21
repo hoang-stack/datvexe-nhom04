@@ -458,7 +458,141 @@ async function xoaSoDo(req, res) {
   res.redirect(DUONG_DAN_SO_DO);
 }
 
+// ---------- Q05 Xe ----------
+
+const DUONG_DAN_XE = '/quan-tri/xe';
+const TRANG_THAI_XE = [
+  { giaTri: 'hoat_dong', nhan: 'Hoạt động' },
+  { giaTri: 'bao_tri', nhan: 'Bảo trì' },
+];
+const TIEN_ICH = ['Wifi', 'Nước uống', 'Chăn đắp', 'Cổng sạc USB', 'Nhà vệ sinh', 'Tivi'];
+
+/** Xe có chuyến đang bán (cần hàm xeCoChuyenDangBan của Trúc Đào; chưa có thì coi như không) */
+async function xeDangBan(xeId) {
+  const { xeCoChuyenDangBan } = require('../chuyen/dung-chung');
+  if (typeof xeCoChuyenDangBan !== 'function') return false;
+  return (await xeCoChuyenDangBan([xeId])).includes(xeId);
+}
+
+async function danhSachXe(req, res) {
+  const q = String(req.query.q ?? '').trim();
+  const trangThai = TRANG_THAI_XE.some((t) => t.giaTri === req.query.trangThai)
+    ? req.query.trangThai
+    : '';
+  const loc = { q, trangThai };
+  const pt = phanTrang({
+    tong: await truyVan.demXe(loc),
+    trang: req.query.trang,
+    moiTrang: 10,
+    duongDan: req.path,
+    query: req.query,
+  });
+  res.render('danh-muc/views/xe-danh-sach', {
+    layout: 'quan-tri',
+    tieuDe: 'Xe',
+    q,
+    trangThai,
+    dsTrangThai: TRANG_THAI_XE,
+    danhSach: await truyVan.danhSachXe(loc, pt),
+    phanTrang: pt,
+  });
+}
+
+/** Dữ liệu chung form thêm/sửa xe. tienIchDaChon lấy từ dữ liệu vừa gửi (khi báo lỗi) hoặc của xe. */
+async function duLieuFormXe(req, xe) {
+  const laSua = Boolean(req.params.id);
+  let daChon = xe?.tienIch ?? [];
+  if (req.body?.tienIch !== undefined) daChon = [req.body.tienIch].flat();
+  return {
+    layout: 'quan-tri',
+    tieuDe: laSua ? 'Sửa xe' : 'Thêm xe',
+    duongDanCha: [{ ten: 'Xe', url: DUONG_DAN_XE }],
+    laSua,
+    hanhDong: laSua ? `${DUONG_DAN_XE}/${req.params.id}` : DUONG_DAN_XE,
+    dsSoDo: await truyVan.dsSoDoChon(),
+    dsTrangThai: TRANG_THAI_XE,
+    dsTienIch: TIEN_ICH.map((ten, i) => ({ ten, ma: `tien-ich-${i}`, chon: daChon.includes(ten) })),
+    trangThaiChon: req.body?.trangThai ?? xe?.trangThai ?? 'hoat_dong',
+  };
+}
+
+async function formThemXe(req, res) {
+  res.render('danh-muc/views/xe-form', await duLieuFormXe(req));
+}
+
+async function formSuaXe(req, res) {
+  const xe = await truyVan.layXe(docId(req, 'xe'));
+  if (!xe) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy xe');
+  res.render('danh-muc/views/xe-form', { ...(await duLieuFormXe(req, xe)), xe });
+}
+
+async function baoTrungBienSo(req, res, thongBao) {
+  res.status(409).render('danh-muc/views/xe-form', {
+    ...(await duLieuFormXe(req)),
+    loi: { bienSo: thongBao },
+    duLieu: req.body,
+  });
+}
+
+async function themXe(req, res) {
+  try {
+    await truyVan.themXe(req.duLieu);
+  } catch (loi) {
+    return baoTrungBienSo(req, res, loiTrung(loi));
+  }
+  req.thongBao('thanh-cong', `Đã thêm xe ${req.duLieu.bienSo}`);
+  res.redirect(DUONG_DAN_XE);
+}
+
+async function suaXe(req, res) {
+  const id = docId(req, 'xe');
+  const cu = await truyVan.layXe(id);
+  if (!cu) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy xe');
+  const doiSoDo = cu.soDoGheId !== req.duLieu.soDoGheId;
+  const sangBaoTri = cu.trangThai !== 'bao_tri' && req.duLieu.trangThai === 'bao_tri';
+  if ((doiSoDo || sangBaoTri) && (await xeDangBan(id))) {
+    req.thongBao(
+      'loi',
+      `Xe ${cu.bienSo} có chuyến đang bán, không đổi sơ đồ hoặc chuyển bảo trì được`,
+    );
+    return res.redirect(`${DUONG_DAN_XE}/${id}/sua`);
+  }
+  try {
+    await truyVan.suaXe(id, req.duLieu);
+  } catch (loi) {
+    return baoTrungBienSo(req, res, loiTrung(loi));
+  }
+  req.thongBao('thanh-cong', `Đã lưu xe ${req.duLieu.bienSo}`);
+  res.redirect(DUONG_DAN_XE);
+}
+
+/** Chuyển bảo trì hoặc hoạt động lại (nút trên danh sách) */
+async function doiTrangThaiXe(req, res) {
+  const id = docId(req, 'xe');
+  const cu = await truyVan.layXe(id);
+  if (!cu) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy xe');
+  const moi = cu.trangThai === 'hoat_dong' ? 'bao_tri' : 'hoat_dong';
+  if (moi === 'bao_tri' && (await xeDangBan(id))) {
+    req.thongBao('loi', `Xe ${cu.bienSo} có chuyến đang bán, chưa chuyển bảo trì được`);
+    return res.redirect(DUONG_DAN_XE);
+  }
+  await truyVan.datTrangThaiXe(id, moi);
+  req.thongBao(
+    'thanh-cong',
+    moi === 'bao_tri' ? `Đã chuyển xe ${cu.bienSo} sang bảo trì` : `Xe ${cu.bienSo} hoạt động lại`,
+  );
+  res.redirect(DUONG_DAN_XE);
+}
+
 module.exports = {
+  TIEN_ICH,
+  danhSachXe,
+  duLieuFormXe,
+  formThemXe,
+  formSuaXe,
+  themXe,
+  suaXe,
+  doiTrangThaiXe,
   danhMaGhe,
   taoLuoi,
   danhSachSoDo,

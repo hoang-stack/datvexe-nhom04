@@ -5,7 +5,11 @@ const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db } = require('./tro-giup');
 const cauHinh = require('../src/cau-hinh');
-const { laySoDoGheCuaXe, layDanhSachDiemDung } = require('../src/modules/danh-muc/dung-chung');
+const {
+  laySoDoGheCuaXe,
+  layDanhSachDiemDung,
+  layXeHoatDong,
+} = require('../src/modules/danh-muc/dung-chung');
 
 after(() => db.pool.end());
 
@@ -490,4 +494,103 @@ test('Q04: sửa sơ đồ thì xe dùng sơ đồ đổi theo; sơ đồ còn x
   res = await api.post(`/quan-tri/so-do-ghe/${id}/xoa`).set('Cookie', cookie);
   assert.equal(res.status, 302);
   assert.equal(await idSoDo('Sơ đồ thử'), undefined);
+});
+
+// ---------- Q05 Xe ----------
+
+const idXe = async (bienSo) =>
+  (await db.query('SELECT id FROM xe WHERE bien_so = $1', [bienSo])).rows[0]?.id;
+
+test('Q05: danh sách xe, tìm biển số, lọc trạng thái', async () => {
+  const cookie = await cookieQuanTri();
+  let res = await api.get('/quan-tri/xe').set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /51B-000\.01/);
+  assert.match(res.text, /Wifi, Nước uống, Chăn đắp/);
+
+  res = await api.get('/quan-tri/xe').query({ trangThai: 'bao_tri' }).set('Cookie', cookie);
+  assert.match(res.text, /51B-000\.03/);
+  assert.doesNotMatch(res.text, /51B-000\.01/);
+
+  res = await api.get('/quan-tri/xe').query({ q: 'limousine' }).set('Cookie', cookie);
+  assert.match(res.text, /51F-000\.06/);
+  assert.doesNotMatch(res.text, /51B-000\.04/);
+});
+
+test('Q05: thêm xe kiểm tra biển số, tiện ích; biển số trùng thì báo lỗi', async () => {
+  const cookie = await cookieQuanTri();
+  const idLimo = (await db.query("SELECT id FROM so_do_ghe WHERE ten = 'Limousine 9 chỗ'")).rows[0]
+    .id;
+  const gui = (duLieu) => api.post('/quan-tri/xe').set('Cookie', cookie).type('form').send(duLieu);
+
+  let res = await gui({ bienSo: 'abc', loaiXe: '', soDoGheId: '', trangThai: 'hoat_dong' });
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Biển số dạng 51B-123\.45 hoặc 51B-1234/);
+  assert.match(res.text, /Vui lòng nhập loại xe/);
+  assert.match(res.text, /Vui lòng chọn sơ đồ ghế/);
+
+  res = await gui({
+    bienSo: '51f 999.99',
+    loaiXe: 'Limousine',
+    soDoGheId: idLimo,
+    tienIch: ['Wifi', 'Tivi'],
+    trangThai: 'hoat_dong',
+  });
+  assert.equal(res.status, 302);
+  const { rows } = await db.query('SELECT tien_ich, trang_thai FROM xe WHERE bien_so = $1', [
+    '51F-999.99',
+  ]);
+  assert.deepEqual(rows[0], { tien_ich: ['Wifi', 'Tivi'], trang_thai: 'hoat_dong' });
+
+  res = await gui({
+    bienSo: '51F-999.99',
+    loaiXe: 'Limousine',
+    soDoGheId: idLimo,
+    trangThai: 'hoat_dong',
+  });
+  assert.equal(res.status, 409);
+  assert.match(res.text, /Biển số này đã có/);
+
+  res = await gui({
+    bienSo: '51F-888.88',
+    loaiXe: 'Limousine',
+    soDoGheId: idLimo,
+    tienIch: 'Máy bay',
+    trangThai: 'hoat_dong',
+  });
+  assert.equal(res.status, 400);
+});
+
+test('Q05: sửa xe, chuyển bảo trì thì không còn trong layXeHoatDong', async () => {
+  const cookie = await cookieQuanTri();
+  const id = await idXe('51F-999.99');
+  let res = await api.get(`/quan-tri/xe/${id}/sua`).set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /value="51F-999\.99"/);
+  assert.match(res.text, /value="Tivi" id="tien-ich-5" checked/);
+
+  assert.ok((await layXeHoatDong()).some((x) => x.id === id));
+  res = await api.post(`/quan-tri/xe/${id}/trang-thai`).set('Cookie', cookie);
+  assert.equal(res.status, 302);
+  const ds = await layXeHoatDong();
+  assert.ok(!ds.some((x) => x.id === id));
+  assert.ok(!ds.some((x) => x.bienSo === '51B-000.03'), 'xe bảo trì trong dữ liệu mẫu');
+  assert.deepEqual(Object.keys(ds[0]).sort(), ['bienSo', 'id', 'loaiXe', 'soDo', 'tongGhe']);
+
+  res = await api
+    .post(`/quan-tri/xe/${id}`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({
+      bienSo: '51F-999.99',
+      loaiXe: 'Limousine VIP',
+      soDoGheId: (await db.query('SELECT so_do_ghe_id FROM xe WHERE id = $1', [id])).rows[0]
+        .so_do_ghe_id,
+      trangThai: 'hoat_dong',
+    });
+  assert.equal(res.status, 302);
+  const { rows } = await db.query('SELECT loai_xe, tien_ich, trang_thai FROM xe WHERE id = $1', [
+    id,
+  ]);
+  assert.deepEqual(rows[0], { loai_xe: 'Limousine VIP', tien_ich: [], trang_thai: 'hoat_dong' });
 });

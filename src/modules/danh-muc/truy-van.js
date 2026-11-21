@@ -388,7 +388,99 @@ async function xoaSoDo(id) {
   return rows[0]?.ten ?? null;
 }
 
+// ---------- Xe (Q05) ----------
+
+dangKyThongBaoLoi({ xe_bien_so_key: 'Biển số này đã có' });
+
+const COT_XE = `x.id, x.bien_so AS "bienSo", x.loai_xe AS "loaiXe", x.tien_ich AS "tienIch",
+  x.trang_thai AS "trangThai", x.so_do_ghe_id AS "soDoGheId", s.ten AS "soDo", s.tong_ghe AS "tongGhe"`;
+const TU_XE = 'FROM xe x JOIN so_do_ghe s ON s.id = x.so_do_ghe_id';
+
+function dieuKienXe({ q, trangThai }) {
+  const dieuKien = [];
+  const thamSo = [];
+  if (q) {
+    thamSo.push(q);
+    dieuKien.push(
+      `bo_dau(x.bien_so || ' ' || x.loai_xe) LIKE '%' || bo_dau($${thamSo.length}) || '%'`,
+    );
+  }
+  if (trangThai) {
+    thamSo.push(trangThai);
+    dieuKien.push(`x.trang_thai = $${thamSo.length}`);
+  }
+  return { where: dieuKien.length ? `WHERE ${dieuKien.join(' AND ')}` : '', thamSo };
+}
+
+async function demXe(loc) {
+  const { where, thamSo } = dieuKienXe(loc);
+  const {
+    rows: [{ tong }],
+  } = await db.query(`SELECT count(*) AS tong ${TU_XE} ${where}`, thamSo);
+  return tong;
+}
+
+async function danhSachXe(loc, { limit, offset }) {
+  const { where, thamSo } = dieuKienXe(loc);
+  const n = thamSo.length;
+  const { rows } = await db.query(
+    `SELECT ${COT_XE} ${TU_XE} ${where} ORDER BY x.bien_so LIMIT $${n + 1} OFFSET $${n + 2}`,
+    [...thamSo, limit, offset],
+  );
+  return rows;
+}
+
+async function layXe(id) {
+  const {
+    rows: [xe],
+  } = await db.query(`SELECT ${COT_XE} ${TU_XE} WHERE x.id = $1`, [id]);
+  return xe ?? null;
+}
+
+/** Sơ đồ cho ô chọn của form xe */
+async function dsSoDoChon() {
+  const { rows } = await db.query(
+    `SELECT id AS "giaTri", ten || ' (' || tong_ghe || ' ghế)' AS nhan FROM so_do_ghe ORDER BY ten`,
+  );
+  return rows;
+}
+
+async function themXe({ bienSo, loaiXe, soDoGheId, tienIch, trangThai }) {
+  const {
+    rows: [{ id }],
+  } = await db.query(
+    `INSERT INTO xe (bien_so, loai_xe, so_do_ghe_id, tien_ich, trang_thai)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [bienSo, loaiXe, soDoGheId, tienIch, trangThai],
+  );
+  return id;
+}
+
+async function suaXe(id, { bienSo, loaiXe, soDoGheId, tienIch, trangThai }) {
+  const { rowCount } = await db.query(
+    `UPDATE xe SET bien_so = $2, loai_xe = $3, so_do_ghe_id = $4, tien_ich = $5, trang_thai = $6
+     WHERE id = $1`,
+    [id, bienSo, loaiXe, soDoGheId, tienIch, trangThai],
+  );
+  return rowCount > 0;
+}
+
+async function datTrangThaiXe(id, trangThai) {
+  const { rows } = await db.query(
+    'UPDATE xe SET trang_thai = $2 WHERE id = $1 RETURNING bien_so AS "bienSo"',
+    [id, trangThai],
+  );
+  return rows[0] ?? null;
+}
+
 module.exports = {
+  demXe,
+  danhSachXe,
+  layXe,
+  dsSoDoChon,
+  themXe,
+  suaXe,
+  datTrangThaiXe,
   danhSachSoDo,
   laySoDo,
   xeDungSoDo,
