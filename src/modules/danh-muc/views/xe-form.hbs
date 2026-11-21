@@ -1,0 +1,46 @@
+{{!-- Q05 Thêm/sửa xe --}}
+<h1 class="h3 mb-3">{{tieuDe}}{{#if xe}} {{xe.bienSo}}{{/if}}</h1>
+<div class="card shadow-sm col-xl-8 px-0">
+  <div class="card-body">
+    <form method="post" action="{{hanhDong}}" novalidate>
+      {{> form/csrf}}
+      {{> form/loi-chung}}
+      <div class="row">
+        <div class="col-md-6">{{> form/o-nhap ten="bienSo" nhan="Biển số" batBuoc=true giaTri=xe.bienSo goiY="51B-123.45" huongDan="Tự viết hoa"}}</div>
+        <div class="col-md-6">{{> form/o-nhap ten="loaiXe" nhan="Loại xe" batBuoc=true giaTri=xe.loaiXe goiY="Giường nằm"}}</div>
+        <div class="col-12">{{> form/o-chon ten="soDoGheId" nhan="Sơ đồ ghế" batBuoc=true luaChon=dsSoDo goiY="Chọn sơ đồ ghế" giaTri=xe.soDoGheId huongDan="Chưa có sơ đồ phù hợp thì tạo ở trang Sơ đồ ghế"}}</div>
+      </div>
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">Tiện ích</legend>
+        <div class="row">
+          {{#each dsTienIch}}
+            <div class="col-6 col-md-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="tienIch" value="{{ten}}" id="{{ma}}" {{#if chon}}checked{{/if}} />
+                <label class="form-check-label" for="{{ma}}">{{ten}}</label>
+              </div>
+            </div>
+          {{/each}}
+        </div>
+        {{#if loi.tienIch}}<div class="text-danger small">{{loi.tienIch}}</div>{{/if}}
+      </fieldset>
+
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6">Trạng thái</legend>
+        {{#each dsTrangThai}}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="trangThai" value="{{giaTri}}" id="trang-thai-{{giaTri}}" {{#if (giong giaTri ../trangThaiChon)}}checked{{/if}} />
+            <label class="form-check-label" for="trang-thai-{{giaTri}}">{{nhan}}</label>
+          </div>
+        {{/each}}
+        <div class="form-text">Xe bảo trì không hiện trong danh sách chọn xe khi tạo chuyến.</div>
+      </fieldset>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+        <a class="btn btn-outline-secondary" href="/quan-tri/xe">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>

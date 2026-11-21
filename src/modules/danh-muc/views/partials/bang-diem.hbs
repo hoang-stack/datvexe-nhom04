@@ -1,0 +1,63 @@
+{{!-- Q02 Bảng điểm đón/trả, thêm và xóa bằng AJAX (public/js/diem-don-tra.js).
+  {{> danh-muc/bang-diem dsDiem=dsDiem benXeId=benXeId tieuDe="Điểm đón/trả của bến"}}
+  Không truyền benXeId: bảng điểm dọc đường (form thêm có thêm ô tỉnh/thành, địa chỉ bắt buộc). --}}
+<div class="card shadow-sm" data-bang-diem>
+  <div class="card-header bg-body py-3">
+    <h2 class="h6 mb-0">{{tieuDe}}</h2>
+    <div class="small text-body-secondary">Thêm, xóa ngay trên trang, không tải lại trang</div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Tên điểm</th>
+          {{#unless benXeId}}<th>Tỉnh/thành</th>{{/unless}}
+          <th class="d-none d-md-table-cell">Địa chỉ</th>
+          <th>Loại</th>
+          <th class="text-center">Tuyến dùng</th>
+          <th class="text-end">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody data-dong-diem>
+        {{#each dsDiem}}
+          {{> danh-muc/dong-diem coTinh=(khong ../benXeId)}}
+        {{/each}}
+        <tr data-dong-trong {{#if dsDiem.length}}hidden{{/if}}>
+          <td colspan="6" class="text-center text-body-secondary py-4">Chưa có điểm nào</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-body">
+    <form class="row g-2 align-items-start" data-them-diem novalidate>
+      {{#if benXeId}}<input type="hidden" name="benXeId" value="{{benXeId}}" />{{/if}}
+      <div class="col-12 col-md-4">
+        <input class="form-control" name="ten" placeholder="Tên điểm mới" aria-label="Tên điểm" required />
+      </div>
+      {{#unless benXeId}}
+        <div class="col-12 col-md-3">
+          <input class="form-control" name="tinhThanh" placeholder="Tỉnh/thành" aria-label="Tỉnh/thành" required />
+        </div>
+      {{/unless}}
+      <div class="col-12 col-md">
+        <input class="form-control" name="diaChi" aria-label="Địa chỉ"
+          placeholder="{{#if benXeId}}Địa chỉ (bỏ trống thì lấy địa chỉ bến){{else}}Địa chỉ{{/if}}" />
+      </div>
+      <div class="col-6 col-md-auto">
+        <select class="form-select" name="loai" aria-label="Loại điểm">
+          <option value="ca_hai">Cả hai</option>
+          <option value="don">Đón</option>
+          <option value="tra">Trả</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-auto">
+        <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg"></i> Thêm</button>
+      </div>
+      <div class="col-12"><div class="alert alert-danger py-2 mb-0" role="alert" data-loi-diem hidden></div></div>
+    </form>
+  </div>
+  {{!-- Khuôn một dòng để JS chép khi thêm điểm mới --}}
+  <template data-khuon-dong>
+    {{> danh-muc/dong-diem coTinh=(khong benXeId) id="" ten="" tinhThanh="" diaChi="" loai="ca_hai" soTuyen=0}}
+  </template>
+</div>

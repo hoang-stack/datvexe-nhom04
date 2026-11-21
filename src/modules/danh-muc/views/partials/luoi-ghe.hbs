@@ -1,0 +1,37 @@
+{{!-- Lưới sơ đồ ghế theo tầng (Q04). {{> danh-muc/luoi-ghe luoi=luoi dung=true}}
+  dung=true: ô là nút bật/tắt cho trình dựng (public/js/so-do-ghe.js vẽ lại khi đổi kích thước);
+  không có dung: chỉ xem, giống hình khách thấy ở K04. --}}
+<div class="d-flex flex-wrap gap-4" data-luoi>
+  {{#each luoi}}
+    <div data-tang="{{tang}}">
+      <div class="fw-semibold mb-2">{{tenTang}}</div>
+      <div class="border rounded-4 bg-body-tertiary p-3">
+        {{#if (giong tang 1)}}
+          <div class="d-flex justify-content-end mb-2">
+            <span class="badge text-bg-secondary"><i class="bi bi-person-badge"></i> Tài xế</span>
+          </div>
+        {{/if}}
+        {{#each hang}}
+          <div class="d-flex gap-2 mb-2">
+            {{#each o}}
+              {{#if ../../../dung}}
+                <button type="button" class="btn btn-sm {{#if maGhe}}btn-primary{{else}}btn-outline-secondary{{/if}}"
+                  style="width: 3.5rem; height: {{#if (giong loaiGhe 'giuong_nam')}}3.5rem{{else}}2.5rem{{/if}}"
+                  data-o data-tang="{{tang}}" data-hang="{{hang}}" data-cot="{{cot}}"
+                  {{#if maGhe}}data-bat data-loai="{{loaiGhe}}"{{/if}}
+                  aria-pressed="{{#if maGhe}}true{{else}}false{{/if}}">{{#if maGhe}}{{maGhe}}{{else}}<span class="small text-body-secondary">trống</span>{{/if}}</button>
+              {{else if maGhe}}
+                <div class="border border-2 rounded-3 bg-body d-flex flex-column align-items-center justify-content-center small fw-semibold"
+                  style="width: 3.5rem; height: {{#if (giong loaiGhe 'giuong_nam')}}3.5rem{{else}}2.5rem{{/if}}">
+                  {{maGhe}}
+                </div>
+              {{else}}
+                <div style="width: 3.5rem"></div>
+              {{/if}}
+            {{/each}}
+          </div>
+        {{/each}}
+      </div>
+    </div>
+  {{/each}}
+</div>
