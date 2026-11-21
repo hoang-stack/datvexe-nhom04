@@ -73,4 +73,55 @@ async function layXeHoatDong() {
   return rows;
 }
 
-module.exports = { laySoDoGheCuaXe, layDanhSachDiemDung, layXeHoatDong };
+/**
+ * @typedef {object} TuyenTomTat
+ * @property {number} id
+ * @property {string} maTuyen           'SG-DL'
+ * @property {string} benDi             tên bến đi
+ * @property {string} benDen            tên bến đến
+ * @property {string} tinhDi            tỉnh của bến đi
+ * @property {string} tinhDen           tỉnh của bến đến
+ * @property {number} quangDuongKm
+ * @property {number} thoiGianDuKienPhut  để tính giờ đến dự kiến của chuyến
+ * @property {number} giaCoBan           giá gợi ý (đồng) khi tạo chuyến
+ * @property {string} trangThai         'hoat_dong' | 'ngung'
+ */
+
+const COT_TUYEN_TOM_TAT = `t.id, t.ma_tuyen AS "maTuyen", di.ten AS "benDi", den.ten AS "benDen",
+  di.tinh_thanh AS "tinhDi", den.tinh_thanh AS "tinhDen", t.quang_duong_km AS "quangDuongKm",
+  t.thoi_gian_du_kien_phut AS "thoiGianDuKienPhut", t.gia_co_ban AS "giaCoBan", t.trang_thai AS "trangThai"
+  FROM tuyen t JOIN ben_xe di ON di.id = t.ben_di_id JOIN ben_xe den ON den.id = t.ben_den_id`;
+
+/**
+ * HÀM MỚI (21/11, cho Trúc Đào): tuyến đang hoạt động để chọn khi tạo chuyến (Q06).
+ * Tuyến ngừng khai thác không có trong danh sách. Sắp theo mã tuyến.
+ * @returns {Promise<TuyenTomTat[]>}
+ */
+async function layTuyenHoatDong() {
+  const { rows } = await db.query(
+    `SELECT ${COT_TUYEN_TOM_TAT} WHERE t.trang_thai = 'hoat_dong' ORDER BY t.ma_tuyen`,
+  );
+  return rows;
+}
+
+/**
+ * HÀM MỚI (21/11, cho Trúc Đào): một tuyến theo id, kể cả tuyến đã ngừng
+ * (để hiện tên tuyến của chuyến cũ ở Q06, K03).
+ * @param {number} tuyenId
+ * @returns {Promise<TuyenTomTat | null>} null nếu không có tuyến
+ */
+async function layTuyenTheoId(tuyenId) {
+  if (!Number.isInteger(Number(tuyenId)) || Number(tuyenId) <= 0) return null;
+  const {
+    rows: [tuyen],
+  } = await db.query(`SELECT ${COT_TUYEN_TOM_TAT} WHERE t.id = $1`, [tuyenId]);
+  return tuyen ?? null;
+}
+
+module.exports = {
+  laySoDoGheCuaXe,
+  layDanhSachDiemDung,
+  layXeHoatDong,
+  layTuyenHoatDong,
+  layTuyenTheoId,
+};

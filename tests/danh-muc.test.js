@@ -9,6 +9,8 @@ const {
   laySoDoGheCuaXe,
   layDanhSachDiemDung,
   layXeHoatDong,
+  layTuyenHoatDong,
+  layTuyenTheoId,
 } = require('../src/modules/danh-muc/dung-chung');
 
 after(() => db.pool.end());
@@ -593,4 +595,33 @@ test('Q05: sửa xe, chuyển bảo trì thì không còn trong layXeHoatDong', 
     id,
   ]);
   assert.deepEqual(rows[0], { loai_xe: 'Limousine VIP', tien_ich: [], trang_thai: 'hoat_dong' });
+});
+
+test('layTuyenHoatDong, layTuyenTheoId: tuyến cho Q06, tuyến ngừng không có trong danh sách', async () => {
+  const ds = await layTuyenHoatDong();
+  const ma = ds.map((t) => t.maTuyen);
+  assert.deepEqual(ma, [...ma].sort(), 'sắp theo mã tuyến');
+  assert.ok(ma.includes('SG-DL') && ma.includes('HN-DN'));
+  const sgDl = ds.find((t) => t.maTuyen === 'SG-DL');
+  assert.deepEqual(sgDl, {
+    id: sgDl.id,
+    maTuyen: 'SG-DL',
+    benDi: 'Bến xe Miền Đông mới',
+    benDen: 'Bến xe Liên tỉnh Đà Lạt',
+    tinhDi: 'TP. Hồ Chí Minh',
+    tinhDen: 'Lâm Đồng',
+    quangDuongKm: 300,
+    thoiGianDuKienPhut: 420,
+    giaCoBan: 300000,
+    trangThai: 'hoat_dong',
+  });
+
+  // Ngừng một tuyến: không còn trong danh sách nhưng vẫn lấy được theo id
+  await db.query("UPDATE tuyen SET trang_thai = 'ngung' WHERE id = $1", [sgDl.id]);
+  assert.ok(!(await layTuyenHoatDong()).some((t) => t.id === sgDl.id));
+  assert.equal((await layTuyenTheoId(sgDl.id)).trangThai, 'ngung');
+  await db.query("UPDATE tuyen SET trang_thai = 'hoat_dong' WHERE id = $1", [sgDl.id]);
+
+  assert.equal(await layTuyenTheoId(999999), null);
+  assert.equal(await layTuyenTheoId('abc'), null);
 });
