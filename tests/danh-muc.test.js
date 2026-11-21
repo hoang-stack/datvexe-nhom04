@@ -255,3 +255,138 @@ test('Q02 điểm đón/trả: điểm đang nằm trong tuyến không xóa đ�
   res = await api.post(`/api/quan-tri/diem-don-tra/${id}/xoa`).set('Cookie', cookie);
   assert.equal(res.status, 404);
 });
+
+// ---------- Q03 Tuyến ----------
+
+const idTuyen = async (ma) =>
+  (await db.query('SELECT id FROM tuyen WHERE ma_tuyen = $1', [ma])).rows[0]?.id;
+
+test('Q03: danh sách tuyến, tìm không dấu theo tên bến, lọc trạng thái', async () => {
+  const cookie = await cookieQuanTri();
+  let res = await api.get('/quan-tri/tuyen').set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /SG-DL/);
+  assert.match(res.text, /7 giờ/);
+  assert.match(res.text, /300\.000/);
+
+  res = await api.get('/quan-tri/tuyen').query({ q: 'can tho' }).set('Cookie', cookie);
+  assert.match(res.text, /SG-CT/);
+  assert.doesNotMatch(res.text, /HN-DN/);
+
+  res = await api.get('/quan-tri/tuyen').query({ trangThai: 'ngung' }).set('Cookie', cookie);
+  assert.match(res.text, /Không tìm thấy tuyến nào/);
+});
+
+test('Q03: thêm tuyến kiểm tra dữ liệu, tự tạo điểm dừng đầu và cuối', async () => {
+  const cookie = await cookieQuanTri();
+  const idMienTay = await idBen('Bến xe Miền Tây');
+  const idVungTau = await idBen('Bến xe Vũng Tàu');
+
+  let res = await api.post('/quan-tri/tuyen').set('Cookie', cookie).type('form').send({
+    maTuyen: 'mt vt',
+    benDiId: idMienTay,
+    benDenId: idMienTay,
+    quangDuongKm: '0',
+    thoiGianDuKienPhut: '150',
+    giaCoBan: '500',
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Mã tuyến 2 đến 20 ký tự/);
+  assert.match(res.text, /Bến đi và bến đến phải khác nhau/);
+  assert.match(res.text, /Quãng đường phải từ 1 trở lên/);
+  assert.match(res.text, /Giá cơ bản phải từ 1\.000 trở lên/);
+
+  const tuyenMoi = {
+    maTuyen: 'mt-vt',
+    benDiId: idMienTay,
+    benDenId: idVungTau,
+    quangDuongKm: '110',
+    thoiGianDuKienPhut: '150',
+    giaCoBan: '150000',
+  };
+  res = await api.post('/quan-tri/tuyen').set('Cookie', cookie).type('form').send(tuyenMoi);
+  assert.equal(res.status, 302);
+  const id = await idTuyen('MT-VT'); // mã tự viết hoa
+  assert.ok(id);
+  const ds = await layDanhSachDiemDung(id);
+  assert.deepEqual(
+    ds.map((d) => [d.ten, d.phutTuLucDi, d.loai]),
+    [
+      ['Bến xe Miền Tây', 0, 'don'],
+      ['Bến xe Vũng Tàu', 150, 'tra'],
+    ],
+  );
+
+  res = await api.post('/quan-tri/tuyen').set('Cookie', cookie).type('form').send(tuyenMoi);
+  assert.equal(res.status, 409);
+  assert.match(res.text, /Mã tuyến này đã có/);
+});
+
+test('Q03: lưu thứ tự điểm dừng bằng AJAX, sai quy tắc thì báo lỗi và không đổi gì', async () => {
+  const cookie = await cookieQuanTri();
+  const id = await idTuyen('MT-VT');
+  const diem = async (ten) =>
+    (await db.query('SELECT id FROM diem_don_tra WHERE ten = $1', [ten])).rows[0].id;
+  const mienTay = await diem('Bến xe Miền Tây');
+  const trungLuong = await diem('Ngã ba Trung Lương');
+  const vungTau = await diem('Bến xe Vũng Tàu');
+  const luu = (diemDung) =>
+    api.post(`/api/quan-tri/tuyen/${id}/diem-dung`).set('Cookie', cookie).send({ diemDung });
+
+  let res = await luu([
+    { diemId: mienTay, phutTuLucDi: 0, loai: 'don' },
+    { diemId: trungLuong, phutTuLucDi: 200, loai: 'ca_hai' },
+    { diemId: vungTau, phutTuLucDi: 150, loai: 'tra' },
+  ]);
+  assert.equal(res.status, 400);
+  assert.match(res.body.loi.thongBao, /tăng dần/);
+
+  res = await luu([
+    { diemId: mienTay, phutTuLucDi: 0, loai: 'don' },
+    { diemId: mienTay, phutTuLucDi: 60, loai: 'tra' },
+  ]);
+  assert.equal(res.body.loi.thongBao, 'Một điểm chỉ được dừng một lần trong tuyến');
+
+  res = await luu([{ diemId: mienTay, phutTuLucDi: 0, loai: 'don' }]);
+  assert.match(res.body.loi.thongBao, /ít nhất 2 điểm/);
+  assert.equal((await layDanhSachDiemDung(id)).length, 2, 'lưu sai thì không đổi gì');
+
+  res = await luu([
+    { diemId: mienTay, phutTuLucDi: 0, loai: 'don' },
+    { diemId: trungLuong, phutTuLucDi: 60, loai: 'ca_hai' },
+    { diemId: vungTau, phutTuLucDi: 150, loai: 'tra' },
+  ]);
+  assert.equal(res.status, 200);
+  assert.deepEqual(
+    res.body.diemDung.map((d) => [d.thuTu, d.ten]),
+    [
+      [1, 'Bến xe Miền Tây'],
+      [2, 'Ngã ba Trung Lương'],
+      [3, 'Bến xe Vũng Tàu'],
+    ],
+  );
+
+  res = await api.get(`/quan-tri/tuyen/${id}/sua`).set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /value="MT-VT"/);
+  assert.match(res.text, /Ngã ba Trung Lương/);
+});
+
+test('Q03: ngừng khai thác rồi mở lại tuyến', async () => {
+  const cookie = await cookieQuanTri();
+  const id = await idTuyen('MT-VT');
+  const trangThai = async () =>
+    (await db.query('SELECT trang_thai FROM tuyen WHERE id = $1', [id])).rows[0].trang_thai;
+
+  let res = await api.post(`/quan-tri/tuyen/${id}/trang-thai`).set('Cookie', cookie);
+  assert.equal(res.status, 302);
+  assert.equal(await trangThai(), 'ngung');
+  res = await api.get('/quan-tri/tuyen').set('Cookie', cookie);
+  assert.match(res.text, /Đã ngừng khai thác tuyến MT-VT/);
+
+  await api.post(`/quan-tri/tuyen/${id}/trang-thai`).set('Cookie', cookie);
+  assert.equal(await trangThai(), 'hoat_dong');
+
+  res = await api.post('/quan-tri/tuyen/999999/trang-thai').set('Cookie', cookie);
+  assert.equal(res.status, 404);
+});

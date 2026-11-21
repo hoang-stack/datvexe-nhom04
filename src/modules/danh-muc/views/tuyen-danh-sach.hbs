@@ -1,0 +1,55 @@
+{{!-- Q03 Tuyến: danh sách, tìm theo mã hoặc tên bến, lọc trạng thái, ngừng khai thác / mở lại --}}
+<h1 class="h3 mb-3">Tuyến</h1>
+
+{{#*inline "bo-loc"}}
+  <div class="col-auto">
+    <select name="trangThai" class="form-select" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      {{#each dsTrangThai}}<option value="{{giaTri}}" {{chon giaTri ../trangThai}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+{{/inline}}
+{{#> bang timKiem=true goiYTim="Tìm theo mã tuyến hoặc tên bến" boLoc=true nutThem="/quan-tri/tuyen/them" nhanNutThem="Thêm tuyến" phanTrang=phanTrang}}
+  <thead>
+    <tr>
+      <th>Mã</th>
+      <th>Bến đi - Bến đến</th>
+      <th class="d-none d-lg-table-cell text-end">Quãng đường</th>
+      <th class="d-none d-lg-table-cell">Thời gian</th>
+      <th class="text-end">Giá cơ bản</th>
+      <th class="d-none d-md-table-cell text-center">Điểm dừng</th>
+      <th>Trạng thái</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="fw-semibold">{{maTuyen}}</td>
+        <td>{{benDi}} <span class="text-body-secondary">-</span> {{benDen}}</td>
+        <td class="d-none d-lg-table-cell text-end">{{quangDuongKm}} km</td>
+        <td class="d-none d-lg-table-cell">{{thoiGian}}</td>
+        <td class="text-end">{{tien giaCoBan}}</td>
+        <td class="d-none d-md-table-cell text-center">{{soDiemDung}}</td>
+        <td>
+          {{#if (giong trangThai 'hoat_dong')}}<span class="badge text-bg-success">Hoạt động</span>
+          {{else}}<span class="badge text-bg-secondary">Ngừng khai thác</span>{{/if}}
+        </td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/tuyen/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          <form method="post" action="/quan-tri/tuyen/{{id}}/trang-thai" class="d-inline"
+            data-xac-nhan="{{#if (giong trangThai 'hoat_dong')}}Ngừng khai thác tuyến {{maTuyen}}? Tuyến ngừng sẽ không được chọn khi tạo chuyến mới.{{else}}Mở lại tuyến {{maTuyen}}?{{/if}}">
+            {{> form/csrf}}
+            {{#if (giong trangThai 'hoat_dong')}}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-pause-circle"></i> Ngừng</button>
+            {{else}}
+              <button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-play-circle"></i> Mở lại</button>
+            {{/if}}
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=8 noiDung="Không tìm thấy tuyến nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}

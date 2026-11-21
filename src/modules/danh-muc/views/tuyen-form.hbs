@@ -1,0 +1,74 @@
+{{!-- Q03 Thêm/sửa tuyến. Form sửa có thêm khung điểm dừng mặc định: kéo thả đổi thứ tự, lưu bằng AJAX
+      (public/js/tuyen-diem-dung.js). Thêm tuyến mới thì tự có 2 điểm dừng: bến đi và bến đến. --}}
+<h1 class="h3 mb-3">{{tieuDe}}{{#if tuyen}} {{tuyen.maTuyen}}{{/if}}</h1>
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post" action="{{hanhDong}}" novalidate>
+          {{> form/csrf}}
+          {{> form/loi-chung}}
+          {{> form/o-nhap ten="maTuyen" nhan="Mã tuyến" batBuoc=true giaTri=tuyen.maTuyen goiY="SG-DL" huongDan="Chữ không dấu, số, dấu gạch. Tự viết hoa."}}
+          {{> form/o-chon ten="benDiId" nhan="Bến đi" batBuoc=true luaChon=dsBen goiY="Chọn bến đi" giaTri=tuyen.benDiId}}
+          {{> form/o-chon ten="benDenId" nhan="Bến đến" batBuoc=true luaChon=dsBen goiY="Chọn bến đến" giaTri=tuyen.benDenId}}
+          <div class="row">
+            <div class="col-sm-6">{{> form/o-nhap ten="quangDuongKm" nhan="Quãng đường (km)" kieu="number" batBuoc=true giaTri=tuyen.quangDuongKm}}</div>
+            <div class="col-sm-6">{{> form/o-nhap ten="thoiGianDuKienPhut" nhan="Thời gian (phút)" kieu="number" batBuoc=true giaTri=tuyen.thoiGianDuKienPhut}}</div>
+          </div>
+          {{> form/o-nhap ten="giaCoBan" nhan="Giá cơ bản (đồng)" kieu="number" batBuoc=true giaTri=tuyen.giaCoBan huongDan="Giá gợi ý khi tạo chuyến"}}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+            <a class="btn btn-outline-secondary" href="/quan-tri/tuyen">Hủy</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {{#if tuyenId}}
+    <div class="col-xl-7">
+      <div class="card shadow-sm" data-diem-dung data-tuyen-id="{{tuyenId}}">
+        <div class="card-header bg-body py-3">
+          <h2 class="h6 mb-0">Điểm dừng mặc định</h2>
+          <div class="small text-body-secondary">Kéo biểu tượng <i class="bi bi-grip-vertical"></i> hoặc bấm mũi tên để đổi thứ tự, rồi bấm Lưu thứ tự</div>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th style="width: 2rem"></th>
+                <th>#</th>
+                <th>Điểm</th>
+                <th style="width: 7.5rem">Phút từ lúc đi</th>
+                <th style="width: 8rem">Loại</th>
+                <th class="text-end">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody data-ds-diem-dung>
+              {{#each dsDiemDung}}
+                {{> danh-muc/dong-diem-dung}}
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer bg-body">
+          <div class="row g-2">
+            <div class="col-12 col-md">
+              <select class="form-select" data-chon-diem aria-label="Chọn điểm đón/trả để thêm">
+                <option value="">Chọn điểm đón/trả để thêm</option>
+                {{#each dsDiem}}<option value="{{id}}" data-ten="{{ten}}" data-tinh="{{tinhThanh}}">{{ten}} ({{tinhThanh}})</option>{{/each}}
+              </select>
+            </div>
+            <div class="col-6 col-md-auto"><button class="btn btn-outline-primary w-100" type="button" data-them-diem-dung><i class="bi bi-plus-lg"></i> Thêm</button></div>
+            <div class="col-6 col-md-auto"><button class="btn btn-primary w-100" type="button" data-luu-thu-tu><i class="bi bi-save"></i> Lưu thứ tự</button></div>
+          </div>
+          <div class="small text-body-secondary mt-2">Khi lưu: không trùng điểm, điểm đầu phút 0, số phút tăng dần, điểm đầu là đón, điểm cuối là trả. Chuyến đã tạo không bị đổi theo.</div>
+          <div class="alert py-2 mt-2 mb-0" role="status" data-ket-qua hidden></div>
+        </div>
+        <template data-khuon-dong>
+          {{> danh-muc/dong-diem-dung diemId="" ten="" tinhThanh="" phutTuLucDi=0 loai="ca_hai"}}
+        </template>
+      </div>
+    </div>
+  {{/if}}
+</div>

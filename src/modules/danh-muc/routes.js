@@ -67,9 +67,77 @@ const schemaDiem = z.object({
 router.post('/api/quan-tri/diem-don-tra', chiQuanTri, kiemTraJson(schemaDiem), xuLy.themDiemApi);
 router.post('/api/quan-tri/diem-don-tra/:id/xoa', chiQuanTri, xuLy.xoaDiemApi);
 
+// ---------- Q03 Tuyến ----------
+
+const soNguyen = (ten, nho, lon) =>
+  z.coerce
+    .number({ error: `${ten} phải là số` })
+    .int(`${ten} phải là số nguyên`)
+    .min(nho, `${ten} phải từ ${nho.toLocaleString('vi-VN')} trở lên`)
+    .max(lon, `${ten} tối đa ${lon.toLocaleString('vi-VN')}`);
+
+const schemaTuyen = z
+  .object({
+    maTuyen: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9-]{2,20}$/, 'Mã tuyến 2 đến 20 ký tự, chỉ gồm chữ không dấu, số và dấu gạch'),
+    benDiId: z.coerce.number().int().positive('Vui lòng chọn bến đi'),
+    benDenId: z.coerce.number().int().positive('Vui lòng chọn bến đến'),
+    quangDuongKm: soNguyen('Quãng đường', 1, 3000),
+    thoiGianDuKienPhut: soNguyen('Thời gian', 1, 3000),
+    giaCoBan: soNguyen('Giá cơ bản', 1000, 10000000),
+  })
+  .refine((t) => t.benDiId !== t.benDenId, {
+    message: 'Bến đi và bến đến phải khác nhau',
+    path: ['benDenId'],
+  });
+
+const kiemTraTuyen = kiemTraForm(schemaTuyen, 'danh-muc/views/tuyen-form', xuLy.duLieuFormTuyen);
+
+router.get('/quan-tri/tuyen', xuLy.danhSachTuyen);
+router.get('/quan-tri/tuyen/them', xuLy.formThemTuyen);
+router.post('/quan-tri/tuyen', kiemTraTuyen, xuLy.themTuyen);
+router.get('/quan-tri/tuyen/:id/sua', xuLy.formSuaTuyen);
+router.post('/quan-tri/tuyen/:id', kiemTraTuyen, xuLy.suaTuyen);
+router.post('/quan-tri/tuyen/:id/trang-thai', xuLy.doiTrangThaiTuyen);
+
+// Danh sách điểm dừng theo thứ tự mới, gửi bằng AJAX khi bấm "Lưu thứ tự"
+const schemaDiemDung = z.object({
+  diemDung: z
+    .array(
+      z.object({
+        diemId: z.coerce.number().int().positive(),
+        phutTuLucDi: soNguyen('Số phút', 0, 3000),
+        loai: z.enum(['don', 'tra', 'ca_hai'], { error: 'Loại điểm không hợp lệ' }),
+      }),
+    )
+    .min(2, 'Tuyến cần ít nhất 2 điểm dừng (điểm đầu và điểm cuối)')
+    .max(30, 'Tối đa 30 điểm dừng')
+    .superRefine((ds, ctx) => {
+      const loi = (message) => ctx.addIssue({ code: 'custom', message });
+      if (new Set(ds.map((d) => d.diemId)).size !== ds.length)
+        return loi('Một điểm chỉ được dừng một lần trong tuyến');
+      if (ds[0].phutTuLucDi !== 0) return loi('Điểm đầu phải có số phút là 0');
+      for (let i = 1; i < ds.length; i += 1) {
+        if (ds[i].phutTuLucDi <= ds[i - 1].phutTuLucDi)
+          return loi(`Số phút phải tăng dần theo thứ tự (điểm thứ ${i + 1})`);
+      }
+      if (ds[0].loai === 'tra') return loi('Điểm đầu phải là điểm đón');
+      if (ds.at(-1).loai === 'don') return loi('Điểm cuối phải là điểm trả');
+    }),
+});
+
+router.post(
+  '/api/quan-tri/tuyen/:id/diem-dung',
+  chiQuanTri,
+  kiemTraJson(schemaDiemDung),
+  xuLy.luuDiemDungApi,
+);
+
 // ---------- Chưa làm ----------
 
-router.get('/quan-tri/tuyen', chuaLam('Q03'));
 router.get('/quan-tri/so-do-ghe', chuaLam('Q04'));
 router.get('/quan-tri/xe', chuaLam('Q05'));
 
