@@ -24,3 +24,13 @@ test('K02: chưa tìm thì chỉ hiện form; tìm đủ điều kiện thì hi�
   assert.match(thieu.text, /Vui lòng nhập điểm đến/);
   assert.match(thieu.text, /Vui lòng chọn ngày đi/);
 });
+
+test('xeCoChuyenDangBan: xe có chuyến active sắp chạy thì có, xe không có chuyến thì không', async () => {
+  const { xeCoChuyenDangBan } = require('../src/modules/chuyen/dung-chung');
+  const { rows } = await db.query(
+    "SELECT xe_id FROM chuyen WHERE trang_thai = 'active' AND gio_khoi_hanh > now() LIMIT 1",
+  );
+  const xeDangBan = rows[0].xe_id;
+  assert.deepEqual(await xeCoChuyenDangBan([xeDangBan, 999999]), [xeDangBan]);
+  assert.deepEqual(await xeCoChuyenDangBan([]), []);
+});
