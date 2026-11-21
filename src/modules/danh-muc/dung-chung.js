@@ -1,8 +1,7 @@
 // Module danh-muc (Phúc): hàm cung cấp cho module khác.
-//
-// BẢN TẠM: trả dữ liệu mẫu đúng định dạng để người gọi làm trước (hạn bản tạm: 21/11).
-// Phúc thay phần thân hàm bằng truy vấn thật, GIỮ NGUYÊN tên hàm, tham số và định dạng trả về.
-// Muốn đổi định dạng thì nhắn group và chờ người dùng hàm đồng ý.
+// GIỮ NGUYÊN tên hàm, tham số và định dạng trả về. Muốn đổi thì nhắn group và chờ người dùng hàm đồng ý.
+
+const db = require('../../db');
 
 /**
  * @typedef {object} ViTriGhe
@@ -20,29 +19,24 @@
  *   tongGhe:number, viTri:ViTriGhe[]} | null>} null nếu xe không tồn tại
  */
 async function laySoDoGheCuaXe(xeId) {
-  if (!xeId) return null;
-  const viTri = [];
-  for (let hang = 1; hang <= 4; hang += 1) {
-    for (const cot of [1, 3]) {
-      const so = viTri.length + 1;
-      viTri.push({
-        maGhe: `A${String(so).padStart(2, '0')}`,
-        tang: 1,
-        hang,
-        cot,
-        loaiGhe: 'ghe_ngoi',
-      });
-    }
-  }
-  return {
-    soDoId: 1,
-    ten: 'Ghế ngồi 8 chỗ (mẫu)',
-    soTang: 1,
-    soHang: 4,
-    soCot: 3,
-    tongGhe: 8,
-    viTri,
-  };
+  if (!Number.isInteger(Number(xeId)) || Number(xeId) <= 0) return null;
+  const {
+    rows: [soDo],
+  } = await db.query(
+    `SELECT s.id AS "soDoId", s.ten, s.so_tang AS "soTang", s.so_hang AS "soHang",
+            s.so_cot AS "soCot", s.tong_ghe AS "tongGhe"
+     FROM xe JOIN so_do_ghe s ON s.id = xe.so_do_ghe_id
+     WHERE xe.id = $1`,
+    [xeId],
+  );
+  if (!soDo) return null;
+  const { rows: viTri } = await db.query(
+    `SELECT ma_ghe AS "maGhe", tang, hang, cot, loai_ghe AS "loaiGhe"
+     FROM so_do_ghe_vi_tri WHERE so_do_id = $1
+     ORDER BY tang, hang, cot`,
+    [soDo.soDoId],
+  );
+  return { ...soDo, viTri };
 }
 
 /**
@@ -52,36 +46,16 @@ async function laySoDoGheCuaXe(xeId) {
  *   thuTu:number, phutTuLucDi:number, loai:'don'|'tra'|'ca_hai'}>>}
  */
 async function layDanhSachDiemDung(tuyenId) {
-  if (!tuyenId) return [];
-  return [
-    {
-      diemId: 1,
-      ten: 'Bến xe Miền Đông mới',
-      diaChi: '501 Hoàng Hữu Nam, TP. Thủ Đức',
-      tinhThanh: 'TP. Hồ Chí Minh',
-      thuTu: 1,
-      phutTuLucDi: 0,
-      loai: 'don',
-    },
-    {
-      diemId: 2,
-      ten: 'Ngã tư Dầu Giây',
-      diaChi: 'QL1A, Thống Nhất',
-      tinhThanh: 'Đồng Nai',
-      thuTu: 2,
-      phutTuLucDi: 90,
-      loai: 'ca_hai',
-    },
-    {
-      diemId: 3,
-      ten: 'Bến xe Liên tỉnh Đà Lạt',
-      diaChi: '01 Tô Hiến Thành, Phường 3',
-      tinhThanh: 'Lâm Đồng',
-      thuTu: 3,
-      phutTuLucDi: 420,
-      loai: 'tra',
-    },
-  ];
+  if (!Number.isInteger(Number(tuyenId)) || Number(tuyenId) <= 0) return [];
+  const { rows } = await db.query(
+    `SELECT d.id AS "diemId", d.ten, d.dia_chi AS "diaChi", d.tinh_thanh AS "tinhThanh",
+            tdd.thu_tu AS "thuTu", tdd.phut_tu_luc_di AS "phutTuLucDi", tdd.loai
+     FROM tuyen_diem_dung tdd JOIN diem_don_tra d ON d.id = tdd.diem_id
+     WHERE tdd.tuyen_id = $1
+     ORDER BY tdd.thu_tu`,
+    [tuyenId],
+  );
+  return rows;
 }
 
 module.exports = { laySoDoGheCuaXe, layDanhSachDiemDung };

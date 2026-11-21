@@ -1,0 +1,51 @@
+{{!-- Q02 Bến xe: danh sách có tìm không dấu, lọc theo tỉnh, phân trang, xóa có xác nhận --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Bến xe</h1>
+</div>
+
+{{#*inline "bo-loc"}}
+  <div class="col-auto">
+    <select name="tinh" class="form-select" aria-label="Lọc theo tỉnh/thành">
+      <option value="">Mọi tỉnh/thành</option>
+      {{#each dsTinh}}<option value="{{giaTri}}" {{chon giaTri ../tinh}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+{{/inline}}
+{{#> bang timKiem=true goiYTim="Tìm theo tên bến (gõ không dấu được)" boLoc=true nutThem="/quan-tri/ben-xe/them" nhanNutThem="Thêm bến" phanTrang=phanTrang}}
+  <thead>
+    <tr>
+      <th>Tên bến</th>
+      <th>Tỉnh/thành</th>
+      <th class="d-none d-md-table-cell">Địa chỉ</th>
+      <th class="d-none d-lg-table-cell">Điện thoại</th>
+      <th class="text-center">Tuyến</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="fw-semibold">{{ten}}</td>
+        <td>{{tinhThanh}}</td>
+        <td class="d-none d-md-table-cell small text-body-secondary">{{diaChi}}</td>
+        <td class="d-none d-lg-table-cell">{{#if soDienThoai}}{{soDienThoai}}{{else}}<span class="text-body-secondary">Chưa có</span>{{/if}}</td>
+        <td class="text-center">
+          {{#if (lonHon soTuyen 0)}}<span class="badge text-bg-primary">{{soTuyen}}</span>{{else}}<span class="text-body-secondary">0</span>{{/if}}
+        </td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/ben-xe/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          <form method="post" action="/quan-tri/ben-xe/{{id}}/xoa" class="d-inline" data-xac-nhan="Xóa {{ten}} và các điểm đón/trả của bến này?">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=6 noiDung="Không tìm thấy bến nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}
+
+<div class="mt-4">
+  {{> danh-muc/bang-diem dsDiem=dsDiemDocDuong tieuDe="Điểm dọc đường (không thuộc bến nào)"}}
+</div>
