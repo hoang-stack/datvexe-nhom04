@@ -66,7 +66,8 @@ FROM (VALUES
   ('51B-000.05', 'Ghế ngồi 28 chỗ', 'Ghế ngồi', ARRAY['Nước uống'], 'hoat_dong'),
   ('51F-000.06', 'Limousine 9 chỗ', 'Limousine', ARRAY['Wifi', 'Nước uống', 'Cổng sạc USB'], 'hoat_dong')
 ) AS x (bien_so, so_do, loai_xe, tien_ich, trang_thai)
-JOIN so_do_ghe s ON s.ten = x.so_do;
+JOIN so_do_ghe s ON s.ten = x.so_do
+ORDER BY x.bien_so; -- giữ id theo thứ tự biển số: xe 1 là 51B-000.01
 
 -- Tuyến
 INSERT INTO tuyen (ma_tuyen, ben_di_id, ben_den_id, quang_duong_km, thoi_gian_du_kien_phut, gia_co_ban)
@@ -80,7 +81,9 @@ FROM (VALUES
   ('HN-DN', 'Bến xe Giáp Bát', 'Bến xe Trung tâm Đà Nẵng', 760, 900, 450000)
 ) AS t (ma, ben_di, ben_den, km, phut, gia)
 JOIN ben_xe di ON di.ten = t.ben_di
-JOIN ben_xe den ON den.ten = t.ben_den;
+JOIN ben_xe den ON den.ten = t.ben_den
+-- giữ id theo đúng thứ tự liệt kê: tuyến 1 là SG-DL
+ORDER BY array_position(ARRAY['SG-DL', 'DL-SG', 'SG-NT', 'SG-CT', 'SG-VT', 'HN-DN'], t.ma);
 
 -- Điểm dừng mặc định của từng tuyến (thứ tự, số phút tính từ lúc xe rời điểm đầu)
 INSERT INTO tuyen_diem_dung (tuyen_id, diem_id, thu_tu, phut_tu_luc_di, loai)
