@@ -1,0 +1,15 @@
+{{!-- Một dòng của bảng điểm đón/trả (partial danh-muc/bang-diem). JS điền lại các ô data-o khi thêm mới. --}}
+<tr data-diem-id="{{id}}">
+  <td class="fw-semibold" data-o="ten">{{ten}}</td>
+  {{#if coTinh}}<td data-o="tinhThanh">{{tinhThanh}}</td>{{/if}}
+  <td class="d-none d-md-table-cell small text-body-secondary" data-o="diaChi">{{diaChi}}</td>
+  <td data-o="loai" data-loai="{{loai}}">{{#if (giong loai 'don')}}Đón{{else if (giong loai 'tra')}}Trả{{else}}Cả hai{{/if}}</td>
+  <td class="text-center" data-o="soTuyen">{{soTuyen}}</td>
+  <td class="text-end">
+    <form method="post" action="/api/quan-tri/diem-don-tra/{{id}}/xoa" class="d-inline" data-xoa-diem
+      data-xac-nhan="Xóa điểm {{ten}}?">
+      {{> form/csrf}}
+      <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+    </form>
+  </td>
+</tr>

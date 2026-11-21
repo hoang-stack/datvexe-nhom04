@@ -12,7 +12,7 @@ dangKyThongBaoLoi({
   diem_don_tra_ben_xe_fkey: 'Bến còn điểm đón/trả, không xóa được',
   tuyen_ben_di_fkey: 'Bến đang là bến đi của một tuyến, không xóa được',
   tuyen_ben_den_fkey: 'Bến đang là bến đến của một tuyến, không xóa được',
-  tuyen_diem_dung_diem_fkey: 'Điểm đón/trả của bến đang nằm trong một tuyến, không xóa được',
+  tuyen_diem_dung_diem_fkey: 'Điểm đón/trả đang nằm trong một tuyến, không xóa được',
 });
 
 // ---------- Bến xe (Q02) ----------
@@ -115,7 +115,47 @@ const xoaBenXe = (id) =>
     return rows[0]?.ten ?? null;
   });
 
+// ---------- Điểm đón/trả (Q02) ----------
+
+const COT_DIEM = `d.id, d.ten, d.dia_chi AS "diaChi", d.tinh_thanh AS "tinhThanh",
+  d.ben_xe_id AS "benXeId", d.loai,
+  (SELECT count(*) FROM tuyen_diem_dung tdd WHERE tdd.diem_id = d.id) AS "soTuyen"`;
+
+/** Điểm của một bến; benXeId = null thì lấy các điểm dọc đường (không thuộc bến nào) */
+async function danhSachDiem(benXeId) {
+  const { rows } = await db.query(
+    `SELECT ${COT_DIEM} FROM diem_don_tra d
+     WHERE d.ben_xe_id IS NOT DISTINCT FROM $1
+     ORDER BY d.tinh_thanh, d.ten`,
+    [benXeId],
+  );
+  return rows;
+}
+
+async function themDiem({ ten, diaChi, tinhThanh, benXeId, loai }) {
+  const {
+    rows: [{ id }],
+  } = await db.query(
+    `INSERT INTO diem_don_tra (ten, dia_chi, tinh_thanh, ben_xe_id, loai)
+     VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [ten, diaChi, tinhThanh, benXeId, loai],
+  );
+  const {
+    rows: [diem],
+  } = await db.query(`SELECT ${COT_DIEM} FROM diem_don_tra d WHERE d.id = $1`, [id]);
+  return diem;
+}
+
+/** Xóa điểm; điểm đang nằm trong tuyến thì lỗi khóa ngoại. Trả tên điểm, null nếu không có. */
+async function xoaDiem(id) {
+  const { rows } = await db.query('DELETE FROM diem_don_tra WHERE id = $1 RETURNING ten', [id]);
+  return rows[0]?.ten ?? null;
+}
+
 module.exports = {
+  danhSachDiem,
+  themDiem,
+  xoaDiem,
   demBenXe,
   danhSachBenXe,
   layBenXe,

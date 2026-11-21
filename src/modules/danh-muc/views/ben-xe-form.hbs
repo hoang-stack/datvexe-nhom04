@@ -21,3 +21,9 @@
     </form>
   </div>
 </div>
+
+{{#if benXeId}}
+  <div class="mt-4 col-xl-10 px-0">
+    {{> danh-muc/bang-diem dsDiem=dsDiem benXeId=benXeId tieuDe="Điểm đón/trả của bến"}}
+  </div>
+{{/if}}

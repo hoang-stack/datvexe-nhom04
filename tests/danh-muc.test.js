@@ -192,3 +192,66 @@ test('layDanhSachDiemDung: điểm dừng theo thứ tự, tuyến không có th
   ]);
   assert.deepEqual(await layDanhSachDiemDung(999999), []);
 });
+
+test('Q02 điểm đón/trả: chưa đăng nhập thì API trả 401', async () => {
+  const res = await api.post('/api/quan-tri/diem-don-tra').send({ ten: 'Điểm thử' });
+  assert.equal(res.status, 401);
+  assert.equal(res.body.loi.ma, 'CHUA_DANG_NHAP');
+});
+
+test('Q02 điểm đón/trả: thêm cho bến (lấy tỉnh, địa chỉ của bến), điểm dọc đường phải có tỉnh', async () => {
+  const cookie = await cookieQuanTri();
+  const idMyDinh = await idBen('Bến xe Mỹ Đình');
+
+  let res = await api
+    .post('/api/quan-tri/diem-don-tra')
+    .set('Cookie', cookie)
+    .send({ benXeId: idMyDinh, ten: 'Cổng phụ Mỹ Đình', loai: 'don' });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.diem.tinhThanh, 'Hà Nội');
+  assert.equal(res.body.diem.diaChi, 'Đường Phạm Hùng, quận Nam Từ Liêm');
+  assert.equal(res.body.diem.loai, 'don');
+  assert.equal(res.body.diem.soTuyen, 0);
+
+  res = await api
+    .post('/api/quan-tri/diem-don-tra')
+    .set('Cookie', cookie)
+    .send({ ten: 'Ngã ba thử', loai: 'xyz' });
+  assert.equal(res.status, 400);
+  assert.ok(res.body.loi.truong.loai);
+
+  res = await api
+    .post('/api/quan-tri/diem-don-tra')
+    .set('Cookie', cookie)
+    .send({ ten: 'Ngã ba thử' });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.loi.truong.tinhThanh, 'Vui lòng nhập tỉnh/thành');
+
+  res = await api.get(`/quan-tri/ben-xe/${idMyDinh}/sua`).set('Cookie', cookie);
+  assert.match(res.text, /Cổng phụ Mỹ Đình/);
+  assert.match(res.text, /\/js\/diem-don-tra\.js/);
+});
+
+test('Q02 điểm đón/trả: điểm đang nằm trong tuyến không xóa được, điểm chưa dùng thì xóa', async () => {
+  const cookie = await cookieQuanTri();
+  const idDiem = async (ten) =>
+    (await db.query('SELECT id FROM diem_don_tra WHERE ten = $1', [ten])).rows[0]?.id;
+
+  let res = await api
+    .post(`/api/quan-tri/diem-don-tra/${await idDiem('Ngã tư Dầu Giây')}/xoa`)
+    .set('Cookie', cookie);
+  assert.equal(res.status, 409);
+  assert.equal(res.body.loi.thongBao, 'Điểm đón/trả đang nằm trong một tuyến, không xóa được');
+
+  res = await api.get('/quan-tri/ben-xe').set('Cookie', cookie);
+  assert.match(res.text, /Điểm dọc đường/);
+  assert.match(res.text, /Ngã tư Dầu Giây/);
+
+  const id = await idDiem('Cổng phụ Mỹ Đình');
+  res = await api.post(`/api/quan-tri/diem-don-tra/${id}/xoa`).set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.equal(await idDiem('Cổng phụ Mỹ Đình'), undefined);
+
+  res = await api.post(`/api/quan-tri/diem-don-tra/${id}/xoa`).set('Cookie', cookie);
+  assert.equal(res.status, 404);
+});
