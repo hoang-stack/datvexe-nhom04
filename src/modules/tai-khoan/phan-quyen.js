@@ -12,11 +12,44 @@
 // Trang nằm ngoài các nhóm trên mà cần đăng nhập thì tự gắn:
 //   router.get('/dat-ve/...', canDangNhap, xuLy.xxx)
 //
-// Việc của Hoàng (PR T03): trang đăng nhập/đăng xuất, kiểm tra tài khoản còn hoạt động ở mỗi yêu cầu,
-// kiểm tra `tiep` chỉ là đường dẫn nội bộ (bắt đầu bằng "/" nhưng không phải "//").
+// Mỗi yêu cầu của người đã đăng nhập, kiemTraPhien đọc lại tài khoản trong CSDL (1 truy vấn theo khóa
+// chính): bị khóa hoặc bị xóa thì đăng xuất ngay; đổi vai trò, họ tên, bến thì phiên cập nhật theo.
 
 const AppError = require('../../lib/AppError');
 const { muonJson } = require('../../middlewares/xu-ly-loi');
+const truyVan = require('./truy-van');
+
+const THONG_BAO_BI_KHOA = 'Tài khoản của bạn đã bị khóa, vui lòng liên hệ nhà xe';
+
+/** Tạo phiên mới (đổi mã phiên, bỏ hết dữ liệu phiên cũ). Dùng khi đăng nhập, đăng xuất, bị khóa. */
+const taoPhienMoi = (req) =>
+  new Promise((xong, loi) => req.session.regenerate((e) => (e ? loi(e) : xong())));
+
+/** Phiên chỉ giữ những gì view và các module cần: { id, hoTen, email, vaiTro, benXeId } */
+const thongTinPhien = ({ id, hoTen, email, vaiTro, benXeId }) => ({
+  id,
+  hoTen,
+  email,
+  vaiTro,
+  benXeId: benXeId ?? null,
+});
+
+async function kiemTraPhien(req, res, next) {
+  const dangNhap = req.session?.nguoiDung;
+  if (!dangNhap) return next();
+
+  const taiKhoan = await truyVan.layTheoId(dangNhap.id);
+  if (!taiKhoan || taiKhoan.trangThai !== 'hoat_dong') {
+    await taoPhienMoi(req);
+    if (taiKhoan) req.thongBao('loi', THONG_BAO_BI_KHOA);
+    return next();
+  }
+
+  const moi = thongTinPhien(taiKhoan);
+  const daDoi = Object.keys(moi).some((khoa) => moi[khoa] !== dangNhap[khoa]);
+  if (daDoi) req.session.nguoiDung = moi;
+  return next();
+}
 
 function canDangNhap(req, res, next) {
   if (req.session?.nguoiDung) return next();
@@ -33,4 +66,11 @@ function canVaiTro(...vaiTro) {
   return [canDangNhap, dungVaiTro];
 }
 
-module.exports = { canDangNhap, canVaiTro };
+module.exports = {
+  canDangNhap,
+  canVaiTro,
+  kiemTraPhien,
+  taoPhienMoi,
+  thongTinPhien,
+  THONG_BAO_BI_KHOA,
+};

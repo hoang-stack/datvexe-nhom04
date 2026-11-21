@@ -20,6 +20,8 @@ function dangKyThongBaoLoi(bang) {
 const MAC_DINH = {
   23505: [409, 'DU_LIEU_TRUNG', 'Dữ liệu bị trùng với dữ liệu đã có'],
   23503: [409, 'DANG_DUOC_DUNG', 'Dữ liệu đang được dùng ở nơi khác nên không thể xóa hoặc sửa'],
+  // Khóa ngoại khai báo ON DELETE RESTRICT báo 23001 thay vì 23503 (Phúc phát hiện ở PR #1)
+  23001: [409, 'DANG_DUOC_DUNG', 'Dữ liệu đang được dùng ở nơi khác nên không thể xóa hoặc sửa'],
   23502: [400, 'THIEU_DU_LIEU', 'Còn thiếu thông tin bắt buộc'],
   23514: [400, 'DU_LIEU_KHONG_HOP_LE', 'Dữ liệu không hợp lệ'],
   '23P01': [409, 'TRUNG_THOI_GIAN', 'Bị trùng thời gian với dữ liệu đã có'],
