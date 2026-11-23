@@ -8,12 +8,75 @@
 
 /**
  * Số ghế còn trống của chuyến (ghế pending quá hạn giữ tính là trống), cho K02, K03 (Trúc Đào).
+ *
+ *
+ * */
+const db = require('../../db');
+const { layChuyen } = require('../chuyen/dung-chung');
+const { laySoDoGheCuaXe } = require('../danh-muc/dung-chung');
+const AppError = require('../../lib/AppError');
+/**
+ *
  * @param {number} chuyenId
  * @returns {Promise<number>}
  */
+
 async function demGheConTrong(chuyenId) {
-  return chuyenId ? 12 : 0;
+  const id = Number(chuyenId);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return 0;
+  }
+
+  // Lấy thông tin chuyến qua module của Trúc Đào.
+  const chuyen = await layChuyen(id);
+
+  if (!chuyen || !chuyen.xe?.id) {
+    return 0;
+  }
+
+  // Lấy sơ đồ ghế qua module của Phúc.
+  const soDo = await laySoDoGheCuaXe(chuyen.xe.id);
+
+  if (!soDo) {
+    return 0;
+  }
+
+  const danhSachGhe = new Set(
+    soDo.viTri.map((ghe) => ghe.maGhe)
+  );
+
+  // Chỉ truy vấn các bảng thuộc module dat-ve.
+  const { rows } = await db.query(
+    `
+      SELECT v.ma_ghe
+      FROM ve v
+      JOIN dat_cho d ON d.id = v.dat_cho_id
+      WHERE v.chuyen_id = $1
+        AND (
+          (
+            v.trang_thai = 'pending'
+            AND d.trang_thai = 'pending'
+            AND d.giu_den > NOW()
+          )
+          OR (
+            v.trang_thai IN ('paid', 'checked_in')
+            AND d.trang_thai IN ('paid', 'checked_in')
+          )
+        )
+    `,
+    [id]
+  );
+
+  const gheDaChiếm = new Set(
+    rows
+      .map((row) => row.ma_ghe)
+      .filter((maGhe) => danhSachGhe.has(maGhe))
+  );
+
+  return danhSachGhe.size - gheDaChiếm.size;
 }
+
 
 /**
  * Hủy một đặt chỗ theo quy tắc: pending hủy lúc nào cũng được; paid chỉ hủy khi còn từ 24 giờ
@@ -24,9 +87,185 @@ async function demGheConTrong(chuyenId) {
  * @param {{client?: import('pg').PoolClient}} [tuyChon]
  * @returns {Promise<{maDatCho:string, trangThai:'cancelled', soTienHoan:number}>}
  */
+
 async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
-  return { maDatCho, trangThai: 'cancelled', soTienHoan: 300000 };
+  const ma = String(maDatCho || '').trim().toUpperCase();
+  const lyDoHopLe = String(lyDo || '').trim();
+
+  if (!/^[A-Z0-9]{8}$/.test(ma)) {
+    throw new AppError(
+      400,
+      'MA_DAT_CHO_KHONG_HOP_LE',
+      'Mã đặt chỗ không hợp lệ.'
+    );
+  }
+
+  if (!lyDoHopLe) {
+    throw new AppError(
+      400,
+      'THIEU_LY_DO_HUY',
+      'Vui lòng nhập lý do hủy.'
+    );
+  }
+
+  const nguoiDungId = Number(nguoiHuy?.id);
+  const laNguoiDungHopLe =
+    Number.isSafeInteger(nguoiDungId) && nguoiDungId > 0;
+
+  // Chỉ nhận danh tính từ middleware xác thực đáng tin cậy.
+  // Khách vãng lai cần một luồng xác minh riêng.
+  if (!laNguoiDungHopLe) {
+    throw new AppError(
+      403,
+      'CHUA_XAC_MINH_NGUOI_HUY',
+      'Cần xác minh danh tính trước khi hủy đặt chỗ.'
+    );
+  }
+
+  async function thucHien(client) {
+    // Lấy chuyến của đặt chỗ trước, không khóa booking
+    // để giữ thứ tự khóa thống nhất: chuyen -> dat_cho -> ve.
+    const { rows: thamChieu } = await client.query(
+      `
+      SELECT chuyen_id
+      FROM dat_cho
+      WHERE ma_dat_cho = $1
+      `,
+      [ma]
+    );
+
+    if (!thamChieu.length) {
+      throw new AppError(
+        404,
+        'KHONG_TIM_THAY_DAT_CHO',
+        'Không tìm thấy đặt chỗ.'
+      );
+    }
+
+    const chuyenId = thamChieu[0].chuyen_id;
+
+    const { rows: chuyenRows } = await client.query(
+      `
+      SELECT id, gio_khoi_hanh
+      FROM chuyen
+      WHERE id = $1
+      FOR UPDATE
+      `,
+      [chuyenId]
+    );
+
+    if (!chuyenRows.length) {
+      throw new AppError(
+        404,
+        'KHONG_TIM_THAY_CHUYEN',
+        'Không tìm thấy chuyến xe.'
+      );
+    }
+
+    const { rows } = await client.query(
+      `
+      SELECT
+        id,
+        chuyen_id AS "chuyenId",
+        nguoi_dung_id AS "nguoiDungId",
+        trang_thai AS "trangThai",
+        tong_tien AS "tongTien"
+      FROM dat_cho
+      WHERE ma_dat_cho = $1
+      FOR UPDATE
+      `,
+      [ma]
+    );
+
+    const datCho = rows[0];
+
+    if (!datCho || datCho.chuyenId !== chuyenId) {
+      throw new AppError(
+        409,
+        'DAT_CHO_DA_THAY_DOI',
+        'Đặt chỗ đã thay đổi, vui lòng thử lại.'
+      );
+    }
+
+    const laQuanTri = nguoiHuy.vaiTro === 'quan_tri';
+    const laChuDon =
+      datCho.nguoiDungId !== null &&
+      datCho.nguoiDungId === nguoiDungId;
+
+    if (!laQuanTri && !laChuDon) {
+      throw new AppError(
+        403,
+        'KHONG_CO_QUYEN_HUY',
+        'Bạn không có quyền hủy đặt chỗ này.'
+      );
+    }
+
+    if (!['pending', 'paid'].includes(datCho.trangThai)) {
+      throw new AppError(
+        409,
+        'DAT_CHO_KHONG_THE_HUY',
+        'Đặt chỗ không còn ở trạng thái được phép hủy.'
+      );
+    }
+
+    if (datCho.trangThai === 'paid') {
+      const gioKhoiHanh =
+        new Date(chuyenRows[0].gio_khoi_hanh).getTime();
+
+      if (gioKhoiHanh - Date.now() < 24 * 60 * 60 * 1000) {
+        throw new AppError(
+          409,
+          'QUA_HAN_HUY_VE',
+          'Vé đã thanh toán chỉ được hủy trước giờ chạy ít nhất 24 giờ.'
+        );
+      }
+
+      // Chưa có chính sách hoàn tiền khi khách tự hủy.
+      // Không tự giả định hoàn 100% hoặc hoàn 0%.
+      throw new AppError(
+        409,
+        'CHUA_CO_CHINH_SACH_HOAN_TIEN',
+        'Chưa cấu hình chính sách hoàn tiền cho vé đã thanh toán.'
+      );
+    }
+
+    await client.query(
+      `
+      UPDATE ve
+      SET trang_thai = 'cancelled'
+      WHERE dat_cho_id = $1
+        AND trang_thai = 'pending'
+      `,
+      [datCho.id]
+    );
+
+    await client.query(
+      `
+      UPDATE dat_cho
+      SET
+        trang_thai = 'cancelled',
+        huy_luc = NOW(),
+        ly_do_huy = $2,
+        so_tien_hoan = 0
+      WHERE id = $1
+      `,
+      [datCho.id, lyDoHopLe]
+    );
+
+    return {
+      maDatCho: ma,
+      trangThai: 'cancelled',
+      soTienHoan: 0,
+    };
+  }
+
+  if (tuyChon.client) {
+    return thucHien(tuyChon.client);
+  }
+
+  return db.giaoDich(thucHien);
 }
+
 
 /**
  * Hủy mọi đặt chỗ còn hiệu lực của một chuyến, hoàn 100%. Trúc Đào gọi khi hủy chuyến (Q06),
@@ -35,12 +274,93 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
  * @param {{client?: import('pg').PoolClient}} [tuyChon]
  * @returns {Promise<Array<{maDatCho:string, hoTen:string, email:string, soTienHoan:number}>>}
  */
+
 async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
-  if (!chuyenId) return [];
-  return [
-    { maDatCho: 'AB12CD34', hoTen: 'Nguyễn Văn Mẫu', email: 'mau@vd.test', soTienHoan: 300000 },
-  ];
+  const id = Number(chuyenId);
+
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new AppError(
+      400,
+      'CHUYEN_ID_KHONG_HOP_LE',
+      'Mã chuyến không hợp lệ.'
+    );
+  }
+
+  async function thucHien(client) {
+    // Khóa các đặt chỗ hiện còn hiệu lực.
+    const { rows: danhSach } = await client.query(
+      `
+      SELECT
+        id,
+        ma_dat_cho AS "maDatCho",
+        ho_ten AS "hoTen",
+        email,
+        tong_tien AS "tongTien",
+        trang_thai AS "trangThai"
+      FROM dat_cho
+      WHERE chuyen_id = $1
+        AND trang_thai IN ('pending', 'paid')
+      ORDER BY id
+      FOR UPDATE
+      `,
+      [id]
+    );
+
+    if (danhSach.length === 0) {
+      return [];
+    }
+
+    const ids = danhSach.map((d) => d.id);
+
+    // Vé pending hoặc paid đều bị hủy.
+    await client.query(
+      `
+      UPDATE ve
+      SET trang_thai = 'cancelled'
+      WHERE dat_cho_id = ANY($1::integer[])
+        AND trang_thai IN ('pending', 'paid')
+      `,
+      [ids]
+    );
+
+    // Đặt chỗ đã thanh toán được hoàn 100%.
+    // Đặt chỗ pending chưa thanh toán: hoàn 0 đồng.
+    await client.query(
+      `
+      UPDATE dat_cho
+      SET
+        trang_thai = 'cancelled',
+        huy_luc = NOW(),
+        ly_do_huy = 'Chuyến xe bị hủy',
+        so_tien_hoan = CASE
+          WHEN trang_thai = 'paid' THEN tong_tien
+          ELSE 0
+        END
+      WHERE id = ANY($1::integer[])
+      `,
+      [ids]
+    );
+
+    return danhSach.map((d) => ({
+      maDatCho: d.maDatCho.trim(),
+      hoTen: d.hoTen,
+      email: d.email,
+      soTienHoan: d.trangThai === 'paid'
+        ? Number(d.tongTien)
+        : 0,
+    }));
+  }
+
+  // Nếu module chuyến đã mở transaction,
+  // sử dụng chính client đó.
+  if (tuyChon.client) {
+    return thucHien(tuyChon.client);
+  }
+
+  // Nếu gọi độc lập, mở transaction mới.
+  return db.giaoDich(thucHien);
 }
+
 
 /**
  * Tra cứu đặt chỗ bằng mã kèm số điện thoại hoặc email (không chỉ mã, tránh đoán mã).
@@ -50,19 +370,50 @@ async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
  * @returns {Promise<{maDatCho:string, trangThai:string, hoTen:string, chuyenId:number,
  *   tuyen:string, gioKhoiHanh:Date, ghe:string[], tongTien:number} | null>} null nếu không khớp
  */
+
 async function traCuuDatCho(ma, soDienThoaiHoacEmail) {
   if (!ma || !soDienThoaiHoacEmail) return null;
+
+  const { rows } = await db.query(
+    `
+    SELECT
+      d.ma_dat_cho AS "maDatCho",
+      d.trang_thai AS "trangThai",
+      d.ho_ten AS "hoTen",
+      d.chuyen_id AS "chuyenId",
+      d.tong_tien AS "tongTien",
+      ARRAY(
+        SELECT v.ma_ghe
+        FROM ve v
+        WHERE v.dat_cho_id = d.id
+        ORDER BY v.ma_ghe
+      ) AS ghe
+    FROM dat_cho d
+    WHERE d.ma_dat_cho = $1
+      AND (
+        d.so_dien_thoai = $2
+        OR lower(d.email) = lower($2)
+      )
+    LIMIT 1
+    `,
+    [ma.trim().toUpperCase(), soDienThoaiHoacEmail.trim()]
+  );
+
+  if (!rows.length) return null;
+
+  const datCho = rows[0];
+
+  // Thông tin chuyến phải lấy qua hàm dùng chung của Trúc Đào.
+  const chuyen = await layChuyen(datCho.chuyenId);
+  if (!chuyen) return null;
+
   return {
-    maDatCho: ma,
-    trangThai: 'paid',
-    hoTen: 'Nguyễn Văn Mẫu',
-    chuyenId: 1,
-    tuyen: 'TP. Hồ Chí Minh → Đà Lạt',
-    gioKhoiHanh: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-    ghe: ['A05', 'A06'],
-    tongTien: 600000,
+    ...datCho,
+    tuyen: `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`,
+    gioKhoiHanh: chuyen.gioKhoiHanh,
   };
 }
+
 
 /**
  * Mọi đặt chỗ của một tài khoản, mới nhất trước, cho T06 Lịch sử đặt vé (Hoàng).
@@ -71,21 +422,56 @@ async function traCuuDatCho(ma, soDienThoaiHoacEmail) {
  * @returns {Promise<Array<{maDatCho:string, trangThai:string, chuyenId:number, tuyen:string,
  *   gioKhoiHanh:Date, ghe:string[], tongTien:number, coTheHuy:boolean}>>}
  */
+
 async function layDatChoCuaNguoiDung(nguoiDungId) {
-  if (!nguoiDungId) return [];
-  return [
-    {
-      maDatCho: 'AB12CD34',
-      trangThai: 'paid',
-      chuyenId: 1,
-      tuyen: 'TP. Hồ Chí Minh → Đà Lạt',
-      gioKhoiHanh: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-      ghe: ['A05'],
-      tongTien: 300000,
-      coTheHuy: true,
-    },
-  ];
+  const id = Number(nguoiDungId);
+
+  if (!Number.isSafeInteger(id) || id <= 0) return [];
+
+  const { rows } = await db.query(
+    `
+    SELECT
+      d.ma_dat_cho AS "maDatCho",
+      d.trang_thai AS "trangThai",
+      d.chuyen_id AS "chuyenId",
+      d.tong_tien AS "tongTien",
+      ARRAY(
+        SELECT v.ma_ghe
+        FROM ve v
+        WHERE v.dat_cho_id = d.id
+        ORDER BY v.ma_ghe
+      ) AS ghe
+    FROM dat_cho d
+    WHERE d.nguoi_dung_id = $1
+    ORDER BY d.tao_luc DESC, d.id DESC
+    `,
+    [id]
+  );
+
+  const ketQua = [];
+
+  for (const datCho of rows) {
+    const chuyen = await layChuyen(datCho.chuyenId);
+
+    if (!chuyen) continue;
+
+    const con24Gio =
+      chuyen.gioKhoiHanh.getTime() - Date.now() >=
+      24 * 60 * 60 * 1000;
+
+    ketQua.push({
+      ...datCho,
+      tuyen: `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`,
+      gioKhoiHanh: chuyen.gioKhoiHanh,
+      coTheHuy:
+        datCho.trangThai === 'pending' ||
+        (datCho.trangThai === 'paid' && con24Gio),
+    });
+  }
+
+  return ketQua;
 }
+
 
 module.exports = {
   demGheConTrong,
