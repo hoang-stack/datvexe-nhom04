@@ -1,0 +1,86 @@
+{{!-- Q06 Chi tiết chuyến: thông tin, điểm dừng, mở bán, hủy chuyến --}}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{tenTuyen}}</h1>
+    <div>{{> trang-thai loai="chuyen" ma=chuyen.trangThai}} <span class="text-body-secondary small">Chuyến #{{chuyen.id}}</span></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {{#if laNhap}}
+      <a class="btn btn-outline-secondary" href="/quan-tri/chuyen/{{chuyen.id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+      <form method="post" action="/quan-tri/chuyen/{{chuyen.id}}/mo-ban">
+        {{> form/csrf}}
+        <button class="btn btn-success" type="submit"><i class="bi bi-megaphone"></i> Mở bán</button>
+      </form>
+    {{/if}}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body fw-semibold">Thông tin chuyến</div>
+      <dl class="card-body mb-0 row small">
+        <dt class="col-5">Khởi hành</dt><dd class="col-7">{{ngayGio chuyen.gioKhoiHanh}}</dd>
+        <dt class="col-5">Đến dự kiến</dt><dd class="col-7">{{ngayGio chuyen.gioDenDuKien}}</dd>
+        <dt class="col-5">Giá vé</dt><dd class="col-7">{{tien chuyen.giaVe}}</dd>
+        <dt class="col-5">Xe</dt>
+        <dd class="col-7">{{#if xe}}{{xe.bienSo}}{{#if xe.loaiXe}} - {{xe.loaiXe}}{{/if}}{{else}}<span class="text-warning-emphasis">Chưa gán xe</span>{{/if}}</dd>
+        {{#if chuyen.lyDoHuy}}
+          <dt class="col-5">Lý do hủy</dt><dd class="col-7">{{chuyen.lyDoHuy}}</dd>
+        {{/if}}
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Điểm dừng ({{diemDung.length}})</span>
+        {{#if laNhap}}
+          <form method="post" action="/quan-tri/chuyen/{{chuyen.id}}/diem-dung/dat-lai"
+            data-xac-nhan="Chép lại điểm dừng từ tuyến? Điểm dừng hiện tại của chuyến sẽ bị thay.">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Chép lại từ tuyến</button>
+          </form>
+        {{/if}}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>#</th><th>Điểm</th><th>Giờ dự kiến</th><th>Loại</th></tr></thead>
+          <tbody>
+            {{#each diemDung}}
+              <tr>
+                <td>{{thuTu}}</td>
+                <td>{{ten}}{{#if diaChi}}<div class="small text-body-secondary">{{diaChi}}</div>{{/if}}</td>
+                <td class="text-nowrap">{{gio gioDuKien}}</td>
+                <td>{{#if (giong loai 'don')}}Đón{{else if (giong loai 'tra')}}Trả{{else}}Đón và trả{{/if}}</td>
+              </tr>
+            {{else}}
+              {{> dong-trong cot=4 noiDung="Chuyến chưa có điểm dừng"}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{#if coTheHuy}}
+  <div class="card border-danger-subtle shadow-sm mt-4">
+    <div class="card-header bg-body fw-semibold text-danger">Hủy chuyến</div>
+    <div class="card-body">
+      <p class="small text-body-secondary">
+        {{#if (giong chuyen.trangThai 'active')}}
+          Mọi đặt chỗ của chuyến sẽ bị hủy, hoàn 100% và khách nhận email báo hủy.
+        {{else}}
+          Chuyến nháp chưa có đặt chỗ nên hủy ngay.
+        {{/if}}
+      </p>
+      <form method="post" action="/quan-tri/chuyen/{{chuyen.id}}/huy" novalidate
+        data-xac-nhan="Hủy chuyến này? Không hoàn tác được.">
+        {{> form/csrf}}
+        {{> form/o-van-ban ten="lyDo" nhan="Lý do hủy" batBuoc=true soDong=2 goiY="Ví dụ: xe hỏng"}}
+        <button class="btn btn-outline-danger" type="submit"><i class="bi bi-x-circle"></i> Hủy chuyến</button>
+      </form>
+    </div>
+  </div>
+{{/if}}

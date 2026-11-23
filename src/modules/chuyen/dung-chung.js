@@ -3,8 +3,6 @@
 // BẢN TẠM: trả dữ liệu mẫu đúng định dạng để người gọi làm trước (hạn bản tạm: 21/11).
 // Trúc Đào thay phần thân hàm bằng truy vấn thật, GIỮ NGUYÊN tên hàm, tham số và định dạng trả về.
 
-const db = require('../../db');
-
 const mai = () => {
   const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
   d.setHours(7, 30, 0, 0);
@@ -102,19 +100,11 @@ async function layDiemDungCuaChuyen(chuyenId) {
 }
 
 /**
- * Xe nào đang có chuyến đang bán vé (active, chưa tới giờ chạy), cho Q04, Q05 của Phúc:
- * xe đang bán vé thì không cho sửa sơ đồ ghế, không cho chuyển bảo trì.
- * @param {number[]} xeIds  ví dụ [1, 2, 3]
- * @returns {Promise<number[]>} id các xe trong xeIds đang có chuyến như vậy
+ * HÀM MỚI (21/11, Phúc cần cho Q05): xe nào trong danh sách đang có chuyến active chưa tới giờ chạy.
+ * Phúc dùng để chặn đổi sơ đồ ghế hoặc chuyển xe sang bảo trì.
+ * @param {number[]} xeIds
+ * @returns {Promise<number[]>} id các xe đang có chuyến đang bán
  */
-async function xeCoChuyenDangBan(xeIds) {
-  if (!Array.isArray(xeIds) || xeIds.length === 0) return [];
-  const { rows } = await db.query(
-    `SELECT DISTINCT xe_id AS "xeId" FROM chuyen
-     WHERE xe_id = ANY($1::int[]) AND trang_thai = 'active' AND gio_khoi_hanh > now()`,
-    [xeIds],
-  );
-  return rows.map((r) => r.xeId);
-}
+const xeCoChuyenDangBan = require('./truy-van').xeCoChuyenDangBan;
 
 module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan };
