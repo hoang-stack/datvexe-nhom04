@@ -3,6 +3,8 @@
 // BẢN TẠM: trả dữ liệu mẫu đúng định dạng để người gọi làm trước (hạn bản tạm: 21/11).
 // Trúc Đào thay phần thân hàm bằng truy vấn thật, GIỮ NGUYÊN tên hàm, tham số và định dạng trả về.
 
+const db = require('../../db');
+
 const mai = () => {
   const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
   d.setHours(7, 30, 0, 0);
@@ -99,4 +101,20 @@ async function layDiemDungCuaChuyen(chuyenId) {
   ];
 }
 
-module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen };
+/**
+ * Xe nào đang có chuyến đang bán vé (active, chưa tới giờ chạy), cho Q04, Q05 của Phúc:
+ * xe đang bán vé thì không cho sửa sơ đồ ghế, không cho chuyển bảo trì.
+ * @param {number[]} xeIds  ví dụ [1, 2, 3]
+ * @returns {Promise<number[]>} id các xe trong xeIds đang có chuyến như vậy
+ */
+async function xeCoChuyenDangBan(xeIds) {
+  if (!Array.isArray(xeIds) || xeIds.length === 0) return [];
+  const { rows } = await db.query(
+    `SELECT DISTINCT xe_id AS "xeId" FROM chuyen
+     WHERE xe_id = ANY($1::int[]) AND trang_thai = 'active' AND gio_khoi_hanh > now()`,
+    [xeIds],
+  );
+  return rows.map((r) => r.xeId);
+}
+
+module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan };
