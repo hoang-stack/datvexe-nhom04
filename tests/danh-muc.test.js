@@ -1,4 +1,4 @@
-// Test module danh-muc (Phúc): Q02 Bến xe, hàm dùng chung laySoDoGheCuaXe, layDanhSachDiemDung.
+// Test module danh-muc (Phúc): Q02–Q05 và các hàm dùng chung trong danh-muc/dung-chung.js.
 // Chạy trên CSDL test đã có dữ liệu mẫu (database/seeds/100_danh-muc_du-lieu-mau.sql).
 const crypto = require('node:crypto');
 const { test, after } = require('node:test');
@@ -11,6 +11,9 @@ const {
   layXeHoatDong,
   layTuyenHoatDong,
   layTuyenTheoId,
+  layXeTheoId,
+  layDiemTheoIds,
+  timDiaDiem,
 } = require('../src/modules/danh-muc/dung-chung');
 
 after(() => db.pool.end());
@@ -606,6 +609,8 @@ test('layTuyenHoatDong, layTuyenTheoId: tuyến cho Q06, tuyến ngừng không 
   assert.deepEqual(sgDl, {
     id: sgDl.id,
     maTuyen: 'SG-DL',
+    benDiId: await idBen('Bến xe Miền Đông mới'),
+    benDenId: await idBen('Bến xe Liên tỉnh Đà Lạt'),
     benDi: 'Bến xe Miền Đông mới',
     benDen: 'Bến xe Liên tỉnh Đà Lạt',
     tinhDi: 'TP. Hồ Chí Minh',
@@ -624,4 +629,72 @@ test('layTuyenHoatDong, layTuyenTheoId: tuyến cho Q06, tuyến ngừng không 
 
   assert.equal(await layTuyenTheoId(999999), null);
   assert.equal(await layTuyenTheoId('abc'), null);
+});
+
+// ---------- Hàm thêm 23/11 cho Trúc Đào (K01, K03, layChuyen, layDiemDungCuaChuyen) ----------
+
+test('layXeTheoId: có tiện ích, lấy được cả xe bảo trì, id sai thì null', async () => {
+  const id = await idXe('51B-000.01');
+  assert.deepEqual(await layXeTheoId(id), {
+    id,
+    bienSo: '51B-000.01',
+    loaiXe: 'Giường nằm',
+    tienIch: ['Wifi', 'Nước uống', 'Chăn đắp'],
+    tongGhe: 36,
+    trangThai: 'hoat_dong',
+  });
+  assert.equal((await layXeTheoId(await idXe('51B-000.03'))).trangThai, 'bao_tri');
+  assert.equal(await layXeTheoId(999999), null);
+  assert.equal(await layXeTheoId('abc'), null);
+});
+
+test('layDiemTheoIds: tên, địa chỉ nhiều điểm một lần, bỏ id trùng và id sai', async () => {
+  const { rows } = await db.query(
+    "SELECT id FROM diem_don_tra WHERE ten IN ('Văn phòng Quận 1', 'Trạm dừng Bảo Lộc') ORDER BY id",
+  );
+  const [q1, baoLoc] = rows.map((r) => r.id);
+  const ds = await layDiemTheoIds([baoLoc, q1, q1, 'abc', -1, 999999]);
+  assert.deepEqual(
+    ds.map((d) => d.id),
+    [q1, baoLoc],
+  );
+  assert.deepEqual(ds[0], {
+    id: q1,
+    ten: 'Văn phòng Quận 1',
+    diaChi: 'Đường Phạm Ngũ Lão, Quận 1',
+    tinhThanh: 'TP. Hồ Chí Minh',
+    loai: 'don',
+  });
+  assert.deepEqual(await layDiemTheoIds([]), []);
+  assert.deepEqual(await layDiemTheoIds('abc'), []);
+});
+
+test('timDiaDiem: gõ không dấu ra địa điểm có dấu, tỉnh trước rồi bến rồi điểm', async () => {
+  const daLat = await timDiaDiem('da lat');
+  assert.ok(daLat.some((d) => d.loai === 'ben' && d.ten === 'Bến xe Liên tỉnh Đà Lạt'));
+
+  const lamDong = await timDiaDiem('  LAM DONG ');
+  assert.deepEqual(lamDong[0], { loai: 'tinh', ten: 'Lâm Đồng', tinhThanh: 'Lâm Đồng' });
+
+  // Tỉnh có 2 bến chỉ hiện 1 lần; bến xe không lặp lại ở dạng điểm đón/trả
+  const hcm = await timDiaDiem('ho chi minh');
+  assert.equal(hcm.filter((d) => d.loai === 'tinh').length, 1);
+  const thuTu = { tinh: 1, ben: 2, diem: 3 };
+  assert.deepEqual(
+    hcm.map((d) => thuTu[d.loai]),
+    hcm.map((d) => thuTu[d.loai]).sort(),
+  );
+  const ben = await timDiaDiem('mien dong');
+  assert.deepEqual(
+    ben.map((d) => d.loai),
+    ['ben'],
+  );
+
+  const baoLoc = await timDiaDiem('bao loc');
+  assert.deepEqual(baoLoc, [{ loai: 'diem', ten: 'Trạm dừng Bảo Lộc', tinhThanh: 'Lâm Đồng' }]);
+
+  assert.ok((await timDiaDiem('a')).length <= 8, 'tối đa 8 gợi ý');
+  assert.deepEqual(await timDiaDiem('%'), [], '% không khớp mọi thứ');
+  assert.deepEqual(await timDiaDiem('   '), []);
+  assert.deepEqual(await timDiaDiem(undefined), []);
 });
