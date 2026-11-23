@@ -11,7 +11,8 @@ const { caiGiaoDien } = require('./giao-dien');
 const thongBao = require('./middlewares/thong-bao');
 const luuPhienTruocKhiChuyenTrang = require('./middlewares/luu-phien');
 const { khongTimThay, xuLyLoi } = require('./middlewares/xu-ly-loi');
-const { canDangNhap, canVaiTro } = require('./modules/tai-khoan/phan-quyen');
+const { canDangNhap, canVaiTro, kiemTraPhien } = require('./modules/tai-khoan/phan-quyen');
+const { baoVeHeader, chongCsrf, ganCsrfToken } = require('./modules/tai-khoan/bao-mat');
 const trangChung = require('./trang-chung');
 const napModule = require('./modules');
 
@@ -19,6 +20,9 @@ z.config(z.locales.vi()); // thông báo lỗi mặc định của zod bằng ti
 
 const app = express();
 caiGiaoDien(app);
+
+// --- Header bảo mật (helmet, có CSP), đặt đầu tiên để mọi phản hồi đều có (xem tai-khoan/bao-mat.js) ---
+app.use(baoVeHeader);
 
 // --- File tĩnh (đặt trước phiên để không tốn truy vấn phiên cho mỗi file) ---
 const tinh = (thuMuc) => express.static(path.join(__dirname, '..', thuMuc), { maxAge: '1h' });
@@ -33,7 +37,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
 // --- Phiên đăng nhập, lưu trong bảng `phien` của PostgreSQL ---
-// Hoàng (T03) bổ sung: helmet, chống CSRF (csrf-sync), giới hạn số lần gọi (express-rate-limit).
+// helmet, chống CSRF (csrf-sync), giới hạn số lần gọi (express-rate-limit): src/modules/tai-khoan/bao-mat.js
 app.use(
   session({
     store: new PgSession({
@@ -55,13 +59,15 @@ app.use(
 );
 app.use(luuPhienTruocKhiChuyenTrang);
 app.use(thongBao);
+app.use(kiemTraPhien); // tài khoản bị khóa thì đăng xuất ngay ở yêu cầu kế tiếp
+app.use(chongCsrf); // POST/PUT/PATCH/DELETE phải có token của phiên
+app.use(ganCsrfToken); // token cho thẻ meta và ô ẩn _csrf
 
 // --- Biến dùng chung cho mọi view ---
 app.use((req, res, next) => {
   res.locals.tenUngDung = cauHinh.tenUngDung;
   res.locals.duongDan = req.path;
   res.locals.nguoiDung = req.session?.nguoiDung ?? null;
-  res.locals.csrfToken ??= ''; // Hoàng gán token thật khi bật chống CSRF
   next();
 });
 
