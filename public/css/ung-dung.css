@@ -26,3 +26,43 @@
 .the-chuyen:hover {
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1) !important;
 }
+
+/* Đường nối giờ đi - giờ đến trên thẻ chuyến */
+.the-chuyen-duong {
+  position: relative;
+  height: 2px;
+  min-width: 2rem;
+  background: var(--bs-border-color);
+}
+
+.the-chuyen-duong::before,
+.the-chuyen-duong::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  transform: translateY(-50%);
+}
+
+.the-chuyen-duong::before {
+  left: 0;
+}
+
+.the-chuyen-duong::after {
+  right: 0;
+}
+
+/* Layout khách: đường dẫn "bỏ qua menu" cho bàn phím, chỉ hiện khi được focus */
+.bo-qua-menu {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 2000;
+}
+
+.bo-qua-menu:focus {
+  top: 0.5rem;
+}

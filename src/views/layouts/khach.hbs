@@ -1,11 +1,11 @@
-{{!-- Layout khách (Bootstrap) cho trang K, T. BẢN KHUNG: Trúc Đào hoàn thiện theo Figma K00
-      (menu thu gọn trên điện thoại, chân trang, chỗ chừa khung chat của Hoàng).
+{{!-- Layout khách (Bootstrap) cho trang K, T: menu thu gọn trên điện thoại, chân trang, chỗ chừa khung chat của Hoàng.
       View thêm JS/CSS riêng bằng biến js, css: res.render('...', { js: ['/js/chon-ghe.js'] }) --}}
 <!doctype html>
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Đặt vé xe khách liên tỉnh trực tuyến: tìm chuyến, chọn ghế, thanh toán và nhận vé điện tử." />
     <meta name="csrf-token" content="{{csrfToken}}" />
     <title>{{#if tieuDe}}{{tieuDe}} | {{/if}}{{tenUngDung}}</title>
     <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
@@ -14,7 +14,8 @@
     {{#each css}}<link rel="stylesheet" href="{{this}}" />{{/each}}
   </head>
   <body class="d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-expand-lg bg-body border-bottom">
+    <a class="btn btn-primary bo-qua-menu" href="#noiDungChinh">Bỏ qua menu</a>
+    <nav class="navbar navbar-expand-lg bg-body border-bottom shadow-sm sticky-top">
       <div class="container">
         <a class="navbar-brand fw-semibold" href="/"><i class="bi bi-bus-front"></i> {{tenUngDung}}</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuKhach"
@@ -57,22 +58,43 @@
       </div>
     </nav>
 
-    <main class="flex-grow-1 py-4">
+    <main class="flex-grow-1 py-4" id="noiDungChinh">
       <div class="container">
         {{> thong-bao}}
         {{{body}}}
       </div>
     </main>
 
-    <footer class="border-top bg-body-tertiary py-4 mt-auto">
-      <div class="container d-flex flex-column flex-md-row gap-3 justify-content-between small">
-        <span>&copy; {{nam}} {{tenUngDung}}</span>
-        <nav class="d-flex flex-wrap gap-3">
-          <a href="/gioi-thieu">Giới thiệu</a>
-          <a href="/chinh-sach/huy-ve">Chính sách hủy vé</a>
-          <a href="/hoi-dap">Câu hỏi thường gặp</a>
-          <a href="/lien-he">Liên hệ</a>
-        </nav>
+    <footer class="border-top bg-body-tertiary pt-4 pb-3 mt-auto">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-12 col-md-5">
+            <div class="fw-semibold"><i class="bi bi-bus-front"></i> {{tenUngDung}}</div>
+            <p class="small text-body-secondary mb-0">
+              Đặt vé xe khách liên tỉnh trực tuyến: tìm chuyến, chọn ghế, thanh toán và nhận vé điện tử.
+            </p>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="fw-semibold mb-2">Hỗ trợ</div>
+            <ul class="list-unstyled small mb-0 d-grid gap-1">
+              <li><a href="/gioi-thieu">Giới thiệu</a></li>
+              <li><a href="/chinh-sach/huy-ve">Chính sách hủy vé</a></li>
+              <li><a href="/hoi-dap">Câu hỏi thường gặp</a></li>
+              <li><a href="/lien-he">Liên hệ</a></li>
+            </ul>
+          </div>
+          <div class="col-6 col-md-4">
+            <div class="fw-semibold mb-2">Khách hàng</div>
+            <ul class="list-unstyled small mb-0 d-grid gap-1">
+              <li><a href="/tim-chuyen">Tìm chuyến</a></li>
+              <li><a href="/tra-cuu">Tra cứu và hủy vé</a></li>
+              <li><a href="/khuyen-mai">Khuyến mãi</a></li>
+              <li><a href="/tin-tuc">Tin tức</a></li>
+            </ul>
+          </div>
+        </div>
+        <hr />
+        <div class="small text-body-secondary">&copy; {{nam}} {{tenUngDung}}. Đồ án môn Web, nhóm 04.</div>
       </div>
     </footer>
 
