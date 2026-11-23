@@ -7,6 +7,7 @@ const AppError = require('../../lib/AppError');
 const { doiLoiCsdl } = require('../../lib/loi-csdl');
 const phanTrang = require('../../lib/phan-trang');
 const truyVan = require('./truy-van');
+const { layDanhSachDiemDung } = require('./dung-chung');
 
 const DUONG_DAN_BEN_XE = '/quan-tri/ben-xe';
 
@@ -161,7 +162,143 @@ async function xoaBenXe(req, res) {
   res.redirect(DUONG_DAN_BEN_XE);
 }
 
+// ---------- Q03 Tuyến ----------
+
+const DUONG_DAN_TUYEN = '/quan-tri/tuyen';
+const TRANG_THAI_TUYEN = [
+  { giaTri: 'hoat_dong', nhan: 'Hoạt động' },
+  { giaTri: 'ngung', nhan: 'Ngừng khai thác' },
+];
+
+/** 420 -> "7 giờ", 210 -> "3 giờ 30 phút", 45 -> "45 phút" */
+function thoiGianChu(phut) {
+  const gio = Math.floor(phut / 60);
+  const du = phut % 60;
+  if (!gio) return `${du} phút`;
+  return du ? `${gio} giờ ${du} phút` : `${gio} giờ`;
+}
+
+async function danhSachTuyen(req, res) {
+  const q = String(req.query.q ?? '').trim();
+  const trangThai = TRANG_THAI_TUYEN.some((t) => t.giaTri === req.query.trangThai)
+    ? req.query.trangThai
+    : '';
+  const loc = { q, trangThai };
+  const pt = phanTrang({
+    tong: await truyVan.demTuyen(loc),
+    trang: req.query.trang,
+    moiTrang: 10,
+    duongDan: req.path,
+    query: req.query,
+  });
+  const danhSach = (await truyVan.danhSachTuyen(loc, pt)).map((t) => ({
+    ...t,
+    thoiGian: thoiGianChu(t.thoiGianDuKienPhut),
+  }));
+  res.render('danh-muc/views/tuyen-danh-sach', {
+    layout: 'quan-tri',
+    tieuDe: 'Tuyến',
+    q,
+    trangThai,
+    dsTrangThai: TRANG_THAI_TUYEN,
+    danhSach,
+    phanTrang: pt,
+  });
+}
+
+/** Dữ liệu chung của form thêm/sửa tuyến; form sửa có thêm khung điểm dừng */
+async function duLieuFormTuyen(req) {
+  const laSua = Boolean(req.params.id);
+  const tuyenId = laSua && laId(req.params.id) ? Number(req.params.id) : null;
+  return {
+    layout: 'quan-tri',
+    tieuDe: laSua ? 'Sửa tuyến' : 'Thêm tuyến',
+    duongDanCha: [{ ten: 'Tuyến', url: DUONG_DAN_TUYEN }],
+    laSua,
+    hanhDong: laSua ? `${DUONG_DAN_TUYEN}/${req.params.id}` : DUONG_DAN_TUYEN,
+    dsBen: await truyVan.dsBenChon(),
+    ...(tuyenId && {
+      tuyenId,
+      dsDiemDung: await layDanhSachDiemDung(tuyenId),
+      dsDiem: await truyVan.dsDiemChon(),
+      js: ['/js/tuyen-diem-dung.js'],
+    }),
+  };
+}
+
+async function formThemTuyen(req, res) {
+  res.render('danh-muc/views/tuyen-form', await duLieuFormTuyen(req));
+}
+
+async function formSuaTuyen(req, res) {
+  const tuyen = await truyVan.layTuyen(docId(req, 'tuyến'));
+  if (!tuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy tuyến');
+  res.render('danh-muc/views/tuyen-form', { ...(await duLieuFormTuyen(req)), tuyen });
+}
+
+/** Mã tuyến trùng: vẽ lại form, báo lỗi dưới ô Mã tuyến */
+async function baoTrungMaTuyen(req, res, thongBao) {
+  res.status(409).render('danh-muc/views/tuyen-form', {
+    ...(await duLieuFormTuyen(req)),
+    loi: { maTuyen: thongBao },
+    duLieu: req.body,
+  });
+}
+
+async function themTuyen(req, res) {
+  try {
+    await truyVan.themTuyen(req.duLieu);
+  } catch (loi) {
+    return baoTrungMaTuyen(req, res, loiTrung(loi));
+  }
+  req.thongBao('thanh-cong', `Đã thêm tuyến ${req.duLieu.maTuyen}`);
+  res.redirect(DUONG_DAN_TUYEN);
+}
+
+async function suaTuyen(req, res) {
+  const id = docId(req, 'tuyến');
+  let daSua;
+  try {
+    daSua = await truyVan.suaTuyen(id, req.duLieu);
+  } catch (loi) {
+    return baoTrungMaTuyen(req, res, loiTrung(loi));
+  }
+  if (!daSua) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy tuyến');
+  req.thongBao('thanh-cong', `Đã lưu tuyến ${req.duLieu.maTuyen}`);
+  res.redirect(DUONG_DAN_TUYEN);
+}
+
+/** Ngừng khai thác / mở lại. Tuyến không bị xóa vì chuyến cũ còn tham chiếu. */
+async function doiTrangThaiTuyen(req, res) {
+  const kq = await truyVan.doiTrangThaiTuyen(docId(req, 'tuyến'));
+  if (!kq) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy tuyến');
+  req.thongBao(
+    'thanh-cong',
+    kq.trangThai === 'ngung'
+      ? `Đã ngừng khai thác tuyến ${kq.maTuyen}`
+      : `Đã mở lại tuyến ${kq.maTuyen}`,
+  );
+  res.redirect(DUONG_DAN_TUYEN);
+}
+
+/** POST /api/quan-tri/tuyen/:id/diem-dung: lưu thứ tự điểm dừng (đã kiểm tra bằng schema ở routes) */
+async function luuDiemDungApi(req, res) {
+  const id = docId(req, 'tuyến');
+  const daLuu = await truyVan.luuDiemDung(id, req.duLieu.diemDung);
+  if (!daLuu) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy tuyến');
+  res.json({ diemDung: await layDanhSachDiemDung(id) });
+}
+
 module.exports = {
+  danhSachTuyen,
+  duLieuFormTuyen,
+  formThemTuyen,
+  formSuaTuyen,
+  themTuyen,
+  suaTuyen,
+  doiTrangThaiTuyen,
+  luuDiemDungApi,
+  thoiGianChu,
   themDiemApi,
   xoaDiemApi,
   danhSachBenXe,
