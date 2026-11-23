@@ -1,0 +1,17 @@
+{{!-- Q04 Xem trước sơ đồ ghế, giống hình khách thấy ở K04 Chọn ghế --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{soDo.ten}}</h1>
+    <div class="text-body-secondary">{{soDo.soTang}} tầng, {{soDo.soHang}} hàng x {{soDo.soCot}} cột, {{soDo.tongGhe}} ghế</div>
+  </div>
+  <a class="btn btn-outline-secondary" href="/quan-tri/so-do-ghe/{{soDo.id}}/sua"><i class="bi bi-pencil"></i> Sửa sơ đồ</a>
+</div>
+<div class="card shadow-sm">
+  <div class="card-body">
+    {{> danh-muc/luoi-ghe luoi=luoi}}
+  </div>
+</div>
+<p class="small text-body-secondary mt-3 mb-0">
+  Xe đang dùng sơ đồ này:
+  {{#each dsXe}}<span class="badge text-bg-light border me-1">{{bienSo}}</span>{{else}}chưa có xe nào{{/each}}
+</p>

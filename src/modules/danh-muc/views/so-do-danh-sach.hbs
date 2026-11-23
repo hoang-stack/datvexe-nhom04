@@ -1,0 +1,39 @@
+{{!-- Q04 Sơ đồ ghế: danh sách khuôn sơ đồ dùng chung cho nhiều xe --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Sơ đồ ghế</h1>
+  <a class="btn btn-primary" href="/quan-tri/so-do-ghe/them"><i class="bi bi-plus-lg"></i> Tạo sơ đồ</a>
+</div>
+{{#> bang}}
+  <thead>
+    <tr>
+      <th>Tên sơ đồ</th>
+      <th class="text-center">Số tầng</th>
+      <th class="d-none d-md-table-cell text-center">Hàng x cột</th>
+      <th class="text-center">Tổng ghế</th>
+      <th class="text-center">Xe đang dùng</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="fw-semibold"><a href="/quan-tri/so-do-ghe/{{id}}">{{ten}}</a></td>
+        <td class="text-center">{{soTang}}</td>
+        <td class="d-none d-md-table-cell text-center">{{soHang}} x {{soCot}}</td>
+        <td class="text-center">{{tongGhe}}</td>
+        <td class="text-center">{{#if (lonHon soXe 0)}}<span class="badge text-bg-primary">{{soXe}} xe</span>{{else}}<span class="text-body-secondary">0</span>{{/if}}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/so-do-ghe/{{id}}"><i class="bi bi-eye"></i> Xem</a>
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/so-do-ghe/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          <form method="post" action="/quan-tri/so-do-ghe/{{id}}/xoa" class="d-inline" data-xac-nhan="Xóa sơ đồ {{ten}}?">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=6 noiDung="Chưa có sơ đồ ghế nào"}}
+    {{/each}}
+  </tbody>
+{{/bang}}
+<p class="small text-body-secondary mt-2">Sơ đồ còn xe dùng thì không xóa được. Sơ đồ của xe có chuyến đang bán thì không sửa được.</p>

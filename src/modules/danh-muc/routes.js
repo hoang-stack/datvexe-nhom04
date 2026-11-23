@@ -136,9 +136,73 @@ router.post(
   xuLy.luuDiemDungApi,
 );
 
+// ---------- Q04 Sơ đồ ghế ----------
+
+// viTri: chuỗi JSON [{ tang, hang, cot, loaiGhe }] do public/js/so-do-ghe.js ghi vào ô ẩn khi bấm Lưu.
+// Mã ghế không nhận từ trình duyệt, server tự đánh lại (xu-ly.danhMaGhe).
+const schemaSoDo = z
+  .object({
+    ten: z
+      .string()
+      .trim()
+      .min(2, 'Tên sơ đồ phải có ít nhất 2 ký tự')
+      .max(60, 'Tên sơ đồ tối đa 60 ký tự'),
+    soTang: soNguyen('Số tầng', 1, 2),
+    soHang: soNguyen('Số hàng', 1, 20),
+    soCot: soNguyen('Số cột', 1, 6),
+    viTri: z
+      .string()
+      .transform((chuoi, ctx) => {
+        try {
+          return JSON.parse(chuoi);
+        } catch {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Sơ đồ ghế không hợp lệ, vui lòng tải lại trang',
+          });
+          return z.NEVER;
+        }
+      })
+      .pipe(
+        z
+          .array(
+            z.object({
+              tang: z.number().int().min(1).max(2),
+              hang: z.number().int().min(1).max(20),
+              cot: z.number().int().min(1).max(6),
+              loaiGhe: z.enum(['ghe_ngoi', 'giuong_nam']),
+            }),
+            { error: 'Sơ đồ ghế không hợp lệ, vui lòng tải lại trang' },
+          )
+          .min(1, 'Sơ đồ phải có ít nhất 1 ghế'),
+      ),
+  })
+  .superRefine((s, ctx) => {
+    const loi = (message) => ctx.addIssue({ code: 'custom', message, path: ['viTri'] });
+    const daCo = new Set();
+    for (const v of s.viTri) {
+      if (v.tang > s.soTang || v.hang > s.soHang || v.cot > s.soCot)
+        return loi('Có ghế nằm ngoài số tầng, hàng, cột đã chọn');
+      const khoa = `${v.tang}-${v.hang}-${v.cot}`;
+      if (daCo.has(khoa)) return loi('Có hai ghế trùng một ô');
+      daCo.add(khoa);
+    }
+  });
+
+const kiemTraSoDo = kiemTraForm(schemaSoDo, 'danh-muc/views/so-do-form', (req) =>
+  xuLy.duLieuFormSoDo(req),
+);
+
+router.get('/quan-tri/so-do-ghe', xuLy.danhSachSoDo);
+router.get('/quan-tri/so-do-ghe/them', xuLy.formThemSoDo);
+router.post('/quan-tri/so-do-ghe', kiemTraSoDo, xuLy.luuSoDo);
+router.get('/quan-tri/so-do-ghe/:id', xuLy.xemSoDo);
+router.get('/quan-tri/so-do-ghe/:id/sua', xuLy.formSuaSoDo);
+router.post('/quan-tri/so-do-ghe/:id', kiemTraSoDo, xuLy.luuSoDo);
+router.post('/quan-tri/so-do-ghe/:id/xoa', xuLy.xoaSoDo);
+
 // ---------- Chưa làm ----------
 
-router.get('/quan-tri/so-do-ghe', chuaLam('Q04'));
 router.get('/quan-tri/xe', chuaLam('Q05'));
 
 module.exports = router;

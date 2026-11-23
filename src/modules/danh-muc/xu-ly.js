@@ -289,7 +289,185 @@ async function luuDiemDungApi(req, res) {
   res.json({ diemDung: await layDanhSachDiemDung(id) });
 }
 
+// ---------- Q04 Sơ đồ ghế ----------
+
+const DUONG_DAN_SO_DO = '/quan-tri/so-do-ghe';
+
+/** Đánh mã ghế theo thứ tự tầng, hàng, cột: tầng dưới A01, A02...; tầng trên B01, B02... */
+function danhMaGhe(viTri) {
+  const dem = { 1: 0, 2: 0 };
+  return [...viTri]
+    .sort((a, b) => a.tang - b.tang || a.hang - b.hang || a.cot - b.cot)
+    .map((v) => {
+      dem[v.tang] += 1;
+      return { ...v, maGhe: `${v.tang === 1 ? 'A' : 'B'}${String(dem[v.tang]).padStart(2, '0')}` };
+    });
+}
+
+/**
+ * Lưới để vẽ sơ đồ (trình dựng Q04 và trang xem trước): mỗi tầng một bảng hàng x cột,
+ * ô có ghế thì có maGhe, ô trống là lối đi hoặc chỗ không đặt ghế.
+ */
+function taoLuoi({ soTang, soHang, soCot, viTri }) {
+  const theoO = new Map(viTri.map((v) => [`${v.tang}-${v.hang}-${v.cot}`, v]));
+  return Array.from({ length: soTang }, (_, t) => ({
+    tang: t + 1,
+    tenTang: soTang === 1 ? 'Một tầng' : t === 0 ? 'Tầng dưới' : 'Tầng trên',
+    hang: Array.from({ length: soHang }, (__, h) => ({
+      o: Array.from({ length: soCot }, (___, c) => {
+        const ghe = theoO.get(`${t + 1}-${h + 1}-${c + 1}`);
+        return { tang: t + 1, hang: h + 1, cot: c + 1, maGhe: ghe?.maGhe, loaiGhe: ghe?.loaiGhe };
+      }),
+    })),
+  }));
+}
+
+/**
+ * Sơ đồ đã gắn với xe có chuyến đang bán thì không cho sửa (file phân công Q04).
+ * Cần hàm xeCoChuyenDangBan(xeIds) -> Promise<number[]> (id các xe có chuyến active chưa chạy)
+ * của Trúc Đào trong chuyen/dung-chung.js; hàm chưa có thì tạm cho sửa.
+ */
+async function xeDangBanCuaSoDo(soDoId) {
+  const { xeCoChuyenDangBan } = require('../chuyen/dung-chung');
+  if (typeof xeCoChuyenDangBan !== 'function') return [];
+  const xe = await truyVan.xeDungSoDo(soDoId);
+  if (!xe.length) return [];
+  const dangBan = new Set(await xeCoChuyenDangBan(xe.map((x) => x.id)));
+  return xe.filter((x) => dangBan.has(x.id));
+}
+
+async function danhSachSoDo(req, res) {
+  res.render('danh-muc/views/so-do-danh-sach', {
+    layout: 'quan-tri',
+    tieuDe: 'Sơ đồ ghế',
+    danhSach: await truyVan.danhSachSoDo(),
+  });
+}
+
+async function xemSoDo(req, res) {
+  const soDo = await truyVan.laySoDo(docId(req, 'sơ đồ ghế'));
+  if (!soDo) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy sơ đồ ghế');
+  res.render('danh-muc/views/so-do-xem', {
+    layout: 'quan-tri',
+    tieuDe: soDo.ten,
+    duongDanCha: [{ ten: 'Sơ đồ ghế', url: DUONG_DAN_SO_DO }],
+    soDo,
+    luoi: taoLuoi(soDo),
+    dsXe: await truyVan.xeDungSoDo(soDo.id),
+  });
+}
+
+/**
+ * Dữ liệu form dựng sơ đồ. Khi kiemTraForm vẽ lại form báo lỗi, lấy lại lưới từ ô ẩn viTri
+ * đã gửi lên để người dùng không mất các ô đã bật.
+ */
+async function duLieuFormSoDo(req, soDo) {
+  const laSua = Boolean(req.params.id);
+  let khung = soDo;
+  if (!khung && req.body?.viTri) {
+    let viTri;
+    try {
+      viTri = JSON.parse(req.body.viTri);
+    } catch {
+      viTri = [];
+    }
+    const so = (ten, nho, lon, macDinh) =>
+      Math.min(Math.max(Number.parseInt(req.body[ten], 10) || macDinh, nho), lon);
+    khung = {
+      soTang: so('soTang', 1, 2, 1),
+      soHang: so('soHang', 1, 20, 7),
+      soCot: so('soCot', 1, 6, 5),
+      viTri: Array.isArray(viTri)
+        ? danhMaGhe(viTri.filter((v) => v && v.tang && v.hang && v.cot))
+        : [],
+    };
+  }
+  khung ??= { soTang: 1, soHang: 7, soCot: 5, viTri: [] };
+  return {
+    layout: 'quan-tri',
+    tieuDe: laSua ? 'Sửa sơ đồ ghế' : 'Tạo sơ đồ ghế',
+    duongDanCha: [{ ten: 'Sơ đồ ghế', url: DUONG_DAN_SO_DO }],
+    laSua,
+    hanhDong: laSua ? `${DUONG_DAN_SO_DO}/${req.params.id}` : DUONG_DAN_SO_DO,
+    khung,
+    luoi: taoLuoi(khung),
+    moi: !soDo && !req.body?.viTri, // sơ đồ mới: JS bật sẵn mọi ô trừ cột giữa làm lối đi
+    dsTang: [
+      { giaTri: 1, nhan: '1 tầng' },
+      { giaTri: 2, nhan: '2 tầng' },
+    ],
+    js: ['/js/so-do-ghe.js'],
+  };
+}
+
+async function formThemSoDo(req, res) {
+  res.render('danh-muc/views/so-do-form', await duLieuFormSoDo(req));
+}
+
+async function formSuaSoDo(req, res) {
+  const soDo = await truyVan.laySoDo(docId(req, 'sơ đồ ghế'));
+  if (!soDo) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy sơ đồ ghế');
+  res.render('danh-muc/views/so-do-form', {
+    ...(await duLieuFormSoDo(req, soDo)),
+    soDo,
+    dsXe: await truyVan.xeDungSoDo(soDo.id),
+    dsXeDangBan: await xeDangBanCuaSoDo(soDo.id),
+  });
+}
+
+async function luuSoDo(req, res) {
+  const id = req.params.id ? docId(req, 'sơ đồ ghế') : null;
+  if (id) {
+    const dangBan = await xeDangBanCuaSoDo(id);
+    if (dangBan.length) {
+      req.thongBao(
+        'loi',
+        `Sơ đồ đang dùng cho xe có chuyến đang bán (${dangBan.map((x) => x.bienSo).join(', ')}), không sửa được`,
+      );
+      return res.redirect(`${DUONG_DAN_SO_DO}/${id}/sua`);
+    }
+  }
+  const duLieu = { ...req.duLieu, viTri: danhMaGhe(req.duLieu.viTri) };
+  let soDoId;
+  try {
+    soDoId = await truyVan.luuSoDo(id, duLieu);
+  } catch (loi) {
+    return res.status(409).render('danh-muc/views/so-do-form', {
+      ...(await duLieuFormSoDo(req)),
+      loi: { ten: loiTrung(loi) },
+      duLieu: req.body,
+    });
+  }
+  if (!soDoId) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy sơ đồ ghế');
+  req.thongBao('thanh-cong', `Đã lưu sơ đồ ${duLieu.ten} (${duLieu.viTri.length} ghế)`);
+  res.redirect(`${DUONG_DAN_SO_DO}/${soDoId}`);
+}
+
+async function xoaSoDo(req, res) {
+  let ten;
+  try {
+    ten = await truyVan.xoaSoDo(docId(req, 'sơ đồ ghế'));
+  } catch (loi) {
+    const daDoi = doiLoiCsdl(loi);
+    if (daDoi?.ma !== 'DANG_DUOC_DUNG') throw loi;
+    req.thongBao('loi', daDoi.thongBao);
+    return res.redirect(DUONG_DAN_SO_DO);
+  }
+  if (!ten) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy sơ đồ ghế');
+  req.thongBao('thanh-cong', `Đã xóa sơ đồ ${ten}`);
+  res.redirect(DUONG_DAN_SO_DO);
+}
+
 module.exports = {
+  danhMaGhe,
+  taoLuoi,
+  danhSachSoDo,
+  xemSoDo,
+  duLieuFormSoDo,
+  formThemSoDo,
+  formSuaSoDo,
+  luuSoDo,
+  xoaSoDo,
   danhSachTuyen,
   duLieuFormTuyen,
   formThemTuyen,

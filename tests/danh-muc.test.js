@@ -390,3 +390,104 @@ test('Q03: ngừng khai thác rồi mở lại tuyến', async () => {
   res = await api.post('/quan-tri/tuyen/999999/trang-thai').set('Cookie', cookie);
   assert.equal(res.status, 404);
 });
+
+// ---------- Q04 Sơ đồ ghế ----------
+
+const idSoDo = async (ten) =>
+  (await db.query('SELECT id FROM so_do_ghe WHERE ten = $1', [ten])).rows[0]?.id;
+
+test('Q04: danh sách và xem trước sơ đồ', async () => {
+  const cookie = await cookieQuanTri();
+  let res = await api.get('/quan-tri/so-do-ghe').set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Giường nằm 36 chỗ/);
+  assert.match(res.text, /Limousine 9 chỗ/);
+
+  res = await api
+    .get(`/quan-tri/so-do-ghe/${await idSoDo('Giường nằm 36 chỗ')}`)
+    .set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Tầng dưới/);
+  assert.match(res.text, /A01/);
+  assert.match(res.text, /B18/);
+  assert.match(res.text, /51B-000\.01/);
+
+  res = await api.get('/quan-tri/so-do-ghe/them').set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-moi/);
+  assert.match(res.text, /\/js\/so-do-ghe\.js/);
+});
+
+test('Q04: tạo sơ đồ, server tự đánh mã ghế và tổng ghế; dữ liệu sai thì báo lỗi', async () => {
+  const cookie = await cookieQuanTri();
+  const gui = (duLieu, duongDan = '/quan-tri/so-do-ghe') =>
+    api.post(duongDan).set('Cookie', cookie).type('form').send(duLieu);
+  const khung = { ten: 'Sơ đồ thử', soTang: '2', soHang: '2', soCot: '2' };
+  const ghe = (tang, hang, cot) => ({ tang, hang, cot, loaiGhe: 'giuong_nam' });
+
+  let res = await gui({ ...khung, viTri: JSON.stringify([ghe(1, 3, 1)]) });
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Có ghế nằm ngoài số tầng, hàng, cột đã chọn/);
+
+  res = await gui({ ...khung, viTri: '[]' });
+  assert.match(res.text, /Sơ đồ phải có ít nhất 1 ghế/);
+
+  res = await gui({ ...khung, viTri: 'khong-phai-json' });
+  assert.match(res.text, /Sơ đồ ghế không hợp lệ/);
+
+  res = await gui({ ...khung, viTri: JSON.stringify([ghe(1, 1, 1), ghe(1, 1, 1)]) });
+  assert.match(res.text, /Có hai ghế trùng một ô/);
+
+  // Gửi lộn thứ tự, server vẫn đánh A01, A02 theo hàng/cột ở tầng dưới, B01 ở tầng trên
+  res = await gui({
+    ...khung,
+    viTri: JSON.stringify([ghe(2, 1, 2), ghe(1, 2, 1), ghe(1, 1, 2)]),
+  });
+  assert.equal(res.status, 302);
+  const id = await idSoDo('Sơ đồ thử');
+  assert.equal(res.headers.location, `/quan-tri/so-do-ghe/${id}`);
+  const { rows } = await db.query(
+    `SELECT s.tong_ghe, string_agg(v.ma_ghe || '@' || v.tang || v.hang || v.cot, ' ' ORDER BY v.ma_ghe) AS ghe
+     FROM so_do_ghe s JOIN so_do_ghe_vi_tri v ON v.so_do_id = s.id WHERE s.id = $1 GROUP BY s.tong_ghe`,
+    [id],
+  );
+  assert.deepEqual(rows[0], { tong_ghe: 3, ghe: 'A01@112 A02@121 B01@212' });
+
+  res = await gui({ ...khung, viTri: JSON.stringify([ghe(1, 1, 1)]) });
+  assert.equal(res.status, 409);
+  assert.match(res.text, /Đã có sơ đồ cùng tên/);
+});
+
+test('Q04: sửa sơ đồ thì xe dùng sơ đồ đổi theo; sơ đồ còn xe dùng không xóa được', async () => {
+  const cookie = await cookieQuanTri();
+  const id = await idSoDo('Sơ đồ thử');
+  let res = await api.get(`/quan-tri/so-do-ghe/${id}/sua`).set('Cookie', cookie);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /data-bat/);
+
+  res = await api
+    .post(`/quan-tri/so-do-ghe/${id}`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({
+      ten: 'Sơ đồ thử',
+      soTang: '1',
+      soHang: '1',
+      soCot: '1',
+      viTri: JSON.stringify([{ tang: 1, hang: 1, cot: 1, loaiGhe: 'ghe_ngoi' }]),
+    });
+  assert.equal(res.status, 302);
+  const { rows } = await db.query('SELECT so_tang, tong_ghe FROM so_do_ghe WHERE id = $1', [id]);
+  assert.deepEqual(rows[0], { so_tang: 1, tong_ghe: 1 });
+
+  const idGiuong = await idSoDo('Giường nằm 36 chỗ');
+  res = await api.post(`/quan-tri/so-do-ghe/${idGiuong}/xoa`).set('Cookie', cookie);
+  assert.equal(res.status, 302);
+  assert.ok(await idSoDo('Giường nằm 36 chỗ'));
+  res = await api.get('/quan-tri/so-do-ghe').set('Cookie', cookie);
+  assert.match(res.text, /Sơ đồ đang được xe sử dụng, không xóa được/);
+
+  res = await api.post(`/quan-tri/so-do-ghe/${id}/xoa`).set('Cookie', cookie);
+  assert.equal(res.status, 302);
+  assert.equal(await idSoDo('Sơ đồ thử'), undefined);
+});

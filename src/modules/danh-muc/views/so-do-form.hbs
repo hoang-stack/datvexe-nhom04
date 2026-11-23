@@ -1,0 +1,58 @@
+{{!-- Q04 Trình dựng sơ đồ ghế: chọn số tầng, hàng, cột, bấm từng ô để bật/tắt ghế, mã ghế tự đánh.
+      JS: public/js/so-do-ghe.js. Bấm Lưu thì JS ghi danh sách ô đang bật vào ô ẩn viTri. --}}
+<h1 class="h3 mb-3">{{tieuDe}}</h1>
+
+{{#if dsXeDangBan.length}}
+  <div class="alert alert-warning">
+    Sơ đồ đang dùng cho xe có chuyến đang bán:
+    {{#each dsXeDangBan}}<strong>{{bienSo}}</strong> {{/each}}. Không sửa được cho tới khi các chuyến đó chạy xong hoặc bị hủy.
+  </div>
+{{else if dsXe.length}}
+  <div class="alert alert-info">
+    Sơ đồ đang dùng cho {{dsXe.length}} xe. Sửa sơ đồ thì các xe này đổi theo.
+  </div>
+{{/if}}
+
+<form method="post" action="{{hanhDong}}" novalidate data-dung-so-do {{#if moi}}data-moi{{/if}}>
+  {{> form/csrf}}
+  {{> form/loi-chung}}
+  <input type="hidden" name="viTri" value="" />
+  <div class="row g-4">
+    <div class="col-lg-4 col-xl-3">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          {{> form/o-nhap ten="ten" nhan="Tên sơ đồ" batBuoc=true giaTri=soDo.ten goiY="Giường nằm 36 chỗ"}}
+          {{> form/o-chon ten="soTang" nhan="Số tầng" batBuoc=true luaChon=dsTang giaTri=khung.soTang}}
+          <div class="row">
+            <div class="col-6">{{> form/o-nhap ten="soHang" nhan="Số hàng" kieu="number" batBuoc=true giaTri=khung.soHang}}</div>
+            <div class="col-6">{{> form/o-nhap ten="soCot" nhan="Số cột" kieu="number" batBuoc=true giaTri=khung.soCot}}</div>
+          </div>
+          <div class="mb-3">
+            <label for="o-loaiGhe" class="form-label">Loại ghế</label>
+            <select class="form-select" id="o-loaiGhe" data-loai-ghe>
+              <option value="ghe_ngoi">Ghế ngồi</option>
+              <option value="giuong_nam" {{#each khung.viTri}}{{#if @first}}{{chon loaiGhe 'giuong_nam'}}{{/if}}{{/each}}>Giường nằm</option>
+            </select>
+            <div class="form-text">Đổi loại thì áp dụng cho mọi ghế đang bật</div>
+          </div>
+          <hr />
+          <div class="text-body-secondary small">Tổng ghế đang bật</div>
+          <div class="display-6 fw-semibold mb-3" data-tong-ghe>{{khung.viTri.length}}</div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit" {{#if dsXeDangBan.length}}disabled{{/if}}><i class="bi bi-check-lg"></i> Lưu sơ đồ</button>
+            <a class="btn btn-outline-secondary" href="/quan-tri/so-do-ghe">Hủy</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-8 col-xl-9">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <p class="small text-body-secondary">Bấm vào ô để bật/tắt ghế. Ô tắt là lối đi hoặc chỗ trống. Mã ghế đánh lại theo thứ tự hàng, cột: tầng dưới A01, A02...; tầng trên B01, B02...</p>
+          {{> danh-muc/luoi-ghe luoi=luoi dung=true}}
+          {{#if loi.viTri}}<div class="alert alert-danger py-2 mt-3 mb-0">{{loi.viTri}}</div>{{/if}}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
