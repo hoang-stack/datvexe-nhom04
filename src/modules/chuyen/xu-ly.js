@@ -15,11 +15,44 @@ const {
   layTuyenTheoId,
   layXeHoatDong,
   layDanhSachDiemDung,
+  timDiaDiem,
 } = require('../danh-muc/dung-chung');
 const { demGheConTrong, huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
-const { layChinhSach } = require('../noi-dung/dung-chung');
+const { layChinhSach, layKhuyenMaiDangChay, layTinMoi } = require('../noi-dung/dung-chung');
 const truyVan = require('./truy-van');
 const { timChuyen, layChuyen, layDiemDungCuaChuyen } = require('./dung-chung');
+
+const homNayVietNam = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+
+// ---------- K01 Trang chủ & gợi ý địa điểm ----------
+
+async function trangChu(req, res) {
+  const homNay = homNayVietNam();
+  const [dsTuyen, khuyenMai, tinMoi] = await Promise.all([
+    layTuyenHoatDong(),
+    layKhuyenMaiDangChay(),
+    layTinMoi(3),
+  ]);
+  const tuyenPhoBien = dsTuyen.slice(0, 6).map((t) => ({
+    ...t,
+    url: `/tim-chuyen?diemDi=${encodeURIComponent(t.tinhDi)}&diemDen=${encodeURIComponent(t.tinhDen)}&ngay=${homNay}`,
+  }));
+  res.render('chuyen/views/trang-chu', {
+    tieuDe: 'Trang chủ',
+    homNay,
+    tuyenPhoBien,
+    khuyenMai,
+    tinMoi,
+    js: ['/js/trang-chu.js'],
+  });
+}
+
+async function goiYDiaDiem(req, res) {
+  const q = String(req.query.q ?? '').trim();
+  if (q.length < 1) return res.json([]);
+  return res.json(await timDiaDiem(q));
+}
 
 // ---------- K02 Tìm chuyến (trang khung) ----------
 
@@ -31,6 +64,7 @@ const schemaTimChuyen = z.object({
 
 /** K02 (khung): form tìm chuyến + danh sách thẻ chuyến. Chưa tìm thì chỉ hiện form. */
 async function timChuyenTrang(req, res) {
+  const homNay = homNayVietNam();
   const duLieu = {
     diemDi: String(req.query.diemDi ?? '').trim(),
     diemDen: String(req.query.diemDen ?? '').trim(),
@@ -38,18 +72,22 @@ async function timChuyenTrang(req, res) {
   };
   const daTim = Boolean(duLieu.diemDi || duLieu.diemDen || duLieu.ngay);
   const hopLe = schemaTimChuyen.safeParse(duLieu).success;
+  const ngayDaQua = /^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay) && duLieu.ngay < homNay;
   const loi = {};
-  if (daTim && !hopLe) {
+  if (daTim && (!hopLe || ngayDaQua)) {
     if (!duLieu.diemDi) loi.diemDi = 'Vui lòng nhập điểm đi';
     if (!duLieu.diemDen) loi.diemDen = 'Vui lòng nhập điểm đến';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay)) loi.ngay = 'Vui lòng chọn ngày đi';
+    else if (ngayDaQua) loi.ngay = 'Ngày đi không được ở quá khứ';
   }
-  const danhSach = hopLe ? await timChuyen(duLieu) : [];
+  const duDieuKien = hopLe && !ngayDaQua;
+  const danhSach = duDieuKien ? await timChuyen(duLieu) : [];
   res.render('chuyen/views/tim-chuyen', {
     tieuDe: 'Tìm chuyến',
+    homNay,
     duLieu,
     loi,
-    daTim: hopLe,
+    daTim: duDieuKien,
     danhSach,
   });
 }
@@ -408,6 +446,8 @@ async function huy(req, res) {
 }
 
 module.exports = {
+  trangChu,
+  goiYDiaDiem,
   timChuyenTrang,
   chiTietChuyen,
   danhSach,
