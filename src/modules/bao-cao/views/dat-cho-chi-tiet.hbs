@@ -1,0 +1,130 @@
+{{!-- Q07 Chi tiết đặt chỗ (layout quan-tri): thông tin chung, ghế, thanh toán, lịch sử, hủy --}}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Đặt chỗ {{datCho.maDatCho}}</h1>
+    <div>
+      {{> trang-thai loai="dat_cho" ma=datCho.trangThai}}
+      <span class="text-body-secondary small ms-1">Chuyến #{{datCho.chuyenId}}</span>
+    </div>
+  </div>
+  <a class="btn btn-outline-secondary" href="/quan-tri/dat-cho">
+    <i class="bi bi-arrow-left"></i> Quay lại danh sách
+  </a>
+</div>
+
+{{> form/loi-chung}}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body fw-semibold">Thông tin chung</div>
+      <dl class="card-body mb-0 row small">
+        <dt class="col-5">Mã đặt chỗ</dt><dd class="col-7 fw-semibold">{{datCho.maDatCho}}</dd>
+        <dt class="col-5">Hành khách</dt><dd class="col-7">{{datCho.hoTen}}</dd>
+        <dt class="col-5">Số điện thoại</dt><dd class="col-7">{{datCho.soDienThoai}}</dd>
+        <dt class="col-5">Chuyến</dt>
+        <dd class="col-7">
+          <a href="/quan-tri/chuyen/{{datCho.chuyenId}}">Chuyến #{{datCho.chuyenId}}</a>
+        </dd>
+        <dt class="col-5">Khởi hành</dt><dd class="col-7">{{ngayGio datCho.gioKhoiHanh}}</dd>
+        <dt class="col-5">Tổng tiền</dt><dd class="col-7 fw-semibold text-primary">{{tien datCho.tongTien}}</dd>
+        <dt class="col-5">Tạo lúc</dt><dd class="col-7">{{ngayGio datCho.taoLuc}}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body fw-semibold">Danh sách ghế ({{datCho.ghe.length}})</div>
+      <div class="card-body">
+        {{#if datCho.ghe.length}}
+          <div class="d-flex flex-wrap gap-2">
+            {{#each datCho.ghe}}
+              <span class="badge text-bg-primary fs-6">{{this}}</span>
+            {{/each}}
+          </div>
+        {{else}}
+          <p class="text-body-secondary small mb-0">Chưa có thông tin ghế.</p>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body fw-semibold">Các lần thanh toán</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Phương thức</th>
+              <th class="text-end">Số tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each datCho.thanhToan}}
+              <tr>
+                <td class="text-nowrap">{{ngayGio luc}}</td>
+                <td>{{phuongThuc}}</td>
+                <td class="text-end text-nowrap">{{tien soTien}}</td>
+              </tr>
+            {{else}}
+              {{> dong-trong cot=3 noiDung="Chưa có giao dịch thanh toán"}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body fw-semibold">Lịch sử trạng thái</div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each datCho.lichSu}}
+              <tr>
+                <td class="text-nowrap">{{ngayGio luc}}</td>
+                <td>{{> trang-thai loai="dat_cho" ma=trangThai}}</td>
+                <td class="small text-body-secondary">{{ghiChu}}</td>
+              </tr>
+            {{else}}
+              {{> dong-trong cot=3 noiDung="Chưa có lịch sử thay đổi trạng thái"}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{#if coTheHuy}}
+  <div class="card border-danger-subtle shadow-sm">
+    <div class="card-header bg-body fw-semibold text-danger">Hủy đặt chỗ</div>
+    <div class="card-body">
+      <form
+        method="post"
+        action="/quan-tri/dat-cho/{{datCho.maDatCho}}/huy"
+        novalidate
+        data-xac-nhan="Hủy đặt chỗ {{datCho.maDatCho}}? Không hoàn tác được."
+      >
+        {{> form/csrf}}
+        {{> form/o-van-ban ten="lyDo" nhan="Lý do hủy" batBuoc=true soDong=2 goiY="Ví dụ: khách yêu cầu hủy qua tổng đài"}}
+        <button class="btn btn-outline-danger" type="submit">
+          <i class="bi bi-x-circle"></i> Hủy đặt chỗ
+        </button>
+      </form>
+    </div>
+  </div>
+{{/if}}

@@ -1,0 +1,82 @@
+{{!-- Bảng danh sách đặt chỗ + bộ lọc + phân trang (dùng cho render cả trang và AJAX) --}}
+{{#*inline "bo-loc"}}
+  <div class="col-6 col-md-auto">
+    <input
+      type="search"
+      name="ma"
+      value="{{loc.ma}}"
+      class="form-control"
+      placeholder="Mã đặt chỗ"
+      aria-label="Lọc theo mã đặt chỗ"
+    />
+  </div>
+  <div class="col-6 col-md-auto">
+    <input
+      type="number"
+      name="chuyenId"
+      value="{{#if loc.chuyenId}}{{loc.chuyenId}}{{/if}}"
+      min="1"
+      class="form-control"
+      placeholder="Mã chuyến"
+      aria-label="Lọc theo mã chuyến"
+    />
+  </div>
+  <div class="col-6 col-md-auto">
+    <input
+      type="date"
+      name="ngay"
+      value="{{loc.ngay}}"
+      class="form-control"
+      aria-label="Lọc theo ngày khởi hành"
+    />
+  </div>
+  <div class="col-6 col-md-auto">
+    <select name="trangThai" class="form-select" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      {{#each dsTrangThai}}
+        <option value="{{giaTri}}" {{chon giaTri ../loc.trangThai}}>{{nhan}}</option>
+      {{/each}}
+    </select>
+  </div>
+{{/inline}}
+
+{{#> bang boLoc=true phanTrang=phanTrang}}
+  <thead>
+    <tr>
+      <th>Mã đặt chỗ</th>
+      <th>Hành khách</th>
+      <th class="d-none d-md-table-cell">Chuyến / Khởi hành</th>
+      <th class="text-center">Số ghế</th>
+      <th class="text-end">Tổng tiền</th>
+      <th>Trạng thái</th>
+      <th class="d-none d-lg-table-cell">Tạo lúc</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="fw-semibold text-nowrap">{{maDatCho}}</td>
+        <td>
+          <div>{{hoTen}}</div>
+          <div class="small text-body-secondary">{{soDienThoai}}</div>
+        </td>
+        <td class="d-none d-md-table-cell text-nowrap">
+          <div>Chuyến #{{chuyenId}}</div>
+          <div class="small text-body-secondary">{{ngayGio gioKhoiHanh}}</div>
+        </td>
+        <td class="text-center">{{soGhe}}</td>
+        <td class="text-end text-nowrap">{{tien tongTien}}</td>
+        <td>{{> trang-thai loai="dat_cho" ma=trangThai}}</td>
+        <td class="d-none d-lg-table-cell small text-body-secondary text-nowrap">{{ngayGio taoLuc}}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/dat-cho/{{maDatCho}}">
+            <i class="bi bi-eye"></i> Xem
+          </a>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=8 noiDung="Không có đặt chỗ nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}
