@@ -16,9 +16,10 @@ const {
   layXeHoatDong,
   layDanhSachDiemDung,
 } = require('../danh-muc/dung-chung');
-const { huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
+const { demGheConTrong, huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
+const { layChinhSach } = require('../noi-dung/dung-chung');
 const truyVan = require('./truy-van');
-const { timChuyen } = require('./dung-chung');
+const { timChuyen, layChuyen, layDiemDungCuaChuyen } = require('./dung-chung');
 
 // ---------- K02 Tìm chuyến (trang khung) ----------
 
@@ -50,6 +51,65 @@ async function timChuyenTrang(req, res) {
     loi,
     daTim: hopLe,
     danhSach,
+  });
+}
+
+// ---------- K03 Chi tiết chuyến ----------
+
+const NHAN_DIEM_DUNG = {
+  don: { nhanLoai: 'Đón', lopNhan: 'bg-primary-subtle text-primary-emphasis' },
+  tra: { nhanLoai: 'Trả', lopNhan: 'bg-success-subtle text-success-emphasis' },
+  ca_hai: { nhanLoai: 'Đón/Trả', lopNhan: 'bg-info-subtle text-info-emphasis' },
+};
+
+/** Rút gọn 1-2 câu văn bản thuần từ nội dung chính sách */
+function tomTatNoiDung(noiDung) {
+  const vanBan = String(noiDung ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!vanBan) {
+    return 'Hành khách có thể hủy vé trước giờ khởi hành theo quy định của nhà xe.';
+  }
+  const cau = vanBan.split(/(?<=[.!?])\s+/).filter(Boolean);
+  return cau.slice(0, 2).join(' ');
+}
+
+/** K03: Chi tiết chuyến cho khách */
+async function chiTietChuyen(req, res) {
+  const id = docId(req);
+  const chuyen = await layChuyen(id);
+  if (!chuyen || chuyen.trangThai === 'draft') {
+    throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  }
+
+  const [diemDungRaw, soGheCon, chinhSach] = await Promise.all([
+    layDiemDungCuaChuyen(id),
+    demGheConTrong(id),
+    layChinhSach('huy-ve'),
+  ]);
+
+  const diemDung = diemDungRaw.map((d) => ({
+    ...d,
+    ...(NHAN_DIEM_DUNG[d.loai] ?? NHAN_DIEM_DUNG.ca_hai),
+  }));
+
+  const daQuaGio = new Date(chuyen.gioKhoiHanh) <= new Date();
+  let lyDoKhoa = '';
+  if (chuyen.trangThai === 'cancelled') lyDoKhoa = 'Chuyến đã hủy';
+  else if (chuyen.trangThai !== 'active' || daQuaGio) lyDoKhoa = 'Chuyến đã khởi hành';
+  else if (soGheCon <= 0) lyDoKhoa = 'Đã hết ghế';
+
+  res.render('chuyen/views/chi-tiet-chuyen', {
+    tieuDe: chuyen.tuyen
+      ? `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`
+      : `Chi tiết chuyến #${chuyen.id}`,
+    chuyen,
+    diemDung,
+    soGheCon,
+    coTheDat: !lyDoKhoa,
+    lyDoKhoa,
+    tomTatChinhSach: tomTatNoiDung(chinhSach?.noiDung),
   });
 }
 
@@ -349,6 +409,7 @@ async function huy(req, res) {
 
 module.exports = {
   timChuyenTrang,
+  chiTietChuyen,
   danhSach,
   duLieuForm,
   duLieuChiTiet,

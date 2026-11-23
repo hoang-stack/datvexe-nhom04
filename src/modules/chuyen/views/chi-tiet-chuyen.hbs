@@ -1,0 +1,121 @@
+{{!-- K03 Chi tiết chuyến (layout khach) --}}
+<nav aria-label="Đường dẫn" class="mb-3">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
+    <li class="breadcrumb-item"><a href="/tim-chuyen">Tìm chuyến</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Chi tiết chuyến</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="card shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <span class="badge text-bg-light border text-body-secondary mb-1">{{chuyen.tuyen.maTuyen}}</span>
+            <h1 class="h4 mb-1">{{chuyen.tuyen.benDi.ten}} → {{chuyen.tuyen.benDen.ten}}</h1>
+            <p class="text-body-secondary small mb-0">
+              {{thu chuyen.gioKhoiHanh}}, ngày {{ngay chuyen.gioKhoiHanh}}
+            </p>
+          </div>
+          <div>{{> trang-thai loai="chuyen" ma=chuyen.trangThai}}</div>
+        </div>
+
+        <div class="row g-3 align-items-center bg-body-tertiary rounded p-3 mb-3">
+          <div class="col-5">
+            <div class="small text-body-secondary">Khởi hành</div>
+            <div class="fs-3 fw-semibold lh-1">{{gio chuyen.gioKhoiHanh}}</div>
+            <div class="small mt-1">{{chuyen.tuyen.benDi.ten}}</div>
+            <div class="small text-body-secondary">{{chuyen.tuyen.benDi.tinhThanh}}</div>
+          </div>
+          <div class="col-2 text-center text-body-secondary">
+            <i class="bi bi-arrow-right fs-4" aria-hidden="true"></i>
+          </div>
+          <div class="col-5 text-end">
+            <div class="small text-body-secondary">Dự kiến đến</div>
+            <div class="fs-3 fw-semibold lh-1">{{gio chuyen.gioDenDuKien}}</div>
+            <div class="small mt-1">{{chuyen.tuyen.benDen.ten}}</div>
+            <div class="small text-body-secondary">{{chuyen.tuyen.benDen.tinhThanh}}</div>
+          </div>
+        </div>
+
+        {{#if chuyen.xe}}
+          <h2 class="h6 mb-2"><i class="bi bi-bus-front me-1" aria-hidden="true"></i>Thông tin xe</h2>
+          <p class="mb-2">
+            <strong>{{chuyen.xe.loaiXe}}</strong>
+            <span class="text-body-secondary">• Biển số {{chuyen.xe.bienSo}} • {{chuyen.xe.tongGhe}} chỗ</span>
+          </p>
+          {{#if chuyen.xe.tienIch.length}}
+            <div class="d-flex flex-wrap gap-2">
+              {{#each chuyen.xe.tienIch}}
+                <span class="badge rounded-pill text-bg-light border text-body">
+                  <i class="bi bi-check2-circle text-primary me-1" aria-hidden="true"></i>{{this}}
+                </span>
+              {{/each}}
+            </div>
+          {{/if}}
+        {{/if}}
+      </div>
+    </section>
+
+    <section class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5 mb-3"><i class="bi bi-signpost-split me-2" aria-hidden="true"></i>Lộ trình điểm đón / trả</h2>
+        {{#if diemDung.length}}
+          <ol class="list-group list-group-flush">
+            {{#each diemDung}}
+              <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-3">
+                <div class="d-flex gap-3">
+                  <div class="fw-semibold text-primary text-nowrap">{{gio gioDuKien}}</div>
+                  <div>
+                    <div class="fw-medium">{{ten}}</div>
+                    {{#if diaChi}}
+                      <div class="small text-body-secondary">{{diaChi}}</div>
+                    {{/if}}
+                  </div>
+                </div>
+                <span class="badge {{lopNhan}} text-nowrap">{{nhanLoai}}</span>
+              </li>
+            {{/each}}
+          </ol>
+        {{else}}
+          <p class="text-body-secondary mb-0">Chưa có thông tin điểm dừng cho chuyến này.</p>
+        {{/if}}
+      </div>
+    </section>
+
+    <section class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 mb-2"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Chính sách hủy vé</h2>
+        <p class="small text-body-secondary mb-2">{{tomTatChinhSach}}</p>
+        <a href="/chinh-sach/huy-ve" class="small link-primary">Xem chi tiết chính sách hủy vé →</a>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-4">
+    <aside class="card shadow-sm">
+      <div class="card-body">
+        <div class="small text-body-secondary">Giá vé</div>
+        <div class="fs-3 fw-bold text-primary mb-2">{{tien chuyen.giaVe}}</div>
+        <p class="small mb-3">
+          {{#if (lonHon soGheCon 0)}}
+            <span class="badge bg-success-subtle text-success-emphasis">Còn {{soGheCon}} ghế trống</span>
+          {{else}}
+            <span class="badge text-bg-secondary">Đã hết ghế</span>
+          {{/if}}
+        </p>
+
+        {{#if coTheDat}}
+          <a href="/dat-ve/{{chuyen.id}}/chon-ghe" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-grid-3x3-gap me-1" aria-hidden="true"></i>Chọn ghế
+          </a>
+        {{else}}
+          <button type="button" class="btn btn-secondary btn-lg w-100" disabled>Chọn ghế</button>
+          <p class="small text-danger mt-2 mb-0 text-center">{{lyDoKhoa}}</p>
+        {{/if}}
+      </div>
+    </aside>
+  </div>
+</div>
