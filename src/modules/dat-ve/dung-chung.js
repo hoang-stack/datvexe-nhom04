@@ -12,7 +12,7 @@
  *
  * */
 const db = require('../../db');
-const { layChuyen } = require('../chuyen/dung-chung');
+
 const { laySoDoGheCuaXe } = require('../danh-muc/dung-chung');
 const AppError = require('../../lib/AppError');
 /**
@@ -29,7 +29,7 @@ async function demGheConTrong(chuyenId) {
   }
 
   // Lấy thông tin chuyến qua module của Trúc Đào.
-  const chuyen = await layChuyen(id);
+  const chuyen = await require('../chuyen/dung-chung').layChuyen(id);
 
   if (!chuyen || !chuyen.xe?.id) {
     return 0;
@@ -404,7 +404,7 @@ async function traCuuDatCho(ma, soDienThoaiHoacEmail) {
   const datCho = rows[0];
 
   // Thông tin chuyến phải lấy qua hàm dùng chung của Trúc Đào.
-  const chuyen = await layChuyen(datCho.chuyenId);
+  const chuyen = await require('../chuyen/dung-chung').layChuyen(datCho.chuyenId);
   if (!chuyen) return null;
 
   return {
@@ -451,7 +451,7 @@ async function layDatChoCuaNguoiDung(nguoiDungId) {
   const ketQua = [];
 
   for (const datCho of rows) {
-    const chuyen = await layChuyen(datCho.chuyenId);
+    const chuyen = await require('../chuyen/dung-chung').layChuyen(datCho.chuyenId);
 
     if (!chuyen) continue;
 

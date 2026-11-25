@@ -1,0 +1,59 @@
+﻿<main class="container py-4">
+  <h1 class="h3 mb-3">K07 - Vé điện tử</h1>
+
+  <div class="alert alert-success">
+    Thanh toán giả lập thành công.
+    Vé của bạn đã được ghi nhận trong hệ thống.
+  </div>
+
+  <section class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Thông tin đặt chỗ</h2>
+      <p>Mã đặt chỗ: <strong>{{don.maDatCho}}</strong></p>
+      <p>Hành khách: <strong>{{don.hoTen}}</strong></p>
+      <p>Chuyến xe: #{{don.chuyenId}}</p>
+      <p>Khởi hành: {{don.gioKhoiHanh}}</p>
+      <p>
+        Tổng tiền:
+        <strong>{{don.tongTien}} đ</strong>
+      </p>
+    </div>
+  </section>
+
+  <div class="row g-3">
+    {{#each don.ve}}
+      <div class="col-md-6 col-lg-4">
+        <article class="card h-100">
+          <div class="card-body text-center">
+            <p class="text-muted mb-1">Vé điện tử</p>
+            <h2 class="h4">Ghế {{maGhe}}</h2>
+
+            <img
+              src="{{qr}}"
+              alt="Mã QR của ghế {{maGhe}}"
+              width="240"
+              height="240"
+              class="img-fluid my-3">
+
+            <p class="mb-1">Mã vé: #{{id}}</p>
+            <p class="mb-1">Giá vé: {{gia}} đ</p>
+            <span class="badge text-bg-success">
+              Đã thanh toán
+            </span>
+          </div>
+        </article>
+      </div>
+    {{/each}}
+  </div>
+
+  <p class="text-muted mt-4">
+    Mã QR được ký điện tử để hỗ trợ xác minh tính hợp lệ
+    của vé trong hệ thống demo.
+  </p>
+
+  <button type="button"
+    class="btn btn-outline-primary"
+    id="k07-in-ve">
+    In vé
+  </button>
+</main>

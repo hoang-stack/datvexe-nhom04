@@ -1,0 +1,106 @@
+<main class="container py-4">
+  <h1 class="h3 mb-3">Th?ng tin h?nh kh?ch</h1>
+
+  <div class="alert alert-info" role="status">
+    M? ??t ch?: <strong>{{datCho.maDatCho}}</strong>
+    <div>
+      Th?i gian gi? gh? c?n l?i:
+      <strong id="k05-dem-nguoc"
+        data-giu-den="{{datCho.gioHetHan}}">--:--</strong>
+    </div>
+  </div>
+
+  <section class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">T?m t?t ??t ch?</h2>
+      <p class="mb-1">Chuy?n: #{{datCho.chuyenId}}</p>
+      <p class="mb-1">Gh?: {{datCho.danhSachGhe}}</p>
+      <p class="mb-0">
+        T?ng ti?n:
+        <strong>{{datCho.tongTienHienThi}} ?</strong>
+      </p>
+    </div>
+  </section>
+
+  <form method="post"
+    action="/dat-ve/{{datCho.maDatCho}}/thong-tin"
+    id="k05-form" class="card">
+    <div class="card-body">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+      <h2 class="h5 mb-3">Th?ng tin li?n h?</h2>
+
+      <div class="mb-3">
+        <label class="form-label" for="k05-ho-ten">
+          H? v? t?n
+        </label>
+        <input class="form-control" id="k05-ho-ten"
+          name="hoTen" required minlength="2" maxlength="100"
+          autocomplete="name" value="{{datCho.hoTen}}">
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-sdt">
+            S? ?i?n tho?i
+          </label>
+          <input class="form-control" id="k05-sdt"
+            type="tel" name="soDienThoai"
+            required pattern="0[0-9]{9}" maxlength="10"
+            autocomplete="tel"
+            value="{{datCho.soDienThoai}}">
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-email">
+            Email
+          </label>
+          <input class="form-control" id="k05-email"
+            type="email" name="email" required maxlength="254"
+            autocomplete="email" value="{{datCho.email}}">
+        </div>
+      </div>
+
+      <h2 class="h5 mt-2 mb-3">?i?m ??n v? ?i?m tr?</h2>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-diem-don">
+            ?i?m ??n
+          </label>
+          <select class="form-select" id="k05-diem-don"
+            name="diemDonId" required>
+            <option value="">Ch?n ?i?m ??n</option>
+            {{#each diemDon}}
+              <option value="{{id}}" data-thu-tu="{{thuTu}}">
+                {{nhan}}
+              </option>
+            {{/each}}
+          </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-diem-tra">
+            ?i?m tr?
+          </label>
+          <select class="form-select" id="k05-diem-tra"
+            name="diemTraId" required>
+            <option value="">Ch?n ?i?m tr?</option>
+            {{#each diemTra}}
+              <option value="{{id}}" data-thu-tu="{{thuTu}}">
+                {{nhan}}
+              </option>
+            {{/each}}
+          </select>
+        </div>
+      </div>
+
+      <div id="k05-thong-bao" class="alert alert-warning d-none"
+        role="alert"></div>
+
+      <button id="k05-tiep-tuc" class="btn btn-primary"
+        type="submit">
+        L?u v? ti?p t?c thanh to?n
+      </button>
+    </div>
+  </form>
+</main>
