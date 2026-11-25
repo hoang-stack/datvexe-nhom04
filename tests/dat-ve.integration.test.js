@@ -389,3 +389,54 @@ test('K04: HTTP giu ghe 10 phut va chan dat trung', {
     }
   }
 });
+
+test('K04: HTTP tu choi yeu cau giu ghe khong hop le', { skip: !duocPhep }, async () => {
+  const { api } = require('./tro-giup');
+  const url = new URL(require('../src/cau-hinh').csdl);
+
+  assert.equal(url.pathname, '/datvexe_so_do_test');
+  assert.equal(url.hostname, 'localhost');
+  assert.equal(url.port, '5434');
+
+  const cases = [
+    {
+      ten: 'Chuyen da khoi hanh',
+      body: { chuyenId: 1, ghe: ['A02'] },
+      status: 409,
+    },
+    {
+      ten: 'Chuyen khong ton tai',
+      body: { chuyenId: 999999, ghe: ['A01'] },
+      status: 404,
+    },
+    {
+      ten: 'Ghe khong thuoc so do',
+      body: { chuyenId: 40, ghe: ['Z99'] },
+      status: 400,
+    },
+    {
+      ten: 'Vuot gioi han 5 ghe',
+      body: {
+        chuyenId: 40,
+        ghe: ['A01', 'A02', 'A03', 'A04', 'A05', 'A06'],
+      },
+      status: 400,
+    },
+    {
+      ten: 'Danh sach ghe rong',
+      body: { chuyenId: 40, ghe: [] },
+      status: 400,
+    },
+  ];
+
+  for (const tc of cases) {
+    const res = await api.post('/api/dat-ve/giu-ghe')
+      .send(tc.body);
+
+    assert.equal(
+      res.status,
+      tc.status,
+      tc.ten + ': ' + JSON.stringify(res.body),
+    );
+  }
+});
