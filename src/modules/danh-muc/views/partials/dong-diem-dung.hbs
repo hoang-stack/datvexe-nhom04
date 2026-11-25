@@ -1,0 +1,19 @@
+{{!-- Một dòng điểm dừng của tuyến (Q03). Kéo bằng cả dòng (draggable), hoặc dùng nút lên/xuống. --}}
+<tr draggable="true" data-diem-id="{{diemId}}">
+  <td class="text-body-secondary" style="cursor: grab" title="Kéo để đổi thứ tự"><i class="bi bi-grip-vertical"></i></td>
+  <td class="text-body-secondary" data-so-thu-tu></td>
+  <td><span class="fw-semibold" data-o="ten">{{ten}}</span> <span class="small text-body-secondary" data-o="tinhThanh">{{tinhThanh}}</span></td>
+  <td><input class="form-control form-control-sm" type="number" min="0" max="3000" name="phutTuLucDi" value="{{phutTuLucDi}}" aria-label="Số phút từ lúc đi" /></td>
+  <td>
+    <select class="form-select form-select-sm" name="loai" aria-label="Loại điểm">
+      <option value="don" {{chon loai 'don'}}>Đón</option>
+      <option value="ca_hai" {{chon loai 'ca_hai'}}>Cả hai</option>
+      <option value="tra" {{chon loai 'tra'}}>Trả</option>
+    </select>
+  </td>
+  <td class="text-end text-nowrap">
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-len title="Lên" aria-label="Lên"><i class="bi bi-arrow-up"></i></button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-xuong title="Xuống" aria-label="Xuống"><i class="bi bi-arrow-down"></i></button>
+    <button class="btn btn-sm btn-outline-danger" type="button" data-bo title="Bỏ khỏi tuyến" aria-label="Bỏ khỏi tuyến"><i class="bi bi-x-lg"></i></button>
+  </td>
+</tr>

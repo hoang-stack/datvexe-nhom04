@@ -84,6 +84,16 @@ docker/                    script khởi động, tạo CSDL test
 
 ## Tài khoản mẫu
 
-Hoàng bổ sung trong PR đăng nhập (T03): 4 tài khoản, mỗi vai trò một tài khoản.
+Đăng nhập tại `/dang-nhap`. Cả 4 tài khoản dùng chung mật khẩu **`Matkhau123`** (dữ liệu giả, chỉ dùng để demo).
+
+| Vai trò                   | Email                      | Đăng nhập xong vào                        |
+| ------------------------- | -------------------------- | ----------------------------------------- |
+| Quản trị viên             | `quantri@datvexe.test`     | `/quan-tri` (Q01)                         |
+| Nhân viên (Bến Miền Đông) | `nhanvien@datvexe.test`    | `/nhan-vien` (N01)                        |
+| Khách hàng                | `khach@datvexe.test`       | trang chủ                                 |
+| Khách hàng chưa xác thực  | `chuaxacthuc@datvexe.test` | không vào được, báo "chưa xác thực email" |
+
+- Sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa tạm 15 phút. Khi demo lỡ bị khóa: `npm run db:reset`, hoặc chạy `UPDATE nguoi_dung SET khoa_den = NULL, so_lan_sai = 0;` trong psql.
+- Viết test cần đăng nhập: `const phien = await dangNhap('quan_tri');` (`tests/tro-giup.js`).
 
 Mọi dữ liệu mẫu trong `database/seeds/` là dữ liệu giả lập để demo.

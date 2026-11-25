@@ -74,6 +74,8 @@ alwaysApply: true
 | Tải ảnh JPG/PNG ≤ 2MB   | `taiAnh.single('anh')`                                                               | `src/middlewares/tai-anh.js`         |
 | Trang chưa làm          | `chuaLam('K04')`, `chuaLamApi(moTa, nguoi)`                                          | `src/lib/chua-lam.js`                |
 | Người đang đăng nhập    | `req.session.nguoiDung` = `{ id, hoTen, email, vaiTro, benXeId }`; view: `nguoiDung` | `phan-quyen.js`                      |
+| Giới hạn số lần gọi     | `taoGioiHan({ phut, soLan, thongBao })` đặt trước handler                            | `src/modules/tai-khoan/bao-mat.js`   |
+| Test cần đăng nhập      | `const phien = await dangNhap('quan_tri')` (tài khoản mẫu, giữ cookie)               | `tests/tro-giup.js`                  |
 
 ## Hàm dùng chung (bảng "Chỗ nối giữa các phần")
 

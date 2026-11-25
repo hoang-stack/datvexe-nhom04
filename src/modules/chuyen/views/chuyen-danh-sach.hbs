@@ -1,0 +1,56 @@
+{{!-- Q06 Chuyến và lịch chạy: danh sách, lọc theo tuyến, trạng thái, ngày --}}
+<h1 class="h3 mb-3">Chuyến và lịch chạy</h1>
+
+{{#*inline "bo-loc"}}
+  <div class="col-12 col-md-auto">
+    <select name="tuyenId" class="form-select" aria-label="Lọc theo tuyến">
+      <option value="">Mọi tuyến</option>
+      {{#each dsTuyen}}<option value="{{giaTri}}" {{chon giaTri ../tuyenId}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+  <div class="col-6 col-md-auto">
+    <select name="trangThai" class="form-select" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      {{#each dsTrangThai}}<option value="{{giaTri}}" {{chon giaTri ../trangThai}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+  <div class="col-6 col-md-auto">
+    <input type="date" name="ngay" value="{{ngayLoc}}" class="form-control" aria-label="Lọc theo ngày chạy" />
+  </div>
+{{/inline}}
+{{#> bang boLoc=true nutThem="/quan-tri/chuyen/them" nhanNutThem="Tạo chuyến" phanTrang=phanTrang}}
+  <thead>
+    <tr>
+      <th>Tuyến</th>
+      <th>Khởi hành</th>
+      <th class="d-none d-lg-table-cell">Đến dự kiến</th>
+      <th class="d-none d-md-table-cell">Xe</th>
+      <th class="text-end">Giá vé</th>
+      <th>Trạng thái</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td>
+          <div class="fw-semibold">{{maTuyen}}</div>
+          <div class="small text-body-secondary d-none d-xl-block">{{tenTuyen}}</div>
+        </td>
+        <td class="text-nowrap">{{gio gioKhoiHanh}} <span class="text-body-secondary">{{ngay gioKhoiHanh}}</span></td>
+        <td class="d-none d-lg-table-cell text-nowrap">{{gio gioDenDuKien}} <span class="text-body-secondary">{{ngay gioDenDuKien}}</span></td>
+        <td class="d-none d-md-table-cell">{{#if bienSo}}{{bienSo}}{{else}}<span class="text-body-secondary">Chưa gán xe</span>{{/if}}</td>
+        <td class="text-end">{{tien giaVe}}</td>
+        <td>{{> trang-thai loai="chuyen" ma=trangThai}}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/chuyen/{{id}}"><i class="bi bi-eye"></i> Xem</a>
+          {{#if (giong trangThai 'draft')}}
+            <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/chuyen/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          {{/if}}
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=7 noiDung="Không có chuyến nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}

@@ -1,0 +1,51 @@
+{{!-- Q05 Xe: danh sách, tìm theo biển số hoặc loại xe, lọc trạng thái, chuyển bảo trì / hoạt động lại --}}
+<h1 class="h3 mb-3">Xe</h1>
+
+{{#*inline "bo-loc"}}
+  <div class="col-auto">
+    <select name="trangThai" class="form-select" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      {{#each dsTrangThai}}<option value="{{giaTri}}" {{chon giaTri ../trangThai}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+{{/inline}}
+{{#> bang timKiem=true goiYTim="Tìm theo biển số hoặc loại xe" boLoc=true nutThem="/quan-tri/xe/them" nhanNutThem="Thêm xe" phanTrang=phanTrang}}
+  <thead>
+    <tr>
+      <th>Biển số</th>
+      <th>Loại xe</th>
+      <th class="d-none d-md-table-cell">Sơ đồ ghế</th>
+      <th class="d-none d-lg-table-cell">Tiện ích</th>
+      <th>Trạng thái</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="fw-semibold">{{bienSo}}</td>
+        <td>{{loaiXe}}</td>
+        <td class="d-none d-md-table-cell"><a href="/quan-tri/so-do-ghe/{{soDoGheId}}">{{soDo}}</a></td>
+        <td class="d-none d-lg-table-cell small text-body-secondary">{{#each tienIch}}{{this}}{{#unless @last}}, {{/unless}}{{else}}Không có{{/each}}</td>
+        <td>
+          {{#if (giong trangThai 'hoat_dong')}}<span class="badge text-bg-success">Hoạt động</span>
+          {{else}}<span class="badge text-bg-warning">Bảo trì</span>{{/if}}
+        </td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/xe/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          <form method="post" action="/quan-tri/xe/{{id}}/trang-thai" class="d-inline"
+            data-xac-nhan="{{#if (giong trangThai 'hoat_dong')}}Chuyển xe {{bienSo}} sang bảo trì? Xe bảo trì không được chọn khi tạo chuyến.{{else}}Cho xe {{bienSo}} hoạt động lại?{{/if}}">
+            {{> form/csrf}}
+            {{#if (giong trangThai 'hoat_dong')}}
+              <button class="btn btn-sm btn-outline-warning" type="submit"><i class="bi bi-tools"></i> Bảo trì</button>
+            {{else}}
+              <button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-check2-circle"></i> Hoạt động</button>
+            {{/if}}
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=6 noiDung="Không tìm thấy xe nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}

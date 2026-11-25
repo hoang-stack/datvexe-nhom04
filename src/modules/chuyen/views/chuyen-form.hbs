@@ -1,0 +1,28 @@
+{{!-- Q06 Tạo/sửa chuyến. Chuyến mới luôn ở trạng thái nháp; mở bán ở trang chi tiết. --}}
+<h1 class="h3 mb-3">{{tieuDe}}{{#if laSua}} #{{chuyen.id}}{{/if}}</h1>
+<div class="card shadow-sm col-xl-8 px-0">
+  <div class="card-body">
+    <form method="post" action="{{hanhDong}}" novalidate>
+      {{> form/csrf}}
+      {{> form/loi-chung}}
+      {{#if laSua}}
+        <div class="mb-3">
+          <div class="form-label">Tuyến</div>
+          <div class="form-control-plaintext">{{tenTuyen}}</div>
+          <div class="form-text">Muốn đổi tuyến thì hủy chuyến nháp này và tạo chuyến mới.</div>
+        </div>
+      {{else}}
+        {{> form/o-chon ten="tuyenId" nhan="Tuyến" batBuoc=true luaChon=dsTuyen goiY="Chọn tuyến" huongDan="Điểm dừng của tuyến được chép sang chuyến, giờ đến tính theo thời gian dự kiến của tuyến"}}
+      {{/if}}
+      <div class="row">
+        <div class="col-md-6">{{> form/o-nhap ten="gioKhoiHanh" nhan="Giờ khởi hành" kieu="datetime-local" batBuoc=true giaTri=chuyen.gioKhoiHanhNhap huongDan="Giờ Việt Nam"}}</div>
+        <div class="col-md-6">{{> form/o-nhap ten="giaVe" nhan="Giá vé (đồng)" kieu="number" giaTri=chuyen.giaVe huongDan="Bỏ trống để dùng giá cơ bản của tuyến"}}</div>
+      </div>
+      {{> form/o-chon ten="xeId" nhan="Xe" luaChon=dsXe goiY="Chưa gán xe" giaTri=chuyen.xeId huongDan="Chỉ hiện xe đang hoạt động. Phải gán xe mới mở bán được."}}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+        <a class="btn btn-outline-secondary" href="{{#if laSua}}/quan-tri/chuyen/{{chuyen.id}}{{else}}/quan-tri/chuyen{{/if}}">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>

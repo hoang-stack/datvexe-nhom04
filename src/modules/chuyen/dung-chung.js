@@ -99,4 +99,12 @@ async function layDiemDungCuaChuyen(chuyenId) {
   ];
 }
 
-module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen };
+/**
+ * HÀM MỚI (21/11, Phúc cần cho Q05): xe nào trong danh sách đang có chuyến active chưa tới giờ chạy.
+ * Phúc dùng để chặn đổi sơ đồ ghế hoặc chuyển xe sang bảo trì.
+ * @param {number[]} xeIds
+ * @returns {Promise<number[]>} id các xe đang có chuyến đang bán
+ */
+const xeCoChuyenDangBan = require('./truy-van').xeCoChuyenDangBan;
+
+module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan };

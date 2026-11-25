@@ -1,0 +1,61 @@
+{{!-- T03 Đăng nhập (Hoàng). Bố cục theo Figma, section Hoàng: cột giới thiệu bên trái (ẩn trên điện thoại),
+      thẻ form bên phải. Trạng thái: mặc định, nhập sai (loi._chung), khóa tạm (khoaTam), chưa xác thực (chuaXacThuc). --}}
+<div class="row justify-content-center align-items-start g-5 py-lg-4">
+  <div class="col-lg-6 d-none d-lg-block">
+    <p class="text-uppercase text-body-secondary fw-bold small mb-2">Tài khoản {{tenUngDung}}</p>
+    <h1 class="display-6 fw-bold mb-3">Chào mừng bạn<br />quay lại</h1>
+    <p class="text-body-secondary fs-5">Đăng nhập để đặt vé và quản lý vé của bạn.</p>
+    <ul class="list-unstyled mt-4 d-grid gap-3 fs-6">
+      <li><i class="bi bi-check-circle-fill text-success me-2"></i>Lưu thông tin hành khách, đặt vé nhanh hơn</li>
+      <li><i class="bi bi-check-circle-fill text-success me-2"></i>Xem lịch sử đặt vé, hủy vé ngay trên web</li>
+      <li><i class="bi bi-check-circle-fill text-success me-2"></i>Nhận vé điện tử có mã QR qua email</li>
+    </ul>
+  </div>
+
+  <div class="col-md-8 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <h2 class="h3 fw-bold mb-1">Đăng nhập</h2>
+        <p class="text-body-secondary mb-4">Dùng email đã đăng ký tài khoản {{tenUngDung}}.</p>
+
+        {{> form/loi-chung}}
+
+        {{#if khoaTam}}
+          <div class="alert alert-warning" role="alert">
+            <div class="fw-semibold">Tạm khóa đăng nhập 15 phút</div>
+            <div>Bạn đã nhập sai mật khẩu 5 lần liên tiếp.</div>
+            <div>Thử lại sau {{khoaTam.phut}} phút hoặc <a href="/quen-mat-khau" class="alert-link">đặt lại mật khẩu</a>.</div>
+          </div>
+        {{/if}}
+
+        {{#if chuaXacThuc}}
+          <div class="alert alert-info" role="alert">{{chuaXacThuc}}</div>
+        {{/if}}
+
+        <form method="post" action="/dang-nhap" novalidate>
+          {{> form/csrf}}
+          {{#if tiep}}<input type="hidden" name="tiep" value="{{tiep}}" />{{/if}}
+
+          {{> form/o-nhap ten="email" nhan="Email" kieu="email" tuDong="email" goiY="ban@example.com" batBuoc=true}}
+          {{> form/o-nhap ten="matKhau" nhan="Mật khẩu" kieu="password" tuDong="current-password" goiY="Nhập mật khẩu" batBuoc=true}}
+
+          <div class="d-flex justify-content-end mb-3 mt-n2">
+            <a href="/quen-mat-khau" class="small">Quên mật khẩu?</a>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2" {{#if khoaTam}}disabled{{/if}}>Đăng nhập</button>
+        </form>
+
+        <p class="text-center mt-4 mb-0">
+          <span class="text-body-secondary">Chưa có tài khoản?</span>
+          <a href="/dang-ky" class="fw-semibold">Đăng ký</a>
+        </p>
+
+        <hr class="my-4" />
+
+        <p class="text-center small text-body-secondary mb-1">Không cần tài khoản vẫn đặt vé được.</p>
+        <p class="text-center small mb-0"><a href="/tra-cuu" class="fw-semibold">Tra cứu vé đã đặt</a></p>
+      </div>
+    </div>
+  </div>
+</div>

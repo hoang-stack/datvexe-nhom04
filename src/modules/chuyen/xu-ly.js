@@ -3,4 +3,361 @@
 // rồi res.render('chuyen/views/<ten-view>', { ... }) hoặc res.json(...).
 // Express 5 tự bắt lỗi của hàm async, không cần try/catch chỉ để gọi next(loi).
 
-module.exports = {};
+const { z } = require('zod');
+const db = require('../../db');
+const AppError = require('../../lib/AppError');
+const phanTrang = require('../../lib/phan-trang');
+const { guiMail } = require('../../lib/mail');
+const { ngayGio } = require('../../lib/dinh-dang');
+const { TRANG_THAI } = require('../../lib/trang-thai');
+const {
+  layTuyenHoatDong,
+  layTuyenTheoId,
+  layXeHoatDong,
+  layDanhSachDiemDung,
+} = require('../danh-muc/dung-chung');
+const { huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
+const truyVan = require('./truy-van');
+const { timChuyen } = require('./dung-chung');
+
+// ---------- K02 Tìm chuyến (trang khung) ----------
+
+const schemaTimChuyen = z.object({
+  diemDi: z.string().trim().min(1),
+  diemDen: z.string().trim().min(1),
+  ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+/** K02 (khung): form tìm chuyến + danh sách thẻ chuyến. Chưa tìm thì chỉ hiện form. */
+async function timChuyenTrang(req, res) {
+  const duLieu = {
+    diemDi: String(req.query.diemDi ?? '').trim(),
+    diemDen: String(req.query.diemDen ?? '').trim(),
+    ngay: String(req.query.ngay ?? '').trim(),
+  };
+  const daTim = Boolean(duLieu.diemDi || duLieu.diemDen || duLieu.ngay);
+  const hopLe = schemaTimChuyen.safeParse(duLieu).success;
+  const loi = {};
+  if (daTim && !hopLe) {
+    if (!duLieu.diemDi) loi.diemDi = 'Vui lòng nhập điểm đi';
+    if (!duLieu.diemDen) loi.diemDen = 'Vui lòng nhập điểm đến';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay)) loi.ngay = 'Vui lòng chọn ngày đi';
+  }
+  const danhSach = hopLe ? await timChuyen(duLieu) : [];
+  res.render('chuyen/views/tim-chuyen', {
+    tieuDe: 'Tìm chuyến',
+    duLieu,
+    loi,
+    daTim: hopLe,
+    danhSach,
+  });
+}
+
+// ---------- Q06 Chuyến và lập lịch ----------
+
+const DUONG_DAN = '/quan-tri/chuyen';
+const DS_TRANG_THAI = Object.entries(TRANG_THAI.chuyen).map(([giaTri, { nhan }]) => ({
+  giaTri,
+  nhan,
+}));
+
+const docId = (req) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  }
+  return id;
+};
+
+const nhanTuyen = (t) => (t ? `${t.maTuyen}: ${t.benDi} → ${t.benDen}` : '');
+
+/** Gắn tên tuyến và biển số vào từng chuyến (tuyến, xe là bảng của Phúc nên lấy qua hàm dùng chung) */
+async function ghepTen(dsChuyen) {
+  const tuyen = new Map((await layTuyenHoatDong()).map((t) => [t.id, t]));
+  for (const id of new Set(dsChuyen.map((c) => c.tuyenId))) {
+    if (!tuyen.has(id)) tuyen.set(id, await layTuyenTheoId(id)); // tuyến đã ngừng khai thác
+  }
+  const xe = new Map((await layXeHoatDong()).map((x) => [x.id, x]));
+  return dsChuyen.map((c) => ({
+    ...c,
+    tenTuyen: nhanTuyen(tuyen.get(c.tuyenId)),
+    maTuyen: tuyen.get(c.tuyenId)?.maTuyen ?? `#${c.tuyenId}`,
+    bienSo: c.xeId ? (xe.get(c.xeId)?.bienSo ?? `Xe #${c.xeId}`) : null,
+  }));
+}
+
+async function danhSach(req, res) {
+  const dsTuyen = await layTuyenHoatDong();
+  const tuyenId = dsTuyen.some((t) => String(t.id) === req.query.tuyenId)
+    ? Number(req.query.tuyenId)
+    : 0;
+  const trangThai = DS_TRANG_THAI.some((t) => t.giaTri === req.query.trangThai)
+    ? req.query.trangThai
+    : '';
+  const ngayLoc = /^\d{4}-\d{2}-\d{2}$/.test(req.query.ngay ?? '') ? req.query.ngay : '';
+  const loc = { tuyenId, trangThai, ngay: ngayLoc };
+  const pt = phanTrang({
+    tong: await truyVan.demChuyen(loc),
+    trang: req.query.trang,
+    moiTrang: 10,
+    duongDan: req.path,
+    query: req.query,
+  });
+  res.render('chuyen/views/chuyen-danh-sach', {
+    layout: 'quan-tri',
+    tieuDe: 'Chuyến và lịch chạy',
+    tuyenId,
+    ngayLoc,
+    dsTuyen: dsTuyen.map((t) => ({ giaTri: t.id, nhan: nhanTuyen(t) })),
+    dsTrangThai: DS_TRANG_THAI,
+    danhSach: await ghepTen(await truyVan.danhSachChuyen(loc, pt)),
+    phanTrang: pt,
+  });
+}
+
+/** Dữ liệu chung cho form tạo và sửa chuyến */
+async function duLieuForm(req) {
+  const laSua = Boolean(req.params.id);
+  const chuyen = laSua ? await truyVan.layChuyenQuanTri(docId(req)) : null;
+  if (laSua && !chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  const dsXe = await layXeHoatDong();
+  return {
+    layout: 'quan-tri',
+    tieuDe: laSua ? 'Sửa chuyến' : 'Tạo chuyến',
+    duongDanCha: [{ ten: 'Chuyến và lịch chạy', url: DUONG_DAN }],
+    laSua,
+    chuyen,
+    tenTuyen: chuyen ? nhanTuyen(await layTuyenTheoId(chuyen.tuyenId)) : '',
+    hanhDong: laSua ? `${DUONG_DAN}/${req.params.id}` : DUONG_DAN,
+    dsTuyen: (await layTuyenHoatDong()).map((t) => ({ giaTri: t.id, nhan: nhanTuyen(t) })),
+    dsXe: dsXe.map((x) => ({
+      giaTri: x.id,
+      nhan: `${x.bienSo} - ${x.loaiXe} (${x.tongGhe} chỗ)`,
+    })),
+  };
+}
+
+async function formThem(req, res) {
+  res.render('chuyen/views/chuyen-form', await duLieuForm(req));
+}
+
+async function formSua(req, res) {
+  const du = await duLieuForm(req);
+  if (du.chuyen.trangThai !== 'draft') {
+    req.thongBao('loi', 'Chỉ sửa được chuyến nháp. Chuyến đã mở bán thì hủy rồi tạo chuyến mới.');
+    return res.redirect(`${DUONG_DAN}/${du.chuyen.id}`);
+  }
+  res.render('chuyen/views/chuyen-form', du);
+}
+
+async function baoLoiForm(req, res, loi) {
+  res
+    .status(400)
+    .render('chuyen/views/chuyen-form', { ...(await duLieuForm(req)), loi, duLieu: req.body });
+}
+
+/** Kiểm tra xe có đang hoạt động không; trả thông báo lỗi hoặc null */
+async function loiXe(xeId) {
+  if (!xeId) return null;
+  const dsXe = await layXeHoatDong();
+  return dsXe.some((x) => x.id === xeId) ? null : 'Xe này đang bảo trì hoặc không tồn tại';
+}
+
+const loiTrungGio = (loi) =>
+  loi.constraint === 'chuyen_xe_khong_chong_gio' ? 'Xe này đã có chuyến khác trùng giờ' : null;
+
+async function them(req, res) {
+  const { tuyenId, xeId = null, gioKhoiHanh } = req.duLieu;
+  const tuyen = await layTuyenTheoId(tuyenId);
+  if (!tuyen || tuyen.trangThai !== 'hoat_dong') {
+    return baoLoiForm(req, res, { tuyenId: 'Tuyến này đã ngừng khai thác hoặc không tồn tại' });
+  }
+  const loiChonXe = await loiXe(xeId);
+  if (loiChonXe) return baoLoiForm(req, res, { xeId: loiChonXe });
+
+  let id;
+  try {
+    id = await truyVan.themChuyen({
+      tuyenId,
+      xeId,
+      gioKhoiHanhNhap: gioKhoiHanh,
+      giaVe: req.duLieu.giaVe ?? tuyen.giaCoBan,
+      thoiGianPhut: tuyen.thoiGianDuKienPhut,
+      diemDung: await layDanhSachDiemDung(tuyenId),
+    });
+  } catch (loi) {
+    const thongBao = loiTrungGio(loi);
+    if (!thongBao) throw loi;
+    return baoLoiForm(req, res, { xeId: thongBao });
+  }
+  req.thongBao('thanh-cong', 'Đã tạo chuyến nháp. Kiểm tra xe, điểm dừng rồi bấm Mở bán.');
+  res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+async function sua(req, res) {
+  const id = docId(req);
+  const cu = await truyVan.layChuyenQuanTri(id);
+  if (!cu) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  if (cu.trangThai !== 'draft') {
+    req.thongBao('loi', 'Chỉ sửa được chuyến nháp');
+    return res.redirect(`${DUONG_DAN}/${id}`);
+  }
+  const { xeId = null, gioKhoiHanh } = req.duLieu;
+  const tuyen = await layTuyenTheoId(cu.tuyenId);
+  const loiChonXe = await loiXe(xeId);
+  if (loiChonXe) return baoLoiForm(req, res, { xeId: loiChonXe });
+  try {
+    await truyVan.suaChuyenNhap(id, {
+      xeId,
+      gioKhoiHanhNhap: gioKhoiHanh,
+      giaVe: req.duLieu.giaVe ?? tuyen.giaCoBan,
+      thoiGianPhut: tuyen.thoiGianDuKienPhut,
+      diemDung: await layDanhSachDiemDung(cu.tuyenId),
+    });
+  } catch (loi) {
+    const thongBao = loiTrungGio(loi);
+    if (!thongBao) throw loi;
+    return baoLoiForm(req, res, { xeId: thongBao });
+  }
+  req.thongBao('thanh-cong', 'Đã lưu chuyến. Giờ đến và giờ ở các điểm dừng đã tính lại.');
+  res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+/** Dữ liệu trang chi tiết; cũng dùng khi form hủy chuyến báo lỗi */
+async function duLieuChiTiet(req) {
+  const chuyen = await truyVan.layChuyenQuanTri(docId(req));
+  if (!chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  const [tuyen, dsXe, diemTuyen, diemChuyen] = await Promise.all([
+    layTuyenTheoId(chuyen.tuyenId),
+    layXeHoatDong(),
+    layDanhSachDiemDung(chuyen.tuyenId),
+    truyVan.layDiemDungCuaChuyen(chuyen.id),
+  ]);
+  const tenDiem = new Map(diemTuyen.map((d) => [d.diemId, d]));
+  const xe = dsXe.find((x) => x.id === chuyen.xeId);
+  return {
+    layout: 'quan-tri',
+    tieuDe: `Chuyến ${tuyen?.maTuyen ?? ''} #${chuyen.id}`,
+    duongDanCha: [{ ten: 'Chuyến và lịch chạy', url: DUONG_DAN }],
+    chuyen,
+    tuyen,
+    tenTuyen: nhanTuyen(tuyen),
+    xe: chuyen.xeId ? (xe ?? { bienSo: `Xe #${chuyen.xeId}` }) : null,
+    diemDung: diemChuyen.map((d) => ({
+      ...d,
+      ten: tenDiem.get(d.diemId)?.ten ?? `Điểm #${d.diemId}`,
+      diaChi: tenDiem.get(d.diemId)?.diaChi ?? '',
+    })),
+    laNhap: chuyen.trangThai === 'draft',
+    coTheHuy: ['draft', 'active'].includes(chuyen.trangThai),
+  };
+}
+
+async function chiTiet(req, res) {
+  res.render('chuyen/views/chuyen-chi-tiet', await duLieuChiTiet(req));
+}
+
+/** Chép lại điểm dừng mặc định của tuyến (khi Phúc đổi điểm dừng của tuyến sau lúc tạo chuyến) */
+async function datLaiDiemDung(req, res) {
+  const id = docId(req);
+  const chuyen = await truyVan.layChuyenQuanTri(id);
+  if (!chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  const ok = await truyVan.datLaiDiemDung(id, await layDanhSachDiemDung(chuyen.tuyenId));
+  if (ok) req.thongBao('thanh-cong', 'Đã chép lại điểm dừng từ tuyến');
+  else req.thongBao('loi', 'Chỉ đổi được điểm dừng khi chuyến còn là nháp');
+  res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+async function moBan(req, res) {
+  const id = docId(req);
+  const chuyen = await truyVan.layChuyenQuanTri(id);
+  if (!chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  const quayLai = (loi) => {
+    req.thongBao('loi', loi);
+    return res.redirect(`${DUONG_DAN}/${id}`);
+  };
+  if (chuyen.trangThai !== 'draft') return quayLai('Chỉ chuyến nháp mới mở bán được');
+  if (!chuyen.xeId) return quayLai('Chưa gán xe, chọn xe ở bước Sửa rồi mở bán');
+  if (await loiXe(chuyen.xeId)) return quayLai('Xe của chuyến đang bảo trì, hãy chọn xe khác');
+  if (new Date(chuyen.gioKhoiHanh) <= new Date()) {
+    return quayLai('Giờ khởi hành đã qua, sửa giờ rồi mở bán');
+  }
+  if ((await truyVan.layDiemDungCuaChuyen(id)).length < 2) {
+    return quayLai('Chuyến cần ít nhất 2 điểm dừng (điểm đầu và điểm cuối)');
+  }
+  if (!(await truyVan.moBan(id))) return quayLai('Không mở bán được, vui lòng tải lại trang');
+  req.thongBao('thanh-cong', 'Đã mở bán chuyến');
+  res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+const thoatHtml = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+
+/** Hủy chuyến: đổi trạng thái và hủy mọi đặt chỗ trong CÙNG một giao dịch, rồi mới gửi email */
+async function huy(req, res) {
+  const id = docId(req);
+  const { lyDo } = req.duLieu;
+  let chuyen;
+  let khachBiHuy = [];
+  await db.giaoDich(async (client) => {
+    chuyen = await truyVan.khoaChuyen(client, id);
+    if (!chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+    if (!['draft', 'active'].includes(chuyen.trangThai)) {
+      throw new AppError(
+        409,
+        'CHUYEN_KHONG_HUY_DUOC',
+        'Chuyến đã xuất bến, hoàn thành hoặc đã hủy nên không hủy được',
+      );
+    }
+    await truyVan.datDaHuy(client, id, lyDo);
+    if (chuyen.trangThai === 'active') {
+      khachBiHuy = await huyMoiDatChoCuaChuyen(id, { client });
+    }
+  });
+
+  // Email gửi sau khi giao dịch thành công; lỗi gửi một email không làm hỏng việc hủy
+  const tenTuyen = nhanTuyen(await layTuyenTheoId(chuyen.tuyenId));
+  let daBao = 0;
+  for (const khach of khachBiHuy) {
+    try {
+      await guiMail({
+        den: khach.email,
+        tieuDe: `Chuyến xe ngày ${ngayGio(chuyen.gioKhoiHanh)} đã bị hủy (mã ${khach.maDatCho})`,
+        html: `<p>Chào ${thoatHtml(khach.hoTen)},</p>
+          <p>Chuyến ${thoatHtml(tenTuyen)} khởi hành lúc ${thoatHtml(ngayGio(chuyen.gioKhoiHanh))}
+          đã bị hủy. Lý do: ${thoatHtml(lyDo)}.</p>
+          <p>Đặt chỗ <strong>${thoatHtml(khach.maDatCho)}</strong> được hoàn 100%
+          (${thoatHtml(Number(khach.soTienHoan).toLocaleString('vi-VN'))} ₫).
+          Chúng tôi xin lỗi vì sự bất tiện này.</p>`,
+      });
+      daBao += 1;
+    } catch {
+      // bỏ qua: khách vẫn thấy đặt chỗ đã hủy trong tài khoản
+    }
+  }
+  req.thongBao(
+    'thanh-cong',
+    khachBiHuy.length
+      ? `Đã hủy chuyến, hủy ${khachBiHuy.length} đặt chỗ và gửi email cho ${daBao} khách`
+      : 'Đã hủy chuyến',
+  );
+  res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+module.exports = {
+  timChuyenTrang,
+  danhSach,
+  duLieuForm,
+  duLieuChiTiet,
+  formThem,
+  formSua,
+  them,
+  sua,
+  chiTiet,
+  datLaiDiemDung,
+  moBan,
+  huy,
+};

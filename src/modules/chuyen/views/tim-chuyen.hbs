@@ -1,0 +1,27 @@
+{{!-- K02 Tìm chuyến (trang khung): form tìm + danh sách thẻ chuyến.
+      Trúc Đào bổ sung bộ lọc, sắp xếp, gợi ý địa điểm khi làm K02 đầy đủ. --}}
+<h1 class="h3 mb-4">Tìm chuyến</h1>
+
+<form method="get" action="/tim-chuyen" class="card card-body shadow-sm mb-4" novalidate>
+  <div class="row">
+    <div class="col-md-4">{{> form/o-nhap ten="diemDi" nhan="Điểm đi" batBuoc=true goiY="TP. Hồ Chí Minh"}}</div>
+    <div class="col-md-4">{{> form/o-nhap ten="diemDen" nhan="Điểm đến" batBuoc=true goiY="Lâm Đồng"}}</div>
+    <div class="col-md-3">{{> form/o-nhap ten="ngay" nhan="Ngày đi" kieu="date" batBuoc=true}}</div>
+    <div class="col-md-1 d-flex align-items-end mb-3">
+      <button class="btn btn-primary w-100" type="submit" aria-label="Tìm chuyến"><i class="bi bi-search"></i></button>
+    </div>
+  </div>
+</form>
+
+{{#if daTim}}
+  {{#each danhSach}}
+    {{> the-chuyen this}}
+  {{else}}
+    <div class="text-center text-body-secondary py-5">
+      <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+      Không có chuyến phù hợp, hãy thử đổi ngày hoặc điểm đến.
+    </div>
+  {{/each}}
+{{else}}
+  <p class="text-body-secondary">Nhập điểm đi, điểm đến và ngày đi để xem các chuyến còn chỗ.</p>
+{{/if}}
