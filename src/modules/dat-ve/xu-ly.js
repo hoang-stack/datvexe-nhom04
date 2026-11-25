@@ -1,47 +1,65 @@
 // Module dat-ve (Thịnh): handler K04, giai đoạn giao diện SSR.
 const AppError = require('../../lib/AppError');
 const { layChuyen } = require('../chuyen/dung-chung');
-const { laySoDoGheCuaXe } = require('../danh-muc/dung-chung');
 const { taoLuoiGhe } = require('./so-do-ghe');
 
 async function trangChonGhe(req, res) {
   const chuyenId = Number(req.params.chuyenId);
+
   if (!Number.isSafeInteger(chuyenId) || chuyenId <= 0) {
-    throw new AppError(400, 'CHUYEN_ID_KHONG_HOP_LE', 'Mã chuyến không hợp lệ.');
+    throw new AppError(400, 'CHUYEN_ID_KHONG_HOP_LE',
+      'M? chuy?n kh?ng h?p l?.');
   }
 
+  const trangThai = await truyVan.layTrangThaiGhe(chuyenId);
   const chuyen = await layChuyen(chuyenId);
+
   if (!chuyen) {
-    throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN', 'Không tìm thấy chuyến xe.');
-  }
-  if (chuyen.trangThai !== 'active') {
-    throw new AppError(409, 'CHUYEN_CHUA_MO_BAN', 'Chuyến xe hiện không nhận đặt vé.');
-  }
-  if (!chuyen.xe || !chuyen.xe.id) {
-    throw new AppError(503, 'CHUYEN_CHUA_CO_XE', 'Chuyến xe chưa có thông tin xe.');
+    throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN',
+      'Kh?ng t?m th?y chuy?n xe.');
   }
 
-  // Chỉ truy cập dữ liệu module khác qua hàm dùng chung.
-  const soDo = await laySoDoGheCuaXe(chuyen.xe.id);
-  if (!soDo) {
-    throw new AppError(503, 'CHUA_CO_SO_DO_GHE', 'Chưa có sơ đồ ghế cho chuyến xe.');
-  }
-
-  const giaVe = Number(chuyen.giaVe);
-  if (!Number.isSafeInteger(giaVe) || giaVe <= 0) {
-    throw new AppError(503, 'GIA_VE_KHONG_HOP_LE', 'Chuyến xe chưa có giá vé hợp lệ.');
+  if (trangThai.trangThaiChuyen !== 'active') {
+    throw new AppError(409, 'CHUYEN_CHUA_MO_BAN',
+      'Chuy?n xe hi?n kh?ng nh?n ??t v?.');
   }
 
   return res.render('dat-ve/views/chon-ghe', {
-    title: 'K04 – Chọn ghế',
+    title: 'K04 ? Ch?n gh?',
     layout: 'khach',
     js: ['/js/chon-ghe.js'],
-    chuyen,
-    soDo,
-    tang: taoLuoiGhe(soDo),
-    giaVe,
+    chuyen: {
+      ...chuyen,
+      giaVe: trangThai.giaVe,
+    },
+    soDo: trangThai.soDo,
+    tang: taoLuoiGhe(trangThai.soDo),
+    giaVe: trangThai.giaVe,
     gioiHanGhe: 5,
+    chuyenId,
   });
 }
 
-module.exports = { trangChonGhe };
+const truyVan = require('./truy-van');
+
+async function apiTrangThaiGhe(req, res) {
+  const ketQua = await truyVan.layTrangThaiGhe(req.params.id);
+  return res.json(ketQua);
+}
+
+async function apiGiuGhe(req, res) {
+  const { chuyenId, ghe } = req.body || {};
+  const nguoiDungId = req.session?.nguoiDung?.id ?? null;
+
+  const ketQua = await truyVan.giuGhe(
+    chuyenId, ghe, nguoiDungId
+  );
+
+  return res.status(201).json(ketQua);
+}
+
+module.exports = {
+  trangChonGhe,
+  apiTrangThaiGhe,
+  apiGiuGhe,
+};

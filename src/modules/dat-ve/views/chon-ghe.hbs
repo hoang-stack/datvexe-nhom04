@@ -1,4 +1,4 @@
-<section class="container py-4" id="k04-chon-ghe" data-gia-ve="{{giaVe}}" data-gioi-han="{{gioiHanGhe}}">
+<section class="container py-4" id="k04-chon-ghe" data-gia-ve="{{giaVe}}" data-gioi-han="{{gioiHanGhe}}" data-chuyen-id="{{chuyenId}}" data-san-sang="false">
   <nav aria-label="Đường dẫn" class="mb-3">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
@@ -14,10 +14,9 @@
           <span class="badge text-bg-secondary">{{soDo.ten}}</span>
         </div>
         <div class="card-body">
-          <div class="alert alert-warning" role="status">
-            <strong>Bản dựng giao diện:</strong> thao tác chọn ghế hiện chỉ là xem trước.
-            Hệ thống chưa xác minh ghế trống hoặc giữ ghế trong cơ sở dữ liệu.
-          </div>
+          <div id="k04-canh-bao" class="alert alert-warning" role="status">
+      ?ang ki?m tra tr?ng th?i gh? v? ??ng b? th?ng tin chuy?n xe.
+    </div>
           <p class="text-muted mb-3">Xe {{chuyen.xe.bienSo}} · Khởi hành {{ngayGio chuyen.gioKhoiHanh}} · Giá {{tien chuyen.giaVe}}/ghế</p>
           <p id="k04-huong-dan" class="small">Chọn tối đa {{gioiHanGhe}} ghế. Mỗi tầng được hiển thị theo sơ đồ xe.</p>
           <div class="d-flex flex-wrap gap-3 mb-3 small" aria-label="Chú giải">
@@ -57,9 +56,10 @@
           <p class="mb-2">Mã ghế: <span id="k04-danh-sach-ghe">Chưa chọn ghế</span></p>
           <p class="mb-3">Tạm tính: <strong id="k04-tong-tien">0 ₫</strong></p>
           <div id="k04-thong-bao" class="small text-danger mb-3" role="alert" aria-live="polite"></div>
-          <button type="button" class="btn btn-primary w-100" disabled>
-            Tiếp tục (chưa mở giữ ghế)
-          </button>
+          <button type="button" id="k04-tiep-tuc"
+      class="btn btn-primary w-100" disabled>
+      Ti?p t?c
+    </button>
           <p class="text-muted small mt-2 mb-0">Chức năng giữ ghế 10 phút sẽ được bật sau khi tích hợp database và kiểm thử chống đặt trùng.</p>
         </div>
       </div>

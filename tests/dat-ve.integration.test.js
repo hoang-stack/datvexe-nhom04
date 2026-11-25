@@ -296,3 +296,96 @@ test('Q06/K08: huy ca chuyen trong transaction va rollback', {
     client.release();
   }
 });
+
+test('K04: HTTP giu ghe 10 phut va chan dat trung', {
+  skip: !duocPhep,
+}, async () => {
+  const csdl = new URL(require('../src/cau-hinh').csdl);
+
+  assert.equal(csdl.pathname, '/datvexe_so_do_test');
+  assert.equal(csdl.hostname, 'localhost');
+  assert.equal(csdl.port, '5434');
+
+  const { api } = require('./tro-giup');
+  const maCanXoa = [];
+
+  try {
+    const { rows: chuyenRows } = await db.query(
+      `SELECT id
+       FROM chuyen
+       WHERE trang_thai = 'active'
+         AND gio_khoi_hanh > NOW() + INTERVAL '2 hours'
+       ORDER BY gio_khoi_hanh DESC
+       LIMIT 30`
+    );
+
+    let chuyenId;
+    let maGhe;
+
+    for (const chuyen of chuyenRows) {
+      const res = await api.get(`/api/chuyen/${chuyen.id}/ghe`);
+      const gheTrong = res.body.ghe?.find(
+        ghe => ghe.trangThai === 'trong'
+      );
+
+      if (res.status === 200 && gheTrong) {
+        chuyenId = chuyen.id;
+        maGhe = gheTrong.maGhe;
+        break;
+      }
+    }
+
+    assert.ok(chuyenId, 'Khong co chuyen tuong lai de test');
+
+    const lan1 = await api.post('/api/dat-ve/giu-ghe')
+      .send({ chuyenId, ghe: [maGhe] });
+
+    if (lan1.body.maDatCho) {
+      maCanXoa.push(lan1.body.maDatCho);
+    }
+
+    assert.equal(lan1.status, 201);
+    assert.equal(lan1.body.soPhutGiu, 10);
+    assert.equal(lan1.body.trangThai, 'pending');
+
+    const trangThai = await api.get(
+      `/api/chuyen/${chuyenId}/ghe`
+    );
+
+    assert.equal(trangThai.status, 200);
+    assert.equal(
+      trangThai.body.ghe.find(
+        ghe => ghe.maGhe === maGhe
+      ).trangThai,
+      'dang_giu'
+    );
+
+    const lan2 = await api.post('/api/dat-ve/giu-ghe')
+      .send({ chuyenId, ghe: [maGhe] });
+
+    if (lan2.body.maDatCho) {
+      maCanXoa.push(lan2.body.maDatCho);
+    }
+
+    assert.equal(lan2.status, 409);
+  } finally {
+    if (maCanXoa.length) {
+      await db.giaoDich(async client => {
+        await client.query(
+          `DELETE FROM ve
+           WHERE dat_cho_id IN (
+             SELECT id FROM dat_cho
+             WHERE ma_dat_cho = ANY($1::text[])
+           )`,
+          [maCanXoa]
+        );
+
+        await client.query(
+          `DELETE FROM dat_cho
+           WHERE ma_dat_cho = ANY($1::text[])`,
+          [maCanXoa]
+        );
+      });
+    }
+  }
+});
