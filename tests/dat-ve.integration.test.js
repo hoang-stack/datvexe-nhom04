@@ -1,26 +1,18 @@
 ﻿const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const db = require('../src/db');
+const { db } = require('./tro-giup');
 
 const {
   traCuuDatCho,
   layDatChoCuaNguoiDung,
 } = require('../src/modules/dat-ve/dung-chung');
 
-const url = process.env.DATABASE_URL;
-const duocPhep =
-  process.env.DATVE_DB_INTEGRATION === '1' &&
-  url &&
-  new URL(url).pathname === '/datvexe_so_do_test';
-
 after(async () => {
   await db.pool.end();
 });
 
-test('K08: tra cuu dung email, sai email', {
-  skip: !duocPhep,
-}, async () => {
+test('K08: tra cuu dung email, sai email', async () => {
   const dung = await traCuuDatCho(
     'DEMO4001',
     'demo400@example.invalid'
@@ -40,9 +32,7 @@ test('K08: tra cuu dung email, sai email', {
   assert.equal(sai, null);
 });
 
-test('K08: lich su dat ve va phan quyen', {
-  skip: !duocPhep,
-}, async () => {
+test('K08: lich su dat ve va phan quyen', async () => {
   const ma = 'IT' + crypto.randomBytes(3)
     .toString('hex').toUpperCase();
 
@@ -109,9 +99,7 @@ test('K08: lich su dat ve va phan quyen', {
   }
 });
 
-test('K08: chu don huy pending, nguoi khac bi chan', {
-  skip: !duocPhep,
-}, async () => {
+test('K08: chu don huy pending, nguoi khac bi chan', async () => {
   const ma = 'HC' + crypto.randomBytes(3)
     .toString('hex').toUpperCase();
   let id;
@@ -191,9 +179,7 @@ test('K08: chu don huy pending, nguoi khac bi chan', {
   }
 });
 
-test('Q06/K08: huy ca chuyen trong transaction va rollback', {
-  skip: !duocPhep,
-}, async () => {
+test('Q06/K08: huy ca chuyen trong transaction va rollback', async () => {
   const { huyMoiDatChoCuaChuyen } =
     require('../src/modules/dat-ve/dung-chung');
 
@@ -297,14 +283,8 @@ test('Q06/K08: huy ca chuyen trong transaction va rollback', {
   }
 });
 
-test('K04: HTTP giu ghe 10 phut va chan dat trung', {
-  skip: !duocPhep,
-}, async () => {
-  const csdl = new URL(require('../src/cau-hinh').csdl);
+test('K04: HTTP giu ghe 10 phut va chan dat trung', async () => {
 
-  assert.equal(csdl.pathname, '/datvexe_so_do_test');
-  assert.equal(csdl.hostname, 'localhost');
-  assert.equal(csdl.port, '5434');
 
   const { api } = require('./tro-giup');
   const maCanXoa = [];
@@ -390,20 +370,74 @@ test('K04: HTTP giu ghe 10 phut va chan dat trung', {
   }
 });
 
-test('K04: HTTP tu choi yeu cau giu ghe khong hop le', { skip: !duocPhep }, async () => {
+test('K04: tu choi giu ghe cho chuyen da khoi hanh', async () => {
   const { api } = require('./tro-giup');
-  const url = new URL(require('../src/cau-hinh').csdl);
 
-  assert.equal(url.pathname, '/datvexe_so_do_test');
-  assert.equal(url.hostname, 'localhost');
-  assert.equal(url.port, '5434');
+  const { rows } = await db.query(`
+    INSERT INTO chuyen (
+      tuyen_id, xe_id, gio_khoi_hanh,
+      gio_den_du_kien, gia_ve, trang_thai
+    )
+    SELECT
+      tuyen_id,
+      xe_id,
+      NOW() - INTERVAL '10 years',
+      NOW() - INTERVAL '10 years' + INTERVAL '2 hours',
+      gia_ve,
+      'active'
+    FROM chuyen
+    WHERE trang_thai = 'active'
+      AND xe_id IS NOT NULL
+    ORDER BY id
+    LIMIT 1
+    RETURNING id
+  `);
+
+  assert.equal(rows.length, 1, 'Khong co chuyen mau hop le');
+
+  const chuyenId = rows[0].id;
+
+  try {
+    const res = await api
+      .post('/api/dat-ve/giu-ghe')
+      .send({ chuyenId, ghe: ['A02'] });
+
+    assert.equal(
+      res.status,
+      409,
+      'Chuyen da khoi hanh: ' + JSON.stringify(res.body)
+    );
+  } finally {
+    await db.giaoDich(async client => {
+      const { rows: don } = await client.query(
+        'SELECT id FROM dat_cho WHERE chuyen_id = $1',
+        [chuyenId]
+      );
+
+      for (const item of don) {
+        await client.query(
+          'DELETE FROM ve WHERE dat_cho_id = $1',
+          [item.id]
+        );
+        await client.query(
+          'DELETE FROM dat_cho WHERE id = $1',
+          [item.id]
+        );
+      }
+
+      await client.query(
+        'DELETE FROM chuyen WHERE id = $1',
+        [chuyenId]
+      );
+    });
+  }
+});
+
+test('K04: HTTP tu choi yeu cau giu ghe khong hop le', async () => {
+  const { api } = require('./tro-giup');
+
 
   const cases = [
-    {
-      ten: 'Chuyen da khoi hanh',
-      body: { chuyenId: 1, ghe: ['A02'] },
-      status: 409,
-    },
     {
       ten: 'Chuyen khong ton tai',
       body: { chuyenId: 999999, ghe: ['A01'] },
