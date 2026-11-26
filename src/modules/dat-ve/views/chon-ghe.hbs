@@ -1,4 +1,4 @@
-<section class="container py-4" id="k04-chon-ghe" data-gia-ve="{{giaVe}}" data-gioi-han="{{gioiHanGhe}}" data-chuyen-id="{{chuyenId}}" data-san-sang="false">
+<section class="container py-4" id="k04-chon-ghe" data-gia-ve="{{giaVe}}" data-gioi-han="{{gioiHanGhe}}" data-chuyen-id="{{chuyenId}}" data-san-sang="{{sanSang}}">
   <nav aria-label="Đường dẫn" class="mb-3">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
@@ -15,7 +15,7 @@
         </div>
         <div class="card-body">
           <div id="k04-canh-bao" class="alert alert-warning" role="status">
-      ?ang ki?m tra tr?ng th?i gh? v? ??ng b? th?ng tin chuy?n xe.
+      Đang kiểm tra trạng thái ghế và đồng bộ thông tin chuyến xe.
     </div>
           <p class="text-muted mb-3">Xe {{chuyen.xe.bienSo}} · Khởi hành {{ngayGio chuyen.gioKhoiHanh}} · Giá {{tien chuyen.giaVe}}/ghế</p>
           <p id="k04-huong-dan" class="small">Chọn tối đa {{gioiHanGhe}} ghế. Mỗi tầng được hiển thị theo sơ đồ xe.</p>
@@ -58,7 +58,7 @@
           <div id="k04-thong-bao" class="small text-danger mb-3" role="alert" aria-live="polite"></div>
           <button type="button" id="k04-tiep-tuc"
       class="btn btn-primary w-100" disabled>
-      Ti?p t?c
+      Tiếp tục
     </button>
           <p class="text-muted small mt-2 mb-0">Chức năng giữ ghế 10 phút sẽ được bật sau khi tích hợp database và kiểm thử chống đặt trùng.</p>
         </div>

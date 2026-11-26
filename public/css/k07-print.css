@@ -1,0 +1,69 @@
+﻿@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html, body {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+    font-size: 10pt;
+  }
+
+  nav.navbar,
+  footer,
+  #k07-in-ve,
+  .bo-qua-menu {
+    display: none !important;
+  }
+
+  body > main,
+  #noiDungChinh,
+  #noiDungChinh > .container,
+  #noiDungChinh main {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .card-body {
+    padding: 8px !important;
+  }
+
+  .alert {
+    padding: 6px 10px !important;
+    margin-bottom: 8px !important;
+  }
+
+  h1, h2, p {
+    margin-top: 0 !important;
+    margin-bottom: 5px !important;
+  }
+
+  img {
+    max-width: 180px !important;
+    max-height: 180px !important;
+  }
+
+  .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+  }
+
+  .col-md-6,
+  .col-lg-4 {
+    width: 48% !important;
+    flex: 0 0 48% !important;
+  }
+}

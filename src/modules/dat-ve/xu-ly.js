@@ -16,26 +16,41 @@ async function trangChonGhe(req, res) {
 
   if (!chuyen) {
     throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN',
-      'Kh?ng t?m th?y chuy?n xe.');
+      'Không tìm thấy chuyến xe.');
   }
 
-  if (trangThai.trangThaiChuyen !== 'active') {
-    throw new AppError(409, 'CHUYEN_CHUA_MO_BAN',
-      'Chuy?n xe hi?n kh?ng nh?n ??t v?.');
+  const giaVe = Number(trangThai.giaVe);
+
+  const sanSang =
+    trangThai.trangThaiChuyen === 'active' &&
+    chuyen.trangThai === 'active' &&
+    new Date(chuyen.gioKhoiHanh).getTime() > Date.now() &&
+    Number.isSafeInteger(giaVe) &&
+    giaVe > 0 &&
+    Number(chuyen.giaVe) === giaVe &&
+    Number.isSafeInteger(Number(chuyen.xe?.id)) &&
+    Number(chuyen.xe.id) > 0 &&
+    Array.isArray(trangThai.soDo?.viTri) &&
+    trangThai.soDo.viTri.length > 0;
+
+  if (!sanSang) {
+    throw new AppError(409, 'CHUYEN_CHUA_SAN_SANG',
+      'Chuy?n xe ch?a s?n s?ng ?? ??t v?.');
   }
 
   return res.render('dat-ve/views/chon-ghe', {
-    title: 'K04 ? Ch?n gh?',
+    title: 'K04 - Chọn ghế',
     layout: 'khach',
     js: ['/js/chon-ghe.js'],
     chuyen: {
       ...chuyen,
-      giaVe: trangThai.giaVe,
+      giaVe,
     },
     soDo: trangThai.soDo,
     tang: taoLuoiGhe(trangThai.soDo),
-    giaVe: trangThai.giaVe,
+    giaVe,
     gioiHanGhe: 5,
+    sanSang,
     chuyenId,
   });
 }
@@ -109,12 +124,15 @@ async function trangThongTinK05(req, res) {
 
   const diemDung = datCho.diemDung.map((diem) => ({
     ...diem,
-    nhan: '?i?m d?ng #' + diem.thuTu +
-      ' - ' + dinhDangGio(diem.gioDuKien),
+    nhan: [
+      diem.ten,
+      diem.diaChi,
+      dinhDangGio(diem.gioDuKien),
+    ].filter(Boolean).join(' - '),
   }));
 
   return res.render('dat-ve/views/thong-tin', {
-    title: 'K05 - Th?ng tin h?nh kh?ch',
+    title: 'K05 - Thông tin hành khách',
     layout: 'khach',
     js: ['/js/k05-thong-tin.js'],
     datCho: {
@@ -152,7 +170,7 @@ async function trangThanhToanK06(req, res) {
   );
 
   return res.render('dat-ve/views/thanh-toan', {
-    title: 'K06 - Thanh to?n gi? l?p',
+    title: 'K06 - Thanh toán giả lập',
     layout: 'khach',
     js: ['/js/k06-thanh-toan.js'],
     don,
@@ -178,7 +196,8 @@ async function trangVeK07(req, res) {
   );
 
   return res.render('dat-ve/views/ve-dien-tu', {
-    title: 'K07 - V? ?i?n t?',
+    title: 'K07 - Vé điện tử',
+    css: ['/css/k07-print.css'],
     js: ['/js/k07-ve.js'],
     layout: 'khach',
     don,

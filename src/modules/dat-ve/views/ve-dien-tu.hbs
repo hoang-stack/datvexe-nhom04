@@ -20,6 +20,40 @@
     </div>
   </section>
 
+  <section id="k07-hanh-trinh" class="card mb-3">
+  <div class="card-body">
+    <h2 class="h5">Thông tin hành trình</h2>
+    {{#if don.maTuyen}}
+      <p class="mb-2">
+        <strong>Mã tuyến:</strong> {{don.maTuyen}}
+      </p>
+    {{/if}}
+    {{#if don.bienSo}}
+      <p class="mb-2">
+        <strong>Biển số xe:</strong> {{don.bienSo}}
+      </p>
+    {{/if}}
+    {{#if don.loaiXe}}
+      <p class="mb-2">
+        <strong>Loại xe:</strong> {{don.loaiXe}}
+      </p>
+    {{/if}}
+
+    {{#if don.diemDonHienThi}}
+      <p class="mb-2">
+        <strong>Điểm đón:</strong>
+        {{don.diemDonHienThi}}
+      </p>
+    {{/if}}
+    {{#if don.diemTraHienThi}}
+      <p class="mb-0">
+        <strong>Điểm trả:</strong>
+        {{don.diemTraHienThi}}
+      </p>
+    {{/if}}
+  </div>
+</section>
+
   <div class="row g-3">
     {{#each don.ve}}
       <div class="col-md-6 col-lg-4">

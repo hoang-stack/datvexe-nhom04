@@ -57,12 +57,17 @@ async function layVeK07(ma, phien) {
        d.trang_thai AS "trangThaiDon",
        c.id AS "chuyenId",
        c.gio_khoi_hanh AS "gioKhoiHanh",
+         t.ma_tuyen AS "maTuyen",
+         x.bien_so AS "bienSo",
+         x.loai_xe AS "loaiXe",
        v.id AS "veId",
        v.ma_ghe AS "maGhe",
        v.gia,
        v.trang_thai AS "trangThaiVe"
      FROM dat_cho d
      JOIN chuyen c ON c.id = d.chuyen_id
+       LEFT JOIN tuyen t ON t.id = c.tuyen_id
+       LEFT JOIN xe x ON x.id = c.xe_id
      JOIN ve v ON v.dat_cho_id = d.id
      WHERE d.ma_dat_cho = $1
      ORDER BY v.id`,
@@ -90,7 +95,41 @@ async function layVeK07(ma, phien) {
   }
 
   // QR không chứa thông tin liên hệ hay dữ liệu cá nhân.
-  const ve = await Promise.all(rows.map(async row => {
+
+  const { rows: diemDungVe } = await db.query(
+    `SELECT
+       don_dd.ten AS "tenDiemDon",
+       don_dd.dia_chi AS "diaChiDiemDon",
+       tra_dd.ten AS "tenDiemTra",
+       tra_dd.dia_chi AS "diaChiDiemTra"
+     FROM dat_cho d
+     LEFT JOIN chuyen_diem_dung don_cd
+       ON don_cd.id = d.diem_don_id
+       AND don_cd.chuyen_id = d.chuyen_id
+     LEFT JOIN diem_don_tra don_dd
+       ON don_dd.id = don_cd.diem_id
+     LEFT JOIN chuyen_diem_dung tra_cd
+       ON tra_cd.id = d.diem_tra_id
+       AND tra_cd.chuyen_id = d.chuyen_id
+     LEFT JOIN diem_don_tra tra_dd
+       ON tra_dd.id = tra_cd.diem_id
+     WHERE d.id = $1`,
+    [don.datChoId]
+  );
+
+  const diemVe = diemDungVe[0] || {};
+
+  const diemDonHienThi = [
+    diemVe.tenDiemDon,
+    diemVe.diaChiDiemDon,
+  ].filter(Boolean).join(' - ');
+
+  const diemTraHienThi = [
+    diemVe.tenDiemTra,
+    diemVe.diaChiDiemTra,
+  ].filter(Boolean).join(' - ');
+
+const ve = await Promise.all(rows.map(async row => {
     const noiDungQr = taoMaQr(row.veId);
 
     return {
@@ -110,6 +149,11 @@ async function layVeK07(ma, phien) {
     maDatCho: don.maDatCho,
     hoTen: don.hoTen,
     chuyenId: don.chuyenId,
+      maTuyen: don.maTuyen,
+      bienSo: don.bienSo,
+      loaiXe: don.loaiXe,
+      diemDonHienThi,
+      diemTraHienThi,
     gioKhoiHanh: new Intl.DateTimeFormat('vi-VN', {
       timeZone: 'Asia/Ho_Chi_Minh',
       dateStyle: 'medium',

@@ -73,12 +73,18 @@ async function layThongTinK05(ma, phien) {
       [datCho.id]
     ),
     db.query(
-      `SELECT id, diem_id AS "diemId",
-              thu_tu AS "thuTu",
-              loai, gio_du_kien AS "gioDuKien"
-       FROM chuyen_diem_dung
-       WHERE chuyen_id = $1
-       ORDER BY thu_tu`,
+      `SELECT cd.id,
+                cd.diem_id AS "diemId",
+                cd.thu_tu AS "thuTu",
+                cd.loai,
+                cd.gio_du_kien AS "gioDuKien",
+                dd.ten,
+                dd.dia_chi AS "diaChi",
+                dd.tinh_thanh AS "tinhThanh"
+         FROM chuyen_diem_dung cd
+         JOIN diem_don_tra dd ON dd.id = cd.diem_id
+         WHERE cd.chuyen_id = $1
+         ORDER BY cd.thu_tu`,
       [datCho.chuyenId]
     ),
   ]);

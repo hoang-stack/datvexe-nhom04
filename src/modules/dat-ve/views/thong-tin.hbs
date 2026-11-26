@@ -1,10 +1,10 @@
 <main class="container py-4">
-  <h1 class="h3 mb-3">Th?ng tin h?nh kh?ch</h1>
+  <h1 class="h3 mb-3">Thông tin hành khách</h1>
 
   <div class="alert alert-info" role="status">
-    M? ??t ch?: <strong>{{datCho.maDatCho}}</strong>
+    Mã đặt chỗ: <strong>{{datCho.maDatCho}}</strong>
     <div>
-      Th?i gian gi? gh? c?n l?i:
+      Thời gian giữ ghế còn lại:
       <strong id="k05-dem-nguoc"
         data-giu-den="{{datCho.gioHetHan}}">--:--</strong>
     </div>
@@ -12,12 +12,12 @@
 
   <section class="card mb-4">
     <div class="card-body">
-      <h2 class="h5">T?m t?t ??t ch?</h2>
-      <p class="mb-1">Chuy?n: #{{datCho.chuyenId}}</p>
-      <p class="mb-1">Gh?: {{datCho.danhSachGhe}}</p>
+      <h2 class="h5">Tóm tắt đặt chỗ</h2>
+      <p class="mb-1">Chuyến: #{{datCho.chuyenId}}</p>
+      <p class="mb-1">Ghế: {{datCho.danhSachGhe}}</p>
       <p class="mb-0">
-        T?ng ti?n:
-        <strong>{{datCho.tongTienHienThi}} ?</strong>
+        Tổng tiền:
+        <strong>{{datCho.tongTienHienThi}} ₫</strong>
       </p>
     </div>
   </section>
@@ -28,11 +28,11 @@
     <div class="card-body">
       <input type="hidden" name="_csrf" value="{{csrfToken}}">
 
-      <h2 class="h5 mb-3">Th?ng tin li?n h?</h2>
+      <h2 class="h5 mb-3">Thông tin liên hệ</h2>
 
       <div class="mb-3">
         <label class="form-label" for="k05-ho-ten">
-          H? v? t?n
+          Họ và tên
         </label>
         <input class="form-control" id="k05-ho-ten"
           name="hoTen" required minlength="2" maxlength="100"
@@ -42,7 +42,7 @@
       <div class="row">
         <div class="col-md-6 mb-3">
           <label class="form-label" for="k05-sdt">
-            S? ?i?n tho?i
+            Số điện thoại
           </label>
           <input class="form-control" id="k05-sdt"
             type="tel" name="soDienThoai"
@@ -60,16 +60,16 @@
         </div>
       </div>
 
-      <h2 class="h5 mt-2 mb-3">?i?m ??n v? ?i?m tr?</h2>
+      <h2 class="h5 mt-2 mb-3">Điểm đón và điểm trả</h2>
 
       <div class="row">
         <div class="col-md-6 mb-3">
           <label class="form-label" for="k05-diem-don">
-            ?i?m ??n
+            Điểm đón
           </label>
           <select class="form-select" id="k05-diem-don"
             name="diemDonId" required>
-            <option value="">Ch?n ?i?m ??n</option>
+            <option value="">Chọn điểm đón</option>
             {{#each diemDon}}
               <option value="{{id}}" data-thu-tu="{{thuTu}}">
                 {{nhan}}
@@ -80,11 +80,11 @@
 
         <div class="col-md-6 mb-3">
           <label class="form-label" for="k05-diem-tra">
-            ?i?m tr?
+            Điểm trả
           </label>
           <select class="form-select" id="k05-diem-tra"
             name="diemTraId" required>
-            <option value="">Ch?n ?i?m tr?</option>
+            <option value="">Chọn điểm trả</option>
             {{#each diemTra}}
               <option value="{{id}}" data-thu-tu="{{thuTu}}">
                 {{nhan}}
@@ -99,7 +99,7 @@
 
       <button id="k05-tiep-tuc" class="btn btn-primary"
         type="submit">
-        L?u v? ti?p t?c thanh to?n
+        Lưu và tiếp tục thanh toán
       </button>
     </div>
   </form>
