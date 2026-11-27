@@ -17,19 +17,19 @@ const DS_TRANG_THAI_DAT_CHO = Object.entries(TRANG_THAI.dat_cho).map(([giaTri, {
 // Khi Thịnh đẩy hàm thật, code tự động gọi thẳng datVe.danhSachDatCho và datVe.layChiTietDatCho.
 const DU_LIEU_TAM = [
   {
-    maDatCho: 'AB12CD34',
-    hoTen: 'Nguyễn Văn Mẫu',
-    soDienThoai: '0901234567',
+    maDatCho: 'DEMO4001',
+    hoTen: 'Khách mẫu 400',
+    soDienThoai: '0900000400',
     chuyenId: 1,
     gioKhoiHanh: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-    soGhe: 2,
-    tongTien: 600000,
+    soGhe: 1,
+    tongTien: 300000,
     trangThai: 'paid',
     taoLuc: new Date(Date.now() - 2 * 60 * 60 * 1000),
-    ghe: ['A05', 'A06'],
+    ghe: ['A01'],
     thanhToan: [
       {
-        soTien: 600000,
+        soTien: 300000,
         phuongThuc: 'Chuyển khoản',
         luc: new Date(Date.now() - 90 * 60 * 1000),
       },
@@ -44,6 +44,26 @@ const DU_LIEU_TAM = [
         trangThai: 'paid',
         luc: new Date(Date.now() - 90 * 60 * 1000),
         ghiChu: 'Đã xác nhận thanh toán',
+      },
+    ],
+  },
+  {
+    maDatCho: 'Q07TEST1',
+    hoTen: 'Nguyễn Văn Thử',
+    soDienThoai: '0901234567',
+    chuyenId: 1,
+    gioKhoiHanh: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+    soGhe: 1,
+    tongTien: 300000,
+    trangThai: 'pending',
+    taoLuc: new Date(Date.now() - 10 * 60 * 1000),
+    ghe: ['A02'],
+    thanhToan: [],
+    lichSu: [
+      {
+        trangThai: 'pending',
+        luc: new Date(Date.now() - 10 * 60 * 1000),
+        ghiChu: 'Khách tạo đặt chỗ',
       },
     ],
   },
