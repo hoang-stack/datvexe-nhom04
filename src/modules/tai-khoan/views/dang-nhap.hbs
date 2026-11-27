@@ -29,7 +29,13 @@
         {{/if}}
 
         {{#if chuaXacThuc}}
-          <div class="alert alert-info" role="alert">{{chuaXacThuc}}</div>
+          <div class="alert alert-info" role="alert">
+            <div class="mb-2">{{chuaXacThuc}}</div>
+            <form method="post" action="/dang-ky/gui-lai">
+              {{> form/csrf}}
+              <button type="submit" class="btn btn-sm btn-outline-primary">Gửi lại email xác thực</button>
+            </form>
+          </div>
         {{/if}}
 
         <form method="post" action="/dang-nhap" novalidate>

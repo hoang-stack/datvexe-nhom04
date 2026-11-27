@@ -1,0 +1,38 @@
+{{!-- T02 Xác thực email (Hoàng): trang mở ra khi bấm link trong email.
+      ketQua: thanh_cong | da_xac_thuc | het_han | khong_hop_le (xem truy-van.xacThucEmail).
+      Link hết hạn: có nút gửi lại ngay. Link sai: đăng nhập rồi bấm gửi lại ở trang đăng nhập. --}}
+<div class="row justify-content-center py-lg-4">
+  <div class="col-md-10 col-lg-7 col-xl-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5 text-center">
+        {{#if thanhCong}}
+          <i class="bi bi-check-circle-fill text-success display-5" aria-hidden="true"></i>
+          {{#if vuaXacThuc}}
+            <h1 class="h3 fw-bold mt-3 mb-3">Xác thực email thành công</h1>
+            <p class="text-body-secondary">Tài khoản của bạn đã được kích hoạt. Đăng nhập để dùng hồ sơ, lịch sử đặt vé và hủy vé.</p>
+          {{else}}
+            <h1 class="h3 fw-bold mt-3 mb-3">Tài khoản đã được xác thực</h1>
+            <p class="text-body-secondary">Email này đã được xác thực trước đó, bạn có thể đăng nhập ngay.</p>
+          {{/if}}
+          <a href="/dang-nhap" class="btn btn-primary px-5 py-2 mt-2">Đăng nhập</a>
+        {{else}}
+          <i class="bi bi-exclamation-circle-fill text-warning display-5" aria-hidden="true"></i>
+          <h1 class="h3 fw-bold mt-3 mb-3">Link xác thực đã hết hạn hoặc đã được dùng</h1>
+          {{#if choGuiLai}}
+            <p class="text-body-secondary">Link chỉ có hiệu lực trong 24 giờ. Bấm nút dưới đây để nhận link mới qua email.</p>
+            <form method="post" action="/dang-ky/gui-lai">
+              {{> form/csrf}}
+              <button type="submit" class="btn btn-primary px-5 py-2 mt-2">Gửi lại email xác thực</button>
+            </form>
+          {{else}}
+            <p class="text-body-secondary">
+              Nếu bạn đã bấm "Gửi lại email xác thực", hãy dùng link trong email mới nhất.
+              Hoặc đăng nhập bằng email và mật khẩu đã đăng ký để nhận link mới.
+            </p>
+            <a href="/dang-nhap" class="btn btn-primary px-5 py-2 mt-2">Đăng nhập</a>
+          {{/if}}
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</div>

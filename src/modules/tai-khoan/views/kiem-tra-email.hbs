@@ -1,0 +1,41 @@
+{{!-- T01 (Hoàng): trang sau khi đăng ký. Cách B theo đề: đăng ký xong CHƯA đăng nhập,
+      phải bấm link trong email mới thành khách hàng. Bố cục theo Figma, khung "T01 thành công". --}}
+<div class="row justify-content-center py-lg-4">
+  <div class="col-md-10 col-lg-7 col-xl-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5 text-center">
+        <span class="d-inline-block rounded-circle bg-body-tertiary p-3 mb-3">
+          <i class="bi bi-envelope-check fs-1 d-block lh-1" aria-hidden="true"></i>
+        </span>
+        <h1 class="h3 fw-bold mb-3">Kiểm tra email để kích hoạt tài khoản</h1>
+        <p class="text-body-secondary mb-1">Chúng tôi đã gửi link xác thực đến</p>
+        <p class="fw-bold fs-5 mb-3 text-break">{{email}}</p>
+        <p class="text-body-secondary">
+          Link có hiệu lực trong {{soGio}} giờ. Bấm link trong email để kích hoạt,
+          sau đó đăng nhập để dùng hồ sơ, lịch sử đặt vé và hủy vé.
+        </p>
+
+        <div class="alert alert-info text-start" role="note">
+          <div class="fw-semibold">Chưa nhận được email?</div>
+          <div>Kiểm tra thư mục Spam, hoặc bấm Gửi lại (tối đa 1 lần mỗi phút).</div>
+        </div>
+
+        <div class="d-grid d-sm-flex gap-3 justify-content-center">
+          <form method="post" action="/dang-ky/gui-lai" class="flex-sm-fill">
+            {{> form/csrf}}
+            <button type="submit" class="btn btn-outline-primary w-100 py-2">Gửi lại email xác thực</button>
+          </form>
+          <a href="/dang-nhap" class="btn btn-primary py-2 flex-sm-fill">Đến trang đăng nhập</a>
+        </div>
+
+        <hr class="my-4" />
+
+        <p class="small text-body-secondary mb-2">
+          Trong lúc chờ, bạn vẫn đặt vé được mà không cần tài khoản.
+          <a href="/" class="fw-semibold">Tìm chuyến</a>
+        </p>
+        <p class="small mb-0"><a href="/dang-ky" class="link-secondary">Sai email? Đăng ký lại bằng email khác</a></p>
+      </div>
+    </div>
+  </div>
+</div>

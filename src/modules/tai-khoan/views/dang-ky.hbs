@@ -1,0 +1,43 @@
+{{!-- T01 Đăng ký (Hoàng). Bố cục theo Figma, section Hoàng (giống T03): cột giới thiệu bên trái (ẩn trên điện thoại),
+      thẻ form bên phải. Rời ô email thì public/js/dang-ky.js gọi AJAX kiểm tra email đã được dùng chưa (QT02).
+      Server vẫn kiểm tra lại mọi ô khi gửi form. --}}
+<div class="row justify-content-center align-items-start g-5 py-lg-4">
+  <div class="col-lg-6 d-none d-lg-block">
+    <p class="text-uppercase text-body-secondary fw-bold small mb-2">Tài khoản {{tenUngDung}}</p>
+    <h1 class="display-6 fw-bold mb-3">Tạo tài khoản để<br />đặt vé nhanh hơn</h1>
+    <p class="text-body-secondary fs-5">Miễn phí, chỉ mất chưa đến 1 phút.</p>
+    <ul class="list-unstyled mt-4 d-grid gap-3 fs-6">
+      <li><i class="bi bi-check-circle-fill text-success me-2"></i>Lưu thông tin hành khách, đặt vé nhanh hơn</li>
+      <li><i class="bi bi-check-circle-fill text-success me-2"></i>Xem lịch sử đặt vé, hủy vé ngay trên web</li>
+      <li><i class="bi bi-check-circle-fill text-success me-2"></i>Nhận vé điện tử có mã QR qua email</li>
+    </ul>
+  </div>
+
+  <div class="col-md-8 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <h2 class="h3 fw-bold mb-1">Đăng ký tài khoản</h2>
+        <p class="text-body-secondary mb-4">Điền thông tin bên dưới để tạo tài khoản khách hàng.</p>
+
+        {{> form/loi-chung}}
+
+        <form method="post" action="/dang-ky" id="form-dang-ky" novalidate>
+          {{> form/csrf}}
+
+          {{> form/o-nhap ten="hoTen" nhan="Họ và tên" tuDong="name" goiY="Nguyễn Văn A" batBuoc=true}}
+          {{> form/o-nhap ten="email" nhan="Email" kieu="email" tuDong="email" goiY="ban@example.com" batBuoc=true}}
+          {{> form/o-nhap ten="soDienThoai" nhan="Số điện thoại" kieu="tel" tuDong="tel" goiY="0912345678" batBuoc=true}}
+          {{> form/o-nhap ten="matKhau" nhan="Mật khẩu" kieu="password" tuDong="new-password" goiY="Ít nhất 8 ký tự" huongDan="Ít nhất 8 ký tự, gồm cả chữ và số" batBuoc=true}}
+          {{> form/o-nhap ten="nhapLaiMatKhau" nhan="Nhập lại mật khẩu" kieu="password" tuDong="new-password" goiY="Nhập lại mật khẩu" batBuoc=true}}
+
+          <button type="submit" class="btn btn-primary w-100 py-2 mt-2">Đăng ký</button>
+        </form>
+
+        <p class="text-center mt-4 mb-0">
+          <span class="text-body-secondary">Đã có tài khoản?</span>
+          <a href="/dang-nhap" class="fw-semibold">Đăng nhập</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
