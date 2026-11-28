@@ -192,5 +192,4 @@ async function layDiemDungCuaChuyen(chuyenId) {
  *   gioKhoiHanhNhap:string} | null>}
  */
 const { xeCoChuyenDangBan, khoaChuyen } = truyVan;
-
 module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan, khoaChuyen };
