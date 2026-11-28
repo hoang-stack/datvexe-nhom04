@@ -1,0 +1,57 @@
+﻿<main class="container py-4">
+  <h1 class="h3 mb-3">K06 - Thanh toán giả lập</h1>
+
+  <div class="alert alert-warning" role="alert">
+    Đây là chức năng mô phỏng phục vụ đồ án.
+    Không thu tiền thật, không sử dụng tài khoản ngân hàng.
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Thông tin đặt chỗ</h2>
+      <p>Mã đặt chỗ: <strong>{{don.maDatCho}}</strong></p>
+      <p>Chuyến xe: #{{don.chuyenId}}</p>
+      <p>Ghế: {{don.danhSachGhe}}</p>
+      <p>Hành khách: {{don.hoTen}}</p>
+      <p>Số điện thoại: {{don.soDienThoai}}</p>
+      <p>Email: {{don.email}}</p>
+
+      <hr>
+
+      <div class="d-flex justify-content-between">
+        <strong>Tổng thanh toán</strong>
+        <strong>{{don.tongTienHienThi}} đ</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert alert-info" role="status">
+    Thời gian giữ ghế còn lại:
+    <strong id="k06-dem-nguoc"
+      data-giu-den="{{don.gioHetHan}}">--:--</strong>
+  </div>
+
+  <form method="post"
+    id="k06-form"
+    action="/thanh-toan/{{don.maDatCho}}">
+
+    <input type="hidden"
+      name="_csrf"
+      value="{{csrfToken}}">
+
+    <button type="submit"
+      id="k06-xac-nhan"
+      class="btn btn-primary">
+      Xác nhận thanh toán giả lập
+    </button>
+
+    <a href="/dat-ve/{{don.maDatCho}}/thong-tin"
+      class="btn btn-outline-secondary">
+      Quay lại thông tin hành khách
+    </a>
+  </form>
+
+  <div id="k06-thong-bao"
+    class="alert alert-warning d-none mt-3"
+    role="alert"></div>
+</main>
