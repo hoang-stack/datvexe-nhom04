@@ -11,7 +11,19 @@ const {
   layXeHoatDong,
   layDanhSachDiemDung,
 } = require('../src/modules/danh-muc/dung-chung');
-const { xeCoChuyenDangBan } = require('../src/modules/chuyen/dung-chung');
+const {
+  timChuyen,
+  layChuyen,
+  layDiemDungCuaChuyen,
+  xeCoChuyenDangBan,
+  khoaChuyen,
+} = require('../src/modules/chuyen/dung-chung');
+
+/** Trả chuỗi 'YYYY-MM-DD' theo giờ Việt Nam, lệch `lechNgay` ngày so với hôm nay */
+function ngayVietNam(lechNgay = 0) {
+  const d = new Date(Date.now() + lechNgay * 24 * 60 * 60 * 1000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
+}
 
 after(() => db.pool.end());
 
@@ -21,8 +33,9 @@ test('K02: chưa tìm thì chỉ hiện form; tìm đủ điều kiện thì hi�
   assert.match(trang.text, /name="diemDi"/);
   assert.doesNotMatch(trang.text, /class="card the-chuyen/);
 
+  const ngayMai = ngayVietNam(1);
   const ketQua = await api.get(
-    '/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=2030-01-01',
+    `/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=${ngayMai}`,
   );
   assert.equal(ketQua.status, 200);
   assert.match(ketQua.text, /class="card the-chuyen/);
@@ -215,4 +228,98 @@ test('xeCoChuyenDangBan: xe có chuyến đang bán trong dữ liệu mẫu thì
   assert.ok(ketQua.includes(hoatDong));
   assert.ok(!ketQua.includes(baoTri));
   assert.deepEqual(await xeCoChuyenDangBan([]), []);
+});
+
+// ---------- 3 hàm dùng chung ----------
+
+test('timChuyen: tìm không dấu, lọc giá/khung giờ/sắp xếp, không trả chuyến draft hay đã qua giờ', async () => {
+  const ngayMai = ngayVietNam(1);
+  const ds = await timChuyen({ diemDi: 'ho chi minh', diemDen: 'da lat', ngay: ngayMai });
+  assert.ok(ds.length >= 2, 'dữ liệu mẫu có 2 chuyến SG-DL ngày mai');
+  assert.equal(ds[0].maTuyen, 'SG-DL');
+  assert.ok(ds[0].soGheCon > 0);
+  assert.ok(new Date(ds[0].gioKhoiHanh) <= new Date(ds[1].gioKhoiHanh));
+
+  const giaCao = await timChuyen({
+    diemDi: 'ho chi minh',
+    diemDen: 'da lat',
+    ngay: ngayMai,
+    sapXep: 'gia_cao',
+  });
+  assert.ok(giaCao[0].giaVe >= giaCao[giaCao.length - 1].giaVe);
+
+  const locGia = await timChuyen({
+    diemDi: 'ho chi minh',
+    diemDen: 'da lat',
+    ngay: ngayMai,
+    loc: { giaTu: 350000, khungGio: 'sang' },
+  });
+  assert.ok(locGia.length >= 1);
+  assert.ok(locGia.every((c) => c.giaVe >= 350000));
+
+  // Chuyến đã qua giờ (hôm qua) không được hiện
+  const homQua = await timChuyen({
+    diemDi: 'ho chi minh',
+    diemDen: 'da lat',
+    ngay: ngayVietNam(-1),
+  });
+  assert.deepEqual(homQua, []);
+
+  // Chuyến draft trong dữ liệu mẫu (SG-CT, +10 ngày) không được hiện
+  const nhap = await timChuyen({
+    diemDi: 'ho chi minh',
+    diemDen: 'can tho',
+    ngay: ngayVietNam(10),
+  });
+  assert.deepEqual(nhap, []);
+});
+
+test('layChuyen và layDiemDungCuaChuyen: đủ thông tin, đọc cả chuyến hủy/nháp, 99999 trả null', async () => {
+  assert.equal(await layChuyen(99999), null);
+
+  const {
+    rows: [chuyenActive],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'active' LIMIT 1");
+  const ct = await layChuyen(chuyenActive.id);
+  assert.equal(ct.id, chuyenActive.id);
+  assert.equal(ct.trangThai, 'active');
+  assert.ok(ct.tuyen.benDi.id > 0);
+  assert.ok(ct.tuyen.benDen.id > 0);
+  assert.ok(Array.isArray(ct.xe.tienIch));
+
+  const {
+    rows: [chuyenNhap],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'draft' AND xe_id IS NULL LIMIT 1");
+  const ctNhap = await layChuyen(chuyenNhap.id);
+  assert.equal(ctNhap.trangThai, 'draft');
+  assert.equal(ctNhap.xe, null);
+
+  const {
+    rows: [chuyenHuy],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'cancelled' LIMIT 1");
+  const ctHuy = await layChuyen(chuyenHuy.id);
+  assert.equal(ctHuy.trangThai, 'cancelled');
+
+  const diem = await layDiemDungCuaChuyen(chuyenActive.id);
+  assert.ok(diem.length >= 2);
+  assert.ok(Number.isInteger(diem[0].id) && diem[0].id > 0);
+  assert.ok(Number.isInteger(diem[0].diemId) && diem[0].diemId > 0);
+  assert.ok(diem[0].ten.length > 0);
+  assert.ok(diem[0].diaChi.length > 0);
+});
+
+test('khoaChuyen: khóa dòng chuyến trong giao dịch và trả null khi không tồn tại', async () => {
+  const {
+    rows: [chuyenActive],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'active' LIMIT 1");
+
+  const { co, khongCo } = await db.giaoDich(async (client) => ({
+    co: await khoaChuyen(client, chuyenActive.id),
+    khongCo: await khoaChuyen(client, 99999),
+  }));
+
+  assert.equal(co.id, chuyenActive.id);
+  assert.equal(co.trangThai, 'active');
+  assert.equal(typeof co.giaVe, 'number');
+  assert.equal(khongCo, null);
 });
