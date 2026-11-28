@@ -16,6 +16,7 @@ const {
   layChuyen,
   layDiemDungCuaChuyen,
   xeCoChuyenDangBan,
+  khoaChuyen,
 } = require('../src/modules/chuyen/dung-chung');
 
 /** Trả chuỗi 'YYYY-MM-DD' theo giờ Việt Nam, lệch `lechNgay` ngày so với hôm nay */
@@ -307,6 +308,21 @@ test('layChuyen và layDiemDungCuaChuyen: đủ thông tin, đọc cả chuyến
   assert.ok(diem[0].diaChi.length > 0);
 });
 
+test('khoaChuyen: khóa dòng chuyến trong giao dịch và trả null khi không tồn tại', async () => {
+  const {
+    rows: [chuyenActive],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'active' LIMIT 1");
+
+  const { co, khongCo } = await db.giaoDich(async (client) => ({
+    co: await khoaChuyen(client, chuyenActive.id),
+    khongCo: await khoaChuyen(client, 99999),
+  }));
+
+  assert.equal(co.id, chuyenActive.id);
+  assert.equal(co.trangThai, 'active');
+  assert.equal(typeof co.giaVe, 'number');
+  assert.equal(khongCo, null);
+});
 // ---------- K03 Chi tiết chuyến ----------
 
 test('K03: chuyến active trả 200 và có nút Chọn ghế; chuyến draft hoặc 99999 trả 404; chuyến hủy khóa nút', async () => {
