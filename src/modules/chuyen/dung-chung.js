@@ -182,6 +182,14 @@ async function layDiemDungCuaChuyen(chuyenId) {
  * @param {number[]} xeIds
  * @returns {Promise<number[]>} id các xe đang có chuyến đang bán
  */
-const { xeCoChuyenDangBan } = truyVan;
-
-module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan };
+/**
+ * HÀM MỚI (Thịnh cần cho K04–K06): khóa dòng chuyến bằng FOR UPDATE trong giao dịch của người gọi,
+ * giữ thứ tự khóa `chuyen -> dat_cho -> ve`.
+ * @param {import('pg').PoolClient} client
+ * @param {number} id
+ * @returns {Promise<{id:number, tuyenId:number, xeId:number|null, gioKhoiHanh:Date,
+ *   gioDenDuKien:Date, giaVe:number, trangThai:string, lyDoHuy:string|null,
+ *   gioKhoiHanhNhap:string} | null>}
+ */
+const { xeCoChuyenDangBan, khoaChuyen } = truyVan;
+module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan, khoaChuyen };

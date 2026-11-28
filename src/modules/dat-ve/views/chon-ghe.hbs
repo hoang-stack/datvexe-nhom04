@@ -1,0 +1,68 @@
+<section class="container py-4" id="k04-chon-ghe" data-gia-ve="{{giaVe}}" data-gioi-han="{{gioiHanGhe}}" data-chuyen-id="{{chuyenId}}" data-san-sang="{{sanSang}}">
+  <nav aria-label="Đường dẫn" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Chọn ghế</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header bg-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <h1 class="h5 mb-0">Chọn ghế – {{chuyen.tuyen.benDi.ten}} → {{chuyen.tuyen.benDen.ten}}</h1>
+          <span class="badge text-bg-secondary">{{soDo.ten}}</span>
+        </div>
+        <div class="card-body">
+          <div id="k04-canh-bao" class="alert alert-warning" role="status">
+      Đang kiểm tra trạng thái ghế và đồng bộ thông tin chuyến xe.
+    </div>
+          <p class="text-muted mb-3">Xe {{chuyen.xe.bienSo}} · Khởi hành {{ngayGio chuyen.gioKhoiHanh}} · Giá {{tien chuyen.giaVe}}/ghế</p>
+          <p id="k04-huong-dan" class="small">Chọn tối đa {{gioiHanGhe}} ghế. Mỗi tầng được hiển thị theo sơ đồ xe.</p>
+          <div class="d-flex flex-wrap gap-3 mb-3 small" aria-label="Chú giải">
+            <span><span class="badge text-bg-light border">A01</span> Ghế trên sơ đồ (chưa kiểm tra)</span>
+            <span><span class="badge text-bg-primary">A01</span> Đang chọn</span>
+          </div>
+          {{#each tang}}
+            <section class="mb-4" aria-label="{{tenTang}}">
+              <h2 class="h6">{{tenTang}}</h2>
+              <div class="d-flex flex-column align-items-start gap-2 overflow-auto pb-2">
+                {{#each hang}}
+                  <div class="d-flex gap-2 align-items-center" aria-label="Hàng {{soHang}}">
+                    <span class="text-muted small" style="width: 44px">Hàng {{soHang}}</span>
+                    {{#each o}}
+                      {{#if coGhe}}
+                        <button type="button" class="btn btn-outline-secondary btn-sm k04-ghe"
+                          style="min-width: 55px" data-ma-ghe="{{maGhe}}"
+                          aria-pressed="false" aria-describedby="k04-huong-dan">{{maGhe}}</button>
+                      {{else}}
+                        <span class="d-inline-block" style="width: 55px" aria-hidden="true"></span>
+                      {{/if}}
+                    {{/each}}
+                  </div>
+                {{/each}}
+              </div>
+            </section>
+          {{/each}}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm sticky-lg-top" style="top: 1rem">
+        <div class="card-header bg-body"><h2 class="h6 mb-0">Tóm tắt lựa chọn</h2></div>
+        <div class="card-body">
+          <p class="mb-2">Ghế đã chọn: <strong id="k04-so-ghe" aria-live="polite">0</strong>/{{gioiHanGhe}}</p>
+          <p class="mb-2">Mã ghế: <span id="k04-danh-sach-ghe">Chưa chọn ghế</span></p>
+          <p class="mb-3">Tạm tính: <strong id="k04-tong-tien">0 ₫</strong></p>
+          <div id="k04-thong-bao" class="small text-danger mb-3" role="alert" aria-live="polite"></div>
+          <button type="button" id="k04-tiep-tuc"
+      class="btn btn-primary w-100" disabled>
+      Tiếp tục
+    </button>
+          <p class="text-muted small mt-2 mb-0">Chức năng giữ ghế 10 phút sẽ được bật sau khi tích hợp database và kiểm thử chống đặt trùng.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
