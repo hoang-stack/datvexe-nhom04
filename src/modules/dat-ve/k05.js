@@ -1,4 +1,5 @@
-﻿const db = require('../../db');
+const { layDiemDungCuaChuyen, khoaChuyen } = require('../chuyen/dung-chung');
+const db = require('../../db');
 const AppError = require('../../lib/AppError');
 
 function maHopLe(ma) {
@@ -65,36 +66,25 @@ async function layThongTinK05(ma, phien) {
   kiemTraQuyen(datCho, phien);
   kiemTraConHan(datCho);
 
+
   const [ve, diemDung] = await Promise.all([
-    db.query(
-      `SELECT ma_ghe AS "maGhe", gia
-       FROM ve WHERE dat_cho_id = $1
-       ORDER BY ma_ghe`,
-      [datCho.id]
-    ),
-    db.query(
-      `SELECT cd.id,
-                cd.diem_id AS "diemId",
-                cd.thu_tu AS "thuTu",
-                cd.loai,
-                cd.gio_du_kien AS "gioDuKien",
-                dd.ten,
-                dd.dia_chi AS "diaChi",
-                dd.tinh_thanh AS "tinhThanh"
-         FROM chuyen_diem_dung cd
-         JOIN diem_don_tra dd ON dd.id = cd.diem_id
-         WHERE cd.chuyen_id = $1
-         ORDER BY cd.thu_tu`,
-      [datCho.chuyenId]
-    ),
-  ]);
+  db.query(
+    `SELECT ma_ghe AS "maGhe", gia
+     FROM ve
+     WHERE dat_cho_id = $1
+     ORDER BY ma_ghe`,
+    [datCho.id]
+  ),
+  layDiemDungCuaChuyen(datCho.chuyenId),
+]);
 
   return {
-    ...datCho,
-    ghe: ve.rows,
-    diemDung: diemDung.rows,
-  };
+  ...datCho,
+  ghe: ve.rows,
+  diemDung,
+};
 }
+
 
 function kiemTraDuLieu(body) {
   const hoTen = String(body?.hoTen ?? '').trim();
@@ -146,16 +136,12 @@ async function luuThongTinK05(ma, phien, body) {
       throw new AppError(404, 'KHONG_TIM_THAY_DAT_CHO', 'Không tìm thấy đặt chỗ.');
     }
 
-    const { rows: chuyenRows } = await client.query(
-      `SELECT id, trang_thai, gio_khoi_hanh
-       FROM chuyen WHERE id = $1 FOR UPDATE`,
-      [thamChieu[0].chuyen_id]
-    );
+    const chuyen = await khoaChuyen(client, thamChieu[0].chuyen_id);
 
     if (
-      !chuyenRows.length ||
-      chuyenRows[0].trang_thai !== 'active' ||
-      new Date(chuyenRows[0].gio_khoi_hanh).getTime() <= Date.now()
+      !chuyen ||
+      chuyen.trangThai !== 'active' ||
+      new Date(chuyen.gioKhoiHanh).getTime() <= Date.now()
     ) {
       throw new AppError(409, 'CHUYEN_KHONG_HOP_LE', 'Chuyến không còn nhận đặt vé.');
     }
@@ -179,12 +165,7 @@ async function luuThongTinK05(ma, phien, body) {
     kiemTraQuyen(datCho, phien);
     kiemTraConHan(datCho);
 
-    const { rows: diemRows } = await client.query(
-      `SELECT id, thu_tu AS "thuTu", loai
-       FROM chuyen_diem_dung
-       WHERE chuyen_id = $1 AND id = ANY($2::integer[])`,
-      [datCho.chuyenId, [duLieu.diemDonId, duLieu.diemTraId]]
-    );
+    const diemRows = await layDiemDungCuaChuyen(datCho.chuyenId);
 
     const don = diemRows.find(x => x.id === duLieu.diemDonId);
     const tra = diemRows.find(x => x.id === duLieu.diemTraId);

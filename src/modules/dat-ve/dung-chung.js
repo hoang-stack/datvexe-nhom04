@@ -11,6 +11,19 @@
  *
  *
  * */
+
+function khoaChuyen(client, id) {
+  return require('../chuyen/dung-chung').khoaChuyen(client, id);
+}
+
+function danhSachDatCho(...args) {
+  return require('./q07').danhSachDatCho(...args);
+}
+
+function layChiTietDatCho(...args) {
+  return require('./q07').layChiTietDatCho(...args);
+}
+
 const db = require('../../db');
 
 const { laySoDoGheCuaXe } = require('../danh-muc/dung-chung');
@@ -144,17 +157,9 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
 
     const chuyenId = thamChieu[0].chuyen_id;
 
-    const { rows: chuyenRows } = await client.query(
-      `
-      SELECT id, gio_khoi_hanh
-      FROM chuyen
-      WHERE id = $1
-      FOR UPDATE
-      `,
-      [chuyenId]
-    );
+    const chuyen = await khoaChuyen(client, chuyenId);
 
-    if (!chuyenRows.length) {
+    if (!chuyen) {
       throw new AppError(
         404,
         'KHONG_TIM_THAY_CHUYEN',
@@ -210,7 +215,7 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
 
     if (datCho.trangThai === 'paid') {
       const gioKhoiHanh =
-        new Date(chuyenRows[0].gio_khoi_hanh).getTime();
+        new Date(chuyen.gioKhoiHanh).getTime();
 
       if (gioKhoiHanh - Date.now() < 24 * 60 * 60 * 1000) {
         throw new AppError(
@@ -287,6 +292,10 @@ async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
   }
 
   async function thucHien(client) {
+    const chuyenDaKhoa = await khoaChuyen(client, id);
+    if (!chuyenDaKhoa) {
+      throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN', 'Không tìm thấy chuyến xe.');
+    }
     // Khóa các đặt chỗ hiện còn hiệu lực.
     const { rows: danhSach } = await client.query(
       `
@@ -479,4 +488,6 @@ module.exports = {
   huyMoiDatChoCuaChuyen,
   traCuuDatCho,
   layDatChoCuaNguoiDung,
+  danhSachDatCho,
+  layChiTietDatCho,
 };

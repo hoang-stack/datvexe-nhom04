@@ -1,4 +1,5 @@
 ﻿const crypto = require('node:crypto');
+const { khoaChuyen } = require('../chuyen/dung-chung');
 const db = require('../../db');
 const AppError = require('../../lib/AppError');
 const k05 = require('./k05');
@@ -79,19 +80,11 @@ async function thanhToanGiaLap(ma, phien) {
         'Không tìm thấy đặt chỗ.');
     }
 
-    const { rows: chuyenRows } = await client.query(
-      `SELECT id, trang_thai, gio_khoi_hanh
-       FROM chuyen
-       WHERE id = $1
-       FOR UPDATE`,
-      [thamChieu[0].chuyen_id]
-    );
-
-    const chuyen = chuyenRows[0];
+    const chuyen = await khoaChuyen(client, thamChieu[0].chuyen_id);
     if (
       !chuyen ||
-      chuyen.trang_thai !== 'active' ||
-      new Date(chuyen.gio_khoi_hanh).getTime() <= Date.now()
+      chuyen.trangThai !== 'active' ||
+      new Date(chuyen.gioKhoiHanh).getTime() <= Date.now()
     ) {
       throw new AppError(409, 'CHUYEN_NGUNG_BAN',
         'Chuyến không còn cho phép thanh toán.');

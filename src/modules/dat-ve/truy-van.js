@@ -1,3 +1,4 @@
+const { layChuyen, khoaChuyen } = require('../chuyen/dung-chung');
 const crypto = require('node:crypto');
 const db = require('../../db');
 const AppError = require('../../lib/AppError');
@@ -18,20 +19,13 @@ function kiemTraChuyenId(giaTri) {
 async function layTrangThaiGhe(chuyenId) {
   const id = kiemTraChuyenId(chuyenId);
 
-  // Đọc chuyến thật thay vì layChuyen() đang dùng dữ liệu mẫu.
-  const { rows: chuyenRows } = await db.query(
-    `SELECT id, xe_id, gia_ve, trang_thai, gio_khoi_hanh
-     FROM chuyen WHERE id = $1`,
-    [id]
-  );
-
-  const chuyen = chuyenRows[0];
+  const chuyen = await layChuyen(id);
   if (!chuyen) {
     throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN',
       'Không tìm thấy chuyến xe.');
   }
 
-  const soDo = await laySoDoGheCuaXe(chuyen.xe_id);
+  const soDo = await laySoDoGheCuaXe(chuyen.xe?.id ?? chuyen.xeId);
   if (!soDo) {
     throw new AppError(503, 'CHUA_CO_SO_DO_GHE',
       'Chuyến chưa có sơ đồ ghế.');
@@ -69,8 +63,8 @@ async function layTrangThaiGhe(chuyenId) {
 
   return {
     chuyenId: id,
-    giaVe: Number(chuyen.gia_ve),
-    trangThaiChuyen: chuyen.trang_thai,
+    giaVe: Number(chuyen.giaVe),
+    trangThaiChuyen: chuyen.trangThai,
     soDo: {
       ...soDo,
       viTri: ghe,
@@ -115,33 +109,28 @@ async function giuGhe(chuyenId, danhSachGhe, nguoiDungId = null) {
   try {
     return await db.giaoDich(async client => {
       // Mọi yêu cầu giữ ghế của cùng chuyến phải chờ khóa này.
-      const { rows: chuyenRows } = await client.query(
-        `SELECT id, xe_id, gia_ve, trang_thai, gio_khoi_hanh
-         FROM chuyen
-         WHERE id = $1
-         FOR UPDATE`,
-        [id]
-      );
-
-      const chuyen = chuyenRows[0];
+      const chuyen = await khoaChuyen(client, id);
       if (!chuyen) {
         throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN',
           'Không tìm thấy chuyến xe.');
       }
 
-      if (chuyen.trang_thai !== 'active' ||
-          new Date(chuyen.gio_khoi_hanh).getTime() <= Date.now()) {
-        throw new AppError(409, 'CHUYEN_KHONG_NHAN_DAT',
+      if (
+        chuyen.trangThai !== 'active' ||
+        new Date(chuyen.gioKhoiHanh).getTime() <= Date.now()) {
+        throw new AppError(
+          409,
+          'CHUYEN_KHONG_NHAN_DAT',
           'Chuyến xe hiện không nhận đặt vé.');
       }
 
-      const giaVe = Number(chuyen.gia_ve);
+      const giaVe = Number(chuyen.giaVe);
       if (!Number.isSafeInteger(giaVe) || giaVe <= 0) {
         throw new AppError(503, 'GIA_VE_KHONG_HOP_LE',
           'Giá vé chưa hợp lệ.');
       }
 
-      const soDo = await laySoDoGheCuaXe(chuyen.xe_id);
+      const soDo = await laySoDoGheCuaXe(chuyen.xeId);
       if (!soDo) {
         throw new AppError(503, 'CHUA_CO_SO_DO_GHE',
           'Chuyến chưa có sơ đồ ghế.');
