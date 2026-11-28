@@ -12,7 +12,7 @@ const router = Router();
 
 router.get('/', chuaLam('K01'));
 router.get('/tim-chuyen', xuLy.timChuyenTrang); // K02: trang khung, chưa có bộ lọc và sắp xếp
-router.get('/chuyen/:id', chuaLam('K03'));
+router.get('/chuyen/:id', xuLy.chiTietChuyen);
 router.get('/api/goi-y-dia-diem', chuaLamApi('Gợi ý điểm đi/đến', 'Trúc Đào'));
 
 // ---------- Q06 Chuyến và lập lịch ----------

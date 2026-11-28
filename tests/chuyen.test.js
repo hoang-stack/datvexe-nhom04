@@ -323,3 +323,32 @@ test('khoaChuyen: khóa dòng chuyến trong giao dịch và trả null khi khô
   assert.equal(typeof co.giaVe, 'number');
   assert.equal(khongCo, null);
 });
+
+// ---------- K03 Chi tiết chuyến ----------
+
+test('K03: chuyến active trả 200 và có nút Chọn ghế; chuyến draft hoặc 99999 trả 404; chuyến hủy khóa nút', async () => {
+  const {
+    rows: [chuyenActive],
+  } = await db.query(
+    "SELECT id FROM chuyen WHERE trang_thai = 'active' AND gio_khoi_hanh > now() LIMIT 1",
+  );
+  const ok = await api.get(`/chuyen/${chuyenActive.id}`);
+  assert.equal(ok.status, 200);
+  assert.match(ok.text, /Chọn ghế/);
+  assert.match(ok.text, new RegExp(`/dat-ve/${chuyenActive.id}/chon-ghe`));
+  assert.match(ok.text, /\/chinh-sach\/huy-ve/);
+
+  const {
+    rows: [chuyenHuy],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'cancelled' LIMIT 1");
+  const huy = await api.get(`/chuyen/${chuyenHuy.id}`);
+  assert.equal(huy.status, 200);
+  assert.match(huy.text, /Chuyến đã hủy/);
+  assert.doesNotMatch(huy.text, new RegExp(`/dat-ve/${chuyenHuy.id}/chon-ghe`));
+
+  const {
+    rows: [chuyenNhap],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'draft' LIMIT 1");
+  assert.equal((await api.get(`/chuyen/${chuyenNhap.id}`)).status, 404);
+  assert.equal((await api.get('/chuyen/99999')).status, 404);
+});
