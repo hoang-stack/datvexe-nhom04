@@ -323,7 +323,6 @@ test('khoaChuyen: khóa dòng chuyến trong giao dịch và trả null khi khô
   assert.equal(typeof co.giaVe, 'number');
   assert.equal(khongCo, null);
 });
-
 // ---------- K03 Chi tiết chuyến ----------
 
 test('K03: chuyến active trả 200 và có nút Chọn ghế; chuyến draft hoặc 99999 trả 404; chuyến hủy khóa nút', async () => {
@@ -351,4 +350,30 @@ test('K03: chuyến active trả 200 và có nút Chọn ghế; chuyến draft h
   } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'draft' LIMIT 1");
   assert.equal((await api.get(`/chuyen/${chuyenNhap.id}`)).status, 404);
   assert.equal((await api.get('/chuyen/99999')).status, 404);
+});
+
+// ---------- K01 Trang chủ & gợi ý địa điểm ----------
+
+test('K01: trang chủ trả 200 có form /tim-chuyen; API gợi ý địa điểm tìm không dấu; K02 chặn ngày đã qua', async () => {
+  const trang = await api.get('/');
+  assert.equal(trang.status, 200);
+  assert.match(trang.text, /action="\/tim-chuyen"/);
+  assert.match(trang.text, /\/js\/trang-chu\.js/);
+  assert.match(trang.text, /Tuyến phổ biến/);
+
+  const goiY = await api.get('/api/goi-y-dia-diem?q=da%20lat');
+  assert.equal(goiY.status, 200);
+  assert.ok(Array.isArray(goiY.body));
+  assert.ok(goiY.body.some((d) => d.ten.includes('Đà Lạt')));
+
+  const rong = await api.get('/api/goi-y-dia-diem?q=');
+  assert.equal(rong.status, 200);
+  assert.deepEqual(rong.body, []);
+
+  const quaKhu = await api.get(
+    '/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=2020-01-01',
+  );
+  assert.equal(quaKhu.status, 200);
+  assert.match(quaKhu.text, /Ngày đi không được ở quá khứ/);
+  assert.doesNotMatch(quaKhu.text, /class="card the-chuyen/);
 });
