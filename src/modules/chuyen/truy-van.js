@@ -79,9 +79,25 @@ async function khoaChuyen(client, id) {
 
 async function layDiemDungCuaChuyen(chuyenId) {
   const { rows } = await db.query(
-    `SELECT diem_id AS "diemId", thu_tu AS "thuTu", gio_du_kien AS "gioDuKien", loai
+    `SELECT id, diem_id AS "diemId", thu_tu AS "thuTu", gio_du_kien AS "gioDuKien", loai
      FROM chuyen_diem_dung WHERE chuyen_id = $1 ORDER BY thu_tu`,
     [chuyenId],
+  );
+  return rows;
+}
+
+/** Các chuyến active chưa tới giờ chạy của các tuyến cho trước trong một ngày (giờ Việt Nam) */
+async function timChuyenTheoTuyenVaNgay(tuyenIds, ngay) {
+  const ids = (tuyenIds ?? []).map(Number).filter(Number.isInteger);
+  if (!ids.length || !ngay) return [];
+  const { rows } = await db.query(
+    `SELECT id, tuyen_id AS "tuyenId", xe_id AS "xeId", gio_khoi_hanh AS "gioKhoiHanh",
+            gio_den_du_kien AS "gioDenDuKien", gia_ve::integer AS "giaVe",
+            extract(hour FROM gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::int AS "gio"
+     FROM chuyen
+     WHERE tuyen_id = ANY($1::int[]) AND trang_thai = 'active' AND gio_khoi_hanh > now()
+       AND (gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date = $2::date`,
+    [ids, ngay],
   );
   return rows;
 }
@@ -192,6 +208,7 @@ module.exports = {
   layChuyenQuanTri,
   khoaChuyen,
   layDiemDungCuaChuyen,
+  timChuyenTheoTuyenVaNgay,
   themChuyen,
   suaChuyenNhap,
   datLaiDiemDung,

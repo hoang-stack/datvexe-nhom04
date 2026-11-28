@@ -1,19 +1,17 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const { kiemTraForm } = require('../../middlewares/kiem-tra');
-const { chuaLam, chuaLamApi } = require('../../lib/chua-lam');
 const xuLy = require('./xu-ly');
 
 // Module chuyen (Trúc Đào): K01-K03, Q06
-// Thay chuaLam(...) bằng handler thật trong xu-ly.js khi làm xong từng trang.
 // Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong src/app.js.
 
 const router = Router();
 
-router.get('/', chuaLam('K01'));
+router.get('/', xuLy.trangChu);
 router.get('/tim-chuyen', xuLy.timChuyenTrang); // K02: trang khung, chưa có bộ lọc và sắp xếp
-router.get('/chuyen/:id', chuaLam('K03'));
-router.get('/api/goi-y-dia-diem', chuaLamApi('Gợi ý điểm đi/đến', 'Trúc Đào'));
+router.get('/chuyen/:id', xuLy.chiTietChuyen);
+router.get('/api/goi-y-dia-diem', xuLy.goiYDiaDiem);
 
 // ---------- Q06 Chuyến và lập lịch ----------
 

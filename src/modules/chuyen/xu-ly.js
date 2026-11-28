@@ -15,10 +15,44 @@ const {
   layTuyenTheoId,
   layXeHoatDong,
   layDanhSachDiemDung,
+  timDiaDiem,
 } = require('../danh-muc/dung-chung');
-const { huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
+const { demGheConTrong, huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
+const { layChinhSach, layKhuyenMaiDangChay, layTinMoi } = require('../noi-dung/dung-chung');
 const truyVan = require('./truy-van');
-const { timChuyen } = require('./dung-chung');
+const { timChuyen, layChuyen, layDiemDungCuaChuyen } = require('./dung-chung');
+
+const homNayVietNam = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+
+// ---------- K01 Trang chủ & gợi ý địa điểm ----------
+
+async function trangChu(req, res) {
+  const homNay = homNayVietNam();
+  const [dsTuyen, khuyenMai, tinMoi] = await Promise.all([
+    layTuyenHoatDong(),
+    layKhuyenMaiDangChay(),
+    layTinMoi(3),
+  ]);
+  const tuyenPhoBien = dsTuyen.slice(0, 6).map((t) => ({
+    ...t,
+    url: `/tim-chuyen?diemDi=${encodeURIComponent(t.tinhDi)}&diemDen=${encodeURIComponent(t.tinhDen)}&ngay=${homNay}`,
+  }));
+  res.render('chuyen/views/trang-chu', {
+    tieuDe: 'Trang chủ',
+    homNay,
+    tuyenPhoBien,
+    khuyenMai,
+    tinMoi,
+    js: ['/js/trang-chu.js'],
+  });
+}
+
+async function goiYDiaDiem(req, res) {
+  const q = String(req.query.q ?? '').trim();
+  if (q.length < 1) return res.json([]);
+  return res.json(await timDiaDiem(q));
+}
 
 // ---------- K02 Tìm chuyến (trang khung) ----------
 
@@ -30,6 +64,7 @@ const schemaTimChuyen = z.object({
 
 /** K02 (khung): form tìm chuyến + danh sách thẻ chuyến. Chưa tìm thì chỉ hiện form. */
 async function timChuyenTrang(req, res) {
+  const homNay = homNayVietNam();
   const duLieu = {
     diemDi: String(req.query.diemDi ?? '').trim(),
     diemDen: String(req.query.diemDen ?? '').trim(),
@@ -37,19 +72,82 @@ async function timChuyenTrang(req, res) {
   };
   const daTim = Boolean(duLieu.diemDi || duLieu.diemDen || duLieu.ngay);
   const hopLe = schemaTimChuyen.safeParse(duLieu).success;
+  const ngayDaQua = /^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay) && duLieu.ngay < homNay;
   const loi = {};
-  if (daTim && !hopLe) {
+  if (daTim && (!hopLe || ngayDaQua)) {
     if (!duLieu.diemDi) loi.diemDi = 'Vui lòng nhập điểm đi';
     if (!duLieu.diemDen) loi.diemDen = 'Vui lòng nhập điểm đến';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay)) loi.ngay = 'Vui lòng chọn ngày đi';
+    else if (ngayDaQua) loi.ngay = 'Ngày đi không được ở quá khứ';
   }
-  const danhSach = hopLe ? await timChuyen(duLieu) : [];
+  const duDieuKien = hopLe && !ngayDaQua;
+  const danhSach = duDieuKien ? await timChuyen(duLieu) : [];
   res.render('chuyen/views/tim-chuyen', {
     tieuDe: 'Tìm chuyến',
+    homNay,
     duLieu,
     loi,
-    daTim: hopLe,
+    daTim: duDieuKien,
     danhSach,
+  });
+}
+
+// ---------- K03 Chi tiết chuyến ----------
+
+const NHAN_DIEM_DUNG = {
+  don: { nhanLoai: 'Đón', lopNhan: 'bg-primary-subtle text-primary-emphasis' },
+  tra: { nhanLoai: 'Trả', lopNhan: 'bg-success-subtle text-success-emphasis' },
+  ca_hai: { nhanLoai: 'Đón/Trả', lopNhan: 'bg-info-subtle text-info-emphasis' },
+};
+
+/** Rút gọn 1-2 câu văn bản thuần từ nội dung chính sách */
+function tomTatNoiDung(noiDung) {
+  const vanBan = String(noiDung ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!vanBan) {
+    return 'Hành khách có thể hủy vé trước giờ khởi hành theo quy định của nhà xe.';
+  }
+  const cau = vanBan.split(/(?<=[.!?])\s+/).filter(Boolean);
+  return cau.slice(0, 2).join(' ');
+}
+
+/** K03: Chi tiết chuyến cho khách */
+async function chiTietChuyen(req, res) {
+  const id = docId(req);
+  const chuyen = await layChuyen(id);
+  if (!chuyen || chuyen.trangThai === 'draft') {
+    throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  }
+
+  const [diemDungRaw, soGheCon, chinhSach] = await Promise.all([
+    layDiemDungCuaChuyen(id),
+    demGheConTrong(id),
+    layChinhSach('huy-ve'),
+  ]);
+
+  const diemDung = diemDungRaw.map((d) => ({
+    ...d,
+    ...(NHAN_DIEM_DUNG[d.loai] ?? NHAN_DIEM_DUNG.ca_hai),
+  }));
+
+  const daQuaGio = new Date(chuyen.gioKhoiHanh) <= new Date();
+  let lyDoKhoa = '';
+  if (chuyen.trangThai === 'cancelled') lyDoKhoa = 'Chuyến đã hủy';
+  else if (chuyen.trangThai !== 'active' || daQuaGio) lyDoKhoa = 'Chuyến đã khởi hành';
+  else if (soGheCon <= 0) lyDoKhoa = 'Đã hết ghế';
+
+  res.render('chuyen/views/chi-tiet-chuyen', {
+    tieuDe: chuyen.tuyen
+      ? `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`
+      : `Chi tiết chuyến #${chuyen.id}`,
+    chuyen,
+    diemDung,
+    soGheCon,
+    coTheDat: !lyDoKhoa,
+    lyDoKhoa,
+    tomTatChinhSach: tomTatNoiDung(chinhSach?.noiDung),
   });
 }
 
@@ -348,7 +446,10 @@ async function huy(req, res) {
 }
 
 module.exports = {
+  trangChu,
+  goiYDiaDiem,
   timChuyenTrang,
+  chiTietChuyen,
   danhSach,
   duLieuForm,
   duLieuChiTiet,
