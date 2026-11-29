@@ -1,0 +1,106 @@
+<main class="container py-4">
+  <h1 class="h3 mb-3">Thông tin hành khách</h1>
+
+  <div class="alert alert-info" role="status">
+    Mã đặt chỗ: <strong>{{datCho.maDatCho}}</strong>
+    <div>
+      Thời gian giữ ghế còn lại:
+      <strong id="k05-dem-nguoc"
+        data-giu-den="{{datCho.gioHetHan}}">--:--</strong>
+    </div>
+  </div>
+
+  <section class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Tóm tắt đặt chỗ</h2>
+      <p class="mb-1">Chuyến: #{{datCho.chuyenId}}</p>
+      <p class="mb-1">Ghế: {{datCho.danhSachGhe}}</p>
+      <p class="mb-0">
+        Tổng tiền:
+        <strong>{{datCho.tongTienHienThi}} ₫</strong>
+      </p>
+    </div>
+  </section>
+
+  <form method="post"
+    action="/dat-ve/{{datCho.maDatCho}}/thong-tin"
+    id="k05-form" class="card">
+    <div class="card-body">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+      <h2 class="h5 mb-3">Thông tin liên hệ</h2>
+
+      <div class="mb-3">
+        <label class="form-label" for="k05-ho-ten">
+          Họ và tên
+        </label>
+        <input class="form-control" id="k05-ho-ten"
+          name="hoTen" required minlength="2" maxlength="100"
+          autocomplete="name" value="{{datCho.hoTen}}">
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-sdt">
+            Số điện thoại
+          </label>
+          <input class="form-control" id="k05-sdt"
+            type="tel" name="soDienThoai"
+            required pattern="0[0-9]{9}" maxlength="10"
+            autocomplete="tel"
+            value="{{datCho.soDienThoai}}">
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-email">
+            Email
+          </label>
+          <input class="form-control" id="k05-email"
+            type="email" name="email" required maxlength="254"
+            autocomplete="email" value="{{datCho.email}}">
+        </div>
+      </div>
+
+      <h2 class="h5 mt-2 mb-3">Điểm đón và điểm trả</h2>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-diem-don">
+            Điểm đón
+          </label>
+          <select class="form-select" id="k05-diem-don"
+            name="diemDonId" required>
+            <option value="">Chọn điểm đón</option>
+            {{#each diemDon}}
+              <option value="{{id}}" data-thu-tu="{{thuTu}}">
+                {{nhan}}
+              </option>
+            {{/each}}
+          </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="k05-diem-tra">
+            Điểm trả
+          </label>
+          <select class="form-select" id="k05-diem-tra"
+            name="diemTraId" required>
+            <option value="">Chọn điểm trả</option>
+            {{#each diemTra}}
+              <option value="{{id}}" data-thu-tu="{{thuTu}}">
+                {{nhan}}
+              </option>
+            {{/each}}
+          </select>
+        </div>
+      </div>
+
+      <div id="k05-thong-bao" class="alert alert-warning d-none"
+        role="alert"></div>
+
+      <button id="k05-tiep-tuc" class="btn btn-primary"
+        type="submit">
+        Lưu và tiếp tục thanh toán
+      </button>
+    </div>
+  </form>
+</main>

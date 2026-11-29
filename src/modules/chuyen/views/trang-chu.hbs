@@ -1,0 +1,157 @@
+{{!-- K01 Trang chủ (layout khach): form tìm chuyến, tuyến phổ biến, khuyến mãi, tin mới --}}
+<section class="card shadow-sm border-0 bg-primary-subtle mb-5">
+  <div class="card-body p-4 p-md-5">
+    <h1 class="h2 fw-bold mb-2">Đặt vé xe khách liên tỉnh trực tuyến</h1>
+    <p class="text-body-secondary mb-4">Tìm chuyến nhanh, chọn ghế trực quan, nhận vé điện tử ngay sau khi thanh toán.</p>
+
+    <form method="get" action="/tim-chuyen" class="card card-body shadow-sm">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label fw-medium" for="oDiemDi">Điểm đi</label>
+          <input
+            type="text"
+            class="form-control"
+            id="oDiemDi"
+            name="diemDi"
+            list="goiYDiaDiem"
+            placeholder="TP. Hồ Chí Minh"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="col-md-1 d-grid">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            id="nutDaoChieu"
+            aria-label="Đảo chiều điểm đi và điểm đến"
+            title="Đảo chiều"
+          >
+            <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label fw-medium" for="oDiemDen">Điểm đến</label>
+          <input
+            type="text"
+            class="form-control"
+            id="oDiemDen"
+            name="diemDen"
+            list="goiYDiaDiem"
+            placeholder="Đà Lạt"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label fw-medium" for="oNgayDi">Ngày đi</label>
+          <input
+            type="date"
+            class="form-control"
+            id="oNgayDi"
+            name="ngay"
+            min="{{homNay}}"
+            value="{{homNay}}"
+            required
+          />
+        </div>
+
+        <div class="col-12 d-grid d-md-flex justify-content-md-end">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-search me-1" aria-hidden="true"></i>Tìm chuyến
+          </button>
+        </div>
+      </div>
+      <datalist id="goiYDiaDiem"></datalist>
+    </form>
+  </div>
+</section>
+
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Tuyến phổ biến</h2>
+    <a href="/tim-chuyen" class="small text-decoration-none">Tìm chuyến khác →</a>
+  </div>
+  {{#if tuyenPhoBien.length}}
+    <div class="row g-3">
+      {{#each tuyenPhoBien}}
+        <div class="col-md-6 col-lg-4">
+          <a href="{{url}}" class="card h-100 shadow-sm text-decoration-none text-body">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge text-bg-light border text-body-secondary">{{maTuyen}}</span>
+                <span class="fw-semibold text-primary">{{tien giaCoBan}}</span>
+              </div>
+              <div class="fw-semibold mb-1">{{tinhDi}} → {{tinhDen}}</div>
+              <div class="small text-body-secondary">{{benDi}} → {{benDen}}</div>
+            </div>
+          </a>
+        </div>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class="text-body-secondary">Chưa có tuyến đang khai thác.</p>
+  {{/if}}
+</section>
+
+<section class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Khuyến mãi đang chạy</h2>
+    <a href="/khuyen-mai" class="small text-decoration-none">Xem tất cả →</a>
+  </div>
+  {{#if khuyenMai.length}}
+    <div class="row g-3">
+      {{#each khuyenMai}}
+        <div class="col-md-6 col-lg-4">
+          <article class="card h-100 shadow-sm">
+            {{#if anh}}
+              <img src="{{anh}}" class="card-img-top" alt="{{tieuDe}}" />
+            {{/if}}
+            <div class="card-body">
+              <h3 class="h6 card-title">{{tieuDe}}</h3>
+              <p class="card-text small text-body-secondary mb-2">{{moTa}}</p>
+              <div class="small text-primary">
+                <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
+                {{ngay tuNgay}} – {{ngay denNgay}}
+              </div>
+            </div>
+          </article>
+        </div>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class="text-body-secondary">Hiện chưa có chương trình khuyến mãi nào.</p>
+  {{/if}}
+</section>
+
+<section class="mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Tin mới</h2>
+    <a href="/tin-tuc" class="small text-decoration-none">Xem tất cả →</a>
+  </div>
+  {{#if tinMoi.length}}
+    <div class="row g-3">
+      {{#each tinMoi}}
+        <div class="col-md-4">
+          <article class="card h-100 shadow-sm">
+            {{#if anh}}
+              <img src="{{anh}}" class="card-img-top" alt="{{tieuDe}}" />
+            {{/if}}
+            <div class="card-body d-flex flex-column">
+              <div class="small text-body-secondary mb-1">{{ngay ngayDang}}</div>
+              <h3 class="h6 card-title">
+                <a href="/tin-tuc/{{slug}}" class="text-decoration-none stretched-link">{{tieuDe}}</a>
+              </h3>
+              <p class="card-text small text-body-secondary mb-0">{{tomTat}}</p>
+            </div>
+          </article>
+        </div>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class="text-body-secondary">Chưa có tin tức mới.</p>
+  {{/if}}
+</section>

@@ -1,12 +1,32 @@
 // Module chuyen (Trúc Đào): hàm cung cấp cho module khác.
-//
-// BẢN TẠM: trả dữ liệu mẫu đúng định dạng để người gọi làm trước (hạn bản tạm: 21/11).
-// Trúc Đào thay phần thân hàm bằng truy vấn thật, GIỮ NGUYÊN tên hàm, tham số và định dạng trả về.
+// GIỮ NGUYÊN tên hàm, tham số và định dạng trả về. Muốn đổi thì nhắn group và chờ người dùng hàm đồng ý.
 
-const mai = () => {
-  const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  d.setHours(7, 30, 0, 0);
-  return d;
+const {
+  layTuyenHoatDong,
+  layTuyenTheoId,
+  layXeHoatDong,
+  layXeTheoId,
+  layDiemTheoIds,
+} = require('../danh-muc/dung-chung');
+const { demGheConTrong } = require('../dat-ve/dung-chung');
+const { boDau } = require('../../lib/dinh-dang');
+const truyVan = require('./truy-van');
+
+const chuan = (s) => boDau(s).toLowerCase().trim();
+const khop = (tuKhoa, ...cacTen) => cacTen.some((t) => chuan(t).includes(chuan(tuKhoa)));
+
+const KHUNG_GIO = {
+  sang: (gio) => gio >= 5 && gio <= 11,
+  chieu: (gio) => gio >= 12 && gio <= 17,
+  toi: (gio) => gio >= 18 && gio <= 21,
+  dem: (gio) => gio >= 22 || gio <= 4,
+};
+
+const SAP_XEP = {
+  gio_som: (a, b) => new Date(a.gioKhoiHanh) - new Date(b.gioKhoiHanh),
+  gia_thap: (a, b) => a.giaVe - b.giaVe || new Date(a.gioKhoiHanh) - new Date(b.gioKhoiHanh),
+  gia_cao: (a, b) => b.giaVe - a.giaVe || new Date(a.gioKhoiHanh) - new Date(b.gioKhoiHanh),
+  nhieu_ghe: (a, b) => b.soGheCon - a.soGheCon || new Date(a.gioKhoiHanh) - new Date(b.gioKhoiHanh),
 };
 
 /**
@@ -20,83 +40,140 @@ const mai = () => {
  * @returns {Promise<Array<{id:number, maTuyen:string, benDi:string, benDen:string,
  *   gioKhoiHanh:Date, gioDenDuKien:Date, giaVe:number, loaiXe:string, soGheCon:number}>>}
  */
-async function timChuyen({ diemDi, diemDen, ngay } = {}) {
-  if (!diemDi || !diemDen || !ngay) return [];
-  const gioDi = mai();
-  return [
-    {
-      id: 1,
-      maTuyen: 'SG-DL',
-      benDi: 'Bến xe Miền Đông mới',
-      benDen: 'Bến xe Liên tỉnh Đà Lạt',
-      gioKhoiHanh: gioDi,
-      gioDenDuKien: new Date(gioDi.getTime() + 7 * 60 * 60 * 1000),
-      giaVe: 300000,
-      loaiXe: 'Giường nằm 34 chỗ',
-      soGheCon: 12,
-    },
-  ];
+async function timChuyen({ diemDi, diemDen, ngay, loc = {}, sapXep = 'gio_som' } = {}) {
+  if (!diemDi || !diemDen || !/^\d{4}-\d{2}-\d{2}$/.test(String(ngay ?? ''))) return [];
+
+  const tuyen = (await layTuyenHoatDong()).filter(
+    (t) => khop(diemDi, t.tinhDi, t.benDi) && khop(diemDen, t.tinhDen, t.benDen),
+  );
+  if (!tuyen.length) return [];
+
+  const tuyenMap = new Map(tuyen.map((t) => [t.id, t]));
+  const [dsChuyen, dsXe] = await Promise.all([
+    truyVan.timChuyenTheoTuyenVaNgay(
+      tuyen.map((t) => t.id),
+      ngay,
+    ),
+    layXeHoatDong(),
+  ]);
+  if (!dsChuyen.length) return [];
+
+  const xeMap = new Map(dsXe.map((x) => [x.id, x]));
+  const soGheList = await Promise.all(dsChuyen.map((c) => demGheConTrong(c.id)));
+
+  const { khungGio, giaTu, giaDen, loaiXe } = loc ?? {};
+  const kiemTraKhungGio = KHUNG_GIO[khungGio];
+  const coGiaTu = giaTu !== undefined && giaTu !== null && giaTu !== '';
+  const coGiaDen = giaDen !== undefined && giaDen !== null && giaDen !== '';
+  const loaiXeChuan = loaiXe ? chuan(loaiXe) : '';
+
+  const ketQua = [];
+  for (let i = 0; i < dsChuyen.length; i += 1) {
+    const c = dsChuyen[i];
+    const soGheCon = soGheList[i];
+    if (soGheCon <= 0) continue;
+
+    const xe = xeMap.get(c.xeId);
+    const tenLoaiXe = xe?.loaiXe ?? '';
+    if (coGiaTu && c.giaVe < Number(giaTu)) continue;
+    if (coGiaDen && c.giaVe > Number(giaDen)) continue;
+    if (loaiXeChuan && !chuan(tenLoaiXe).includes(loaiXeChuan)) continue;
+    if (kiemTraKhungGio && !kiemTraKhungGio(c.gio)) continue;
+
+    const t = tuyenMap.get(c.tuyenId);
+    ketQua.push({
+      id: c.id,
+      maTuyen: t.maTuyen,
+      benDi: t.benDi,
+      benDen: t.benDen,
+      gioKhoiHanh: c.gioKhoiHanh,
+      gioDenDuKien: c.gioDenDuKien,
+      giaVe: c.giaVe,
+      loaiXe: tenLoaiXe,
+      soGheCon,
+    });
+  }
+
+  const hamSapXep = SAP_XEP[sapXep] ?? SAP_XEP.gio_som;
+  return ketQua.sort(hamSapXep);
 }
 
 /**
  * Thông tin đầy đủ một chuyến, cho K04, K05, K07, N01 (Thịnh).
+ * Trả về đủ trangThai (kể cả cancelled, departed) để đọc được chuyến cũ khi in vé K07.
  * @param {number} chuyenId
  * @returns {Promise<{id:number, trangThai:string, gioKhoiHanh:Date, gioDenDuKien:Date, giaVe:number,
  *   tuyen:{id:number, maTuyen:string, benDi:{id:number, ten:string, tinhThanh:string},
- *          benDen:{id:number, ten:string, tinhThanh:string}},
- *   xe:{id:number, bienSo:string, loaiXe:string, tienIch:string[]}} | null>}
+ *          benDen:{id:number, ten:string, tinhThanh:string}} | null,
+ *   xe:{id:number, bienSo:string, loaiXe:string, tienIch:string[], tongGhe:number} | null} | null>}
  */
 async function layChuyen(chuyenId) {
-  if (!chuyenId) return null;
-  const gioDi = mai();
+  const id = Number(chuyenId);
+  if (!Number.isInteger(id) || id <= 0) return null;
+
+  const c = await truyVan.layChuyenQuanTri(id);
+  if (!c) return null;
+
+  const [t, xe] = await Promise.all([
+    layTuyenTheoId(c.tuyenId),
+    c.xeId ? layXeTheoId(c.xeId) : null,
+  ]);
+
   return {
-    id: Number(chuyenId),
-    trangThai: 'active',
-    gioKhoiHanh: gioDi,
-    gioDenDuKien: new Date(gioDi.getTime() + 7 * 60 * 60 * 1000),
-    giaVe: 300000,
-    tuyen: {
-      id: 1,
-      maTuyen: 'SG-DL',
-      benDi: { id: 1, ten: 'Bến xe Miền Đông mới', tinhThanh: 'TP. Hồ Chí Minh' },
-      benDen: { id: 2, ten: 'Bến xe Liên tỉnh Đà Lạt', tinhThanh: 'Lâm Đồng' },
-    },
-    xe: {
-      id: 1,
-      bienSo: '51B-123.45',
-      loaiXe: 'Giường nằm 34 chỗ',
-      tienIch: ['Wifi', 'Nước uống'],
-    },
+    id: c.id,
+    trangThai: c.trangThai,
+    gioKhoiHanh: c.gioKhoiHanh,
+    gioDenDuKien: c.gioDenDuKien,
+    giaVe: c.giaVe,
+    tuyen: t
+      ? {
+          id: t.id,
+          maTuyen: t.maTuyen,
+          benDi: { id: t.benDiId, ten: t.benDi, tinhThanh: t.tinhDi },
+          benDen: { id: t.benDenId, ten: t.benDen, tinhThanh: t.tinhDen },
+        }
+      : null,
+    xe: xe
+      ? {
+          id: xe.id,
+          bienSo: xe.bienSo,
+          loaiXe: xe.loaiXe,
+          tienIch: xe.tienIch,
+          tongGhe: xe.tongGhe,
+        }
+      : null,
   };
 }
 
 /**
  * Điểm dừng của chuyến theo thứ tự, cho K05 chọn điểm đón/trả (Thịnh).
+ * `id` là khóa chính của bảng chuyen_diem_dung (dùng cho dat_cho.diem_don_id / diem_tra_id).
  * @param {number} chuyenId
- * @returns {Promise<Array<{diemId:number, ten:string, diaChi:string, thuTu:number,
- *   gioDuKien:Date, loai:'don'|'tra'}>>}
+ * @returns {Promise<Array<{id:number, diemId:number, ten:string, diaChi:string, thuTu:number,
+ *   gioDuKien:Date, loai:'don'|'tra'|'ca_hai'}>>}
  */
 async function layDiemDungCuaChuyen(chuyenId) {
-  if (!chuyenId) return [];
-  const gioDi = mai();
-  return [
-    {
-      diemId: 1,
-      ten: 'Bến xe Miền Đông mới',
-      diaChi: '501 Hoàng Hữu Nam, TP. Thủ Đức',
-      thuTu: 1,
-      gioDuKien: gioDi,
-      loai: 'don',
-    },
-    {
-      diemId: 3,
-      ten: 'Bến xe Liên tỉnh Đà Lạt',
-      diaChi: '01 Tô Hiến Thành, Phường 3',
-      thuTu: 2,
-      gioDuKien: new Date(gioDi.getTime() + 7 * 60 * 60 * 1000),
-      loai: 'tra',
-    },
-  ];
+  const id = Number(chuyenId);
+  if (!Number.isInteger(id) || id <= 0) return [];
+
+  const ds = await truyVan.layDiemDungCuaChuyen(id);
+  if (!ds.length) return [];
+
+  const diemList = await layDiemTheoIds(ds.map((d) => d.diemId));
+  const diemMap = new Map(diemList.map((d) => [d.id, d]));
+
+  return ds.map((d) => {
+    const info = diemMap.get(d.diemId);
+    return {
+      id: d.id,
+      diemId: d.diemId,
+      ten: info?.ten ?? '',
+      diaChi: info?.diaChi ?? '',
+      thuTu: d.thuTu,
+      gioDuKien: d.gioDuKien,
+      loai: d.loai,
+    };
+  });
 }
 
 /**
@@ -105,6 +182,14 @@ async function layDiemDungCuaChuyen(chuyenId) {
  * @param {number[]} xeIds
  * @returns {Promise<number[]>} id các xe đang có chuyến đang bán
  */
-const xeCoChuyenDangBan = require('./truy-van').xeCoChuyenDangBan;
-
-module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan };
+/**
+ * HÀM MỚI (Thịnh cần cho K04–K06): khóa dòng chuyến bằng FOR UPDATE trong giao dịch của người gọi,
+ * giữ thứ tự khóa `chuyen -> dat_cho -> ve`.
+ * @param {import('pg').PoolClient} client
+ * @param {number} id
+ * @returns {Promise<{id:number, tuyenId:number, xeId:number|null, gioKhoiHanh:Date,
+ *   gioDenDuKien:Date, giaVe:number, trangThai:string, lyDoHuy:string|null,
+ *   gioKhoiHanhNhap:string} | null>}
+ */
+const { xeCoChuyenDangBan, khoaChuyen } = truyVan;
+module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan, khoaChuyen };
