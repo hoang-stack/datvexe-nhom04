@@ -1,0 +1,10 @@
+{{!-- Nội dung email xác thực (T01, gửi lại ở T01/T02/T03). Gửi bằng guiMailTheoMau, layout email.
+      Email không đọc được file CSS nên style viết thẳng trong thẻ. --}}
+<p style="margin:0 0 12px;">Xin chào {{hoTen}},</p>
+<p style="margin:0 0 12px;">Cảm ơn bạn đã đăng ký tài khoản {{tenUngDung}}. Bấm nút dưới đây để xác thực email và kích hoạt tài khoản:</p>
+<p style="margin:24px 0;text-align:center;">
+  <a href="{{link}}" style="display:inline-block;padding:12px 28px;background:#1d4ed8;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Xác thực email</a>
+</p>
+<p style="margin:0 0 12px;font-size:14px;color:#4b5563;">Link có hiệu lực trong {{soGio}} giờ và chỉ dùng được một lần. Nút không bấm được thì chép link này vào trình duyệt:</p>
+<p style="margin:0 0 12px;font-size:13px;word-break:break-all;"><a href="{{link}}" style="color:#1d4ed8;">{{link}}</a></p>
+<p style="margin:0;font-size:14px;color:#4b5563;">Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này.</p>

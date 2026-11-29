@@ -1,10 +1,12 @@
-// Test module tai-khoan (Hoàng): T03 đăng nhập/đăng xuất, kiểm tra phiên mỗi yêu cầu, CSRF, helmet,
-// giới hạn số lần gọi. Chạy trên CSDL test có 4 tài khoản mẫu (database/seeds/200_tai-khoan_du-lieu-mau.js).
+// Test module tai-khoan (Hoàng): T01 đăng ký, T02 xác thực email, T03 đăng nhập/đăng xuất,
+// kiểm tra phiên mỗi yêu cầu, CSRF, helmet, giới hạn số lần gọi. Chạy trên CSDL test có 4 tài khoản mẫu (database/seeds/200_tai-khoan_du-lieu-mau.js).
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { api, db, taoPhien, dangNhap, TAI_KHOAN_MAU, MAT_KHAU_MAU } = require('./tro-giup');
 const { doiLoiCsdl } = require('../src/lib/loi-csdl');
+const { thuDaGui } = require('../src/lib/mail');
 const { duongDanNoiBo } = require('../src/modules/tai-khoan/xu-ly');
 
 after(() => db.pool.end());
@@ -362,6 +364,323 @@ test('CSRF: form đăng nhập cũng cần token (chống đăng nhập hộ và
   assert.equal(res.status, 302);
 });
 
+// ---------- T01 Đăng ký, T02 Xác thực email ----------
+
+let soLanDangKy = 0;
+/** Dữ liệu form đăng ký hợp lệ với email chưa ai dùng */
+function duLieuDangKy(them = {}) {
+  soLanDangKy += 1;
+  return {
+    hoTen: 'Nguyễn Văn An',
+    email: `dang-ky-${soLanDangKy}@tai-khoan.test`,
+    soDienThoai: '0912345678',
+    matKhau: 'Matkhau456',
+    nhapLaiMatKhau: 'Matkhau456',
+    ...them,
+  };
+}
+const guiDangKy = (phien, duLieu) => phien.post('/dang-ky').type('form').send(duLieu);
+
+/** Email cuối cùng gửi tới địa chỉ này (khi test, mail.js lưu thư vào thuDaGui) */
+const thuCuoi = (email) => thuDaGui.findLast((thu) => thu.to === email);
+const soThu = (email) => thuDaGui.filter((thu) => thu.to === email).length;
+const tokenTrongThu = (thu) => thu?.html.match(/\/xac-thuc\/([A-Za-z0-9_-]{43})"/)?.[1];
+
+test('T01: trang đăng ký có đủ 5 ô, token CSRF, JS kiểm tra email và link sang đăng nhập', async () => {
+  const res = await api.get('/dang-ky');
+  assert.equal(res.status, 200);
+  for (const ten of ['hoTen', 'email', 'soDienThoai', 'matKhau', 'nhapLaiMatKhau'])
+    assert.match(res.text, new RegExp(`name="${ten}"`), ten);
+  assert.equal(res.text.match(/type="password"/g).length, 2);
+  assert.match(res.text, /autocomplete="new-password"/);
+  assert.match(res.text, /name="_csrf" value="[0-9a-f]{64,}"/);
+  assert.match(res.text, /<script type="module" src="\/js\/dang-ky.js">/);
+  assert.match(res.text, /href="\/dang-nhap"/);
+});
+
+test('T01: đã đăng nhập thì mở hoặc gửi form đăng ký đều chuyển về trang của vai trò', async () => {
+  const phien = await dangNhap('khach_hang');
+  let res = await phien.get('/dang-ky');
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/');
+
+  const duLieu = duLieuDangKy();
+  res = await guiDangKy(phien, duLieu);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/');
+  assert.equal(await truyVanEmail(duLieu.email), undefined, 'không tạo tài khoản');
+});
+
+/** Đọc tài khoản theo email để kiểm tra (undefined nếu không có) */
+async function truyVanEmail(email) {
+  const { rows } = await db.query(
+    `SELECT id, ho_ten, email, so_dien_thoai, mat_khau_bam, vai_tro, da_xac_thuc_email, trang_thai
+       FROM nguoi_dung WHERE lower(email) = lower($1)`,
+    [email],
+  );
+  return rows[0];
+}
+
+test('T01: nhập sai thì báo lỗi tiếng Việt dưới từng ô (QT01, QT03-QT05), giữ dữ liệu, không điền lại mật khẩu', async () => {
+  let res = await guiDangKy(api, {
+    hoTen: ' A ',
+    email: 'khong-phai-email',
+    soDienThoai: '09123',
+    matKhau: 'abc1',
+    nhapLaiMatKhau: 'abc2',
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Họ tên phải từ 2 đến 100 ký tự/);
+  assert.match(res.text, /Email không hợp lệ/);
+  assert.match(res.text, /Số điện thoại gồm 10 số và bắt đầu bằng 0/);
+  assert.match(res.text, /Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số/);
+  assert.match(res.text, /value="09123"/);
+  assert.doesNotMatch(res.text, /abc1|abc2/);
+
+  // Đủ 8 ký tự nhưng thiếu số, hoặc thiếu chữ
+  for (const matKhau of ['abcdefgh', '12345678']) {
+    res = await guiDangKy(api, duLieuDangKy({ matKhau, nhapLaiMatKhau: matKhau }));
+    assert.equal(res.status, 400, matKhau);
+    assert.match(res.text, /Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số/, matKhau);
+  }
+
+  // Mật khẩu đúng quy tắc nhưng nhập lại không khớp (QT05); số điện thoại không bắt đầu bằng 0
+  res = await guiDangKy(
+    api,
+    duLieuDangKy({ nhapLaiMatKhau: 'Matkhau457', soDienThoai: '1912345678' }),
+  );
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Mật khẩu nhập lại không khớp/);
+  assert.match(res.text, /Số điện thoại gồm 10 số và bắt đầu bằng 0/);
+
+  // Bỏ trống hết (trình duyệt gửi chuỗi rỗng cho ô bỏ trống)
+  res = await guiDangKy(api, {
+    hoTen: '',
+    email: '',
+    soDienThoai: '',
+    matKhau: '',
+    nhapLaiMatKhau: '',
+  });
+  assert.equal(res.status, 400);
+  for (const o of ['họ tên', 'email', 'số điện thoại', 'mật khẩu', 'lại mật khẩu'])
+    assert.match(res.text, new RegExp(`Vui lòng nhập ${o}<`), o);
+});
+
+test('T01: email đã được dùng (khác hoa thường) thì báo dưới ô email, không tạo thêm tài khoản (QT02)', async () => {
+  const { rows } = await db.query('SELECT count(*) AS so FROM nguoi_dung');
+  const res = await guiDangKy(api, duLieuDangKy({ email: '  KHACH@DatVeXe.test ' }));
+  assert.equal(res.status, 409);
+  assert.match(res.text, /id="loi-email">Email này đã được dùng để đăng ký/);
+  assert.match(res.text, /value="Nguyễn Văn An"/, 'giữ họ tên đã nhập');
+  assert.doesNotMatch(res.text, /Matkhau456/);
+  const sau = await db.query('SELECT count(*) AS so FROM nguoi_dung');
+  assert.equal(sau.rows[0].so, rows[0].so);
+});
+
+test('T01: đăng ký đúng thì tạo khách hàng CHƯA xác thực, chưa đăng nhập, gửi email có link 24 giờ', async () => {
+  const phien = taoPhien();
+  const duLieu = duLieuDangKy({
+    hoTen: '  Trần   Thị   Bình ',
+    email: 'Binh.Tran@Tai-Khoan.TEST',
+  });
+  let res = await guiDangKy(phien, duLieu);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/dang-ky/kiem-tra-email');
+
+  const taiKhoan = await truyVanEmail(duLieu.email);
+  assert.equal(taiKhoan.email, 'binh.tran@tai-khoan.test', 'email lưu chữ thường');
+  assert.equal(taiKhoan.ho_ten, 'Trần Thị Bình', 'bỏ khoảng trắng thừa');
+  assert.equal(taiKhoan.so_dien_thoai, '0912345678');
+  assert.equal(taiKhoan.vai_tro, 'khach_hang');
+  assert.equal(taiKhoan.da_xac_thuc_email, false);
+  assert.equal(taiKhoan.trang_thai, 'hoat_dong');
+  // QT06: chỉ lưu bản băm bcrypt
+  assert.match(taiKhoan.mat_khau_bam, /^\$2[aby]\$10\$/);
+  assert.ok(await bcrypt.compare('Matkhau456', taiKhoan.mat_khau_bam));
+
+  // Trang "Kiểm tra email" hiện đúng email và nút gửi lại; chưa đăng nhập (QT08)
+  res = await phien.get(res.headers.location);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Kiểm tra email để kích hoạt tài khoản/);
+  assert.match(res.text, /binh.tran@tai-khoan.test/);
+  assert.match(res.text, /action="\/dang-ky\/gui-lai"/);
+  assert.doesNotMatch(res.text, /action="\/dang-xuat"/);
+  assert.equal((await phien.get('/tai-khoan')).status, 302);
+
+  // Email xác thực: link đầy đủ, CSDL chỉ lưu SHA-256 của token, hết hạn sau 24 giờ
+  const thu = thuCuoi('binh.tran@tai-khoan.test');
+  assert.match(thu.subject, /Xác thực email/);
+  assert.match(thu.html, /Xin chào Trần Thị Bình/);
+  assert.match(thu.html, /href="http:\/\/[^"]+\/xac-thuc\/[A-Za-z0-9_-]{43}"/);
+  const token = tokenTrongThu(thu);
+  const ma = await db.query(
+    `SELECT token_bam, loai, dung_luc, extract(epoch FROM het_han - tao_luc)::int AS giay_hieu_luc
+       FROM ma_xac_thuc WHERE nguoi_dung_id = $1`,
+    [taiKhoan.id],
+  );
+  assert.equal(ma.rowCount, 1);
+  assert.equal(ma.rows[0].loai, 'xac_thuc_email');
+  assert.equal(ma.rows[0].dung_luc, null);
+  assert.equal(ma.rows[0].token_bam, crypto.createHash('sha256').update(token).digest('hex'));
+  assert.notEqual(ma.rows[0].token_bam, token);
+  assert.equal(ma.rows[0].giay_hieu_luc, 24 * 60 * 60);
+
+  // Chưa xác thực thì đăng nhập chưa được
+  res = await guiDangNhap(api, { email: duLieu.email, matKhau: 'Matkhau456' });
+  assert.equal(res.status, 403);
+});
+
+test('T01 -> T02 -> T03: bấm link trong email thì xác thực xong, đăng nhập được; bấm lại báo đã xác thực', async () => {
+  const phien = taoPhien();
+  const duLieu = duLieuDangKy();
+  await guiDangKy(phien, duLieu);
+  const token = tokenTrongThu(thuCuoi(duLieu.email));
+
+  let res = await phien.get(`/xac-thuc/${token}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Xác thực email thành công/);
+  assert.match(res.text, /href="\/dang-nhap"/);
+  assert.equal((await truyVanEmail(duLieu.email)).da_xac_thuc_email, true);
+  // Xác thực không tự đăng nhập (ai có link cũng mở được); đăng nhập bằng mật khẩu như thường
+  assert.equal((await phien.get('/tai-khoan')).status, 302);
+
+  res = await guiDangNhap(phien, { email: duLieu.email, matKhau: duLieu.matKhau });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/');
+
+  // Link chỉ dùng một lần: bấm lại không đổi gì, chỉ báo đã xác thực
+  res = await api.get(`/xac-thuc/${token}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Tài khoản đã được xác thực/);
+});
+
+test('T02: link sai hoặc không có thì báo "đã hết hạn hoặc đã được dùng", không lỗi 500', async () => {
+  for (const token of ['ma-mau', 'A'.repeat(43), `${'b'.repeat(42)}%27`, 'x'.repeat(500)]) {
+    const res = await api.get(`/xac-thuc/${token}`);
+    assert.equal(res.status, 400, token);
+    assert.match(res.text, /Link xác thực đã hết hạn hoặc đã được dùng/);
+    assert.doesNotMatch(res.text, /action="\/dang-ky\/gui-lai"/, 'không biết tài khoản nào');
+    assert.match(res.text, /href="\/dang-nhap"/);
+  }
+});
+
+test('T02: link quá 24 giờ thì hết hạn (QT07), bấm gửi lại nhận link mới, link cũ hết dùng được', async () => {
+  const duLieu = duLieuDangKy();
+  await guiDangKy(api, duLieu);
+  const { id } = await truyVanEmail(duLieu.email);
+  const tokenCu = tokenTrongThu(thuCuoi(duLieu.email));
+  // Giả lập email gửi từ hơn 24 giờ trước
+  await db.query(
+    `UPDATE ma_xac_thuc SET tao_luc = now() - interval '25 hours', het_han = now() - interval '1 hour'
+      WHERE nguoi_dung_id = $1`,
+    [id],
+  );
+
+  const phien = taoPhien();
+  let res = await phien.get(`/xac-thuc/${tokenCu}`);
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Link xác thực đã hết hạn hoặc đã được dùng/);
+  assert.match(res.text, /action="\/dang-ky\/gui-lai"/);
+  assert.equal((await truyVanEmail(duLieu.email)).da_xac_thuc_email, false);
+
+  const truoc = soThu(duLieu.email);
+  res = await phien.post('/dang-ky/gui-lai');
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/dang-ky/kiem-tra-email');
+  res = await phien.get(res.headers.location);
+  assert.match(res.text, new RegExp(`Đã gửi lại email xác thực đến ${duLieu.email}`));
+  assert.equal(soThu(duLieu.email), truoc + 1);
+
+  const tokenMoi = tokenTrongThu(thuCuoi(duLieu.email));
+  assert.notEqual(tokenMoi, tokenCu);
+  assert.equal((await api.get(`/xac-thuc/${tokenCu}`)).status, 400, 'link cũ không dùng được nữa');
+  res = await api.get(`/xac-thuc/${tokenMoi}`);
+  assert.equal(res.status, 200);
+  assert.equal((await truyVanEmail(duLieu.email)).da_xac_thuc_email, true);
+});
+
+test('T01: gửi lại email tối đa 1 lần mỗi phút (QT08); đã xác thực thì không gửi nữa', async () => {
+  const phien = taoPhien();
+  const duLieu = duLieuDangKy();
+  await guiDangKy(phien, duLieu);
+  const { id } = await truyVanEmail(duLieu.email);
+  assert.equal(soThu(duLieu.email), 1);
+
+  // Vừa đăng ký xong bấm gửi lại ngay: phải đợi
+  let res = await phien.post('/dang-ky/gui-lai');
+  assert.equal(res.headers.location, '/dang-ky/kiem-tra-email');
+  res = await phien.get(res.headers.location);
+  assert.match(res.text, /Vui lòng đợi 1 phút trước khi gửi lại \(còn \d+ giây\)/);
+  assert.equal(soThu(duLieu.email), 1, 'không gửi thêm');
+
+  // Hai lần bấm cùng lúc sau khi đủ 1 phút: chỉ gửi đúng một email (khóa dòng FOR UPDATE)
+  await db.query(
+    "UPDATE ma_xac_thuc SET tao_luc = now() - interval '61 seconds' WHERE nguoi_dung_id = $1",
+    [id],
+  );
+  await Promise.all([phien.post('/dang-ky/gui-lai'), phien.post('/dang-ky/gui-lai')]);
+  assert.equal(soThu(duLieu.email), 2);
+  const ma = await db.query('SELECT count(*) AS so FROM ma_xac_thuc WHERE nguoi_dung_id = $1', [
+    id,
+  ]);
+  assert.equal(ma.rows[0].so, 1, 'mã cũ chưa dùng bị xóa, chỉ còn mã mới');
+
+  // Đã xác thực rồi thì nút gửi lại chỉ báo và chuyển sang đăng nhập
+  await api.get(`/xac-thuc/${tokenTrongThu(thuCuoi(duLieu.email))}`);
+  res = await phien.post('/dang-ky/gui-lai');
+  assert.equal(res.headers.location, '/dang-nhap');
+  res = await phien.get('/dang-nhap');
+  assert.match(res.text, /Tài khoản đã được xác thực, bạn có thể đăng nhập/);
+  assert.equal(soThu(duLieu.email), 2);
+});
+
+test('T01: không có tài khoản nào trong phiên thì không gửi lại được, trang kiểm tra email quay về đăng ký', async () => {
+  const phien = taoPhien();
+  let res = await phien.get('/dang-ky/kiem-tra-email');
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/dang-ky');
+
+  res = await phien.post('/dang-ky/gui-lai');
+  assert.equal(res.headers.location, '/dang-nhap');
+  res = await phien.get('/dang-nhap');
+  assert.match(res.text, /Vui lòng đăng nhập để gửi lại email xác thực/);
+});
+
+test('T03: tài khoản chưa xác thực nhập đúng mật khẩu thì có nút gửi lại email; sai mật khẩu thì không', async () => {
+  const { email } = await taoTaiKhoan({ daXacThuc: false });
+  const phien = taoPhien();
+
+  let res = await guiDangNhap(phien, { email, matKhau: 'SaiMatKhau1' });
+  assert.doesNotMatch(res.text, /action="\/dang-ky\/gui-lai"/);
+  assert.equal((await phien.post('/dang-ky/gui-lai')).headers.location, '/dang-nhap');
+  assert.equal(soThu(email), 0);
+
+  res = await guiDangNhap(phien, { email, matKhau: MAT_KHAU_MAU });
+  assert.equal(res.status, 403);
+  assert.match(res.text, /action="\/dang-ky\/gui-lai"/);
+
+  res = await phien.post('/dang-ky/gui-lai');
+  assert.equal(res.headers.location, '/dang-ky/kiem-tra-email');
+  assert.equal(soThu(email), 1);
+  assert.ok(tokenTrongThu(thuCuoi(email)));
+});
+
+test('T01 AJAX: kiểm tra email đã được dùng khi rời ô (không phân biệt hoa thường), sai dạng trả 400', async () => {
+  const goi = (email) =>
+    api.post('/api/dang-ky/kiem-tra-email').send({ email }).set('Accept', 'application/json');
+
+  let res = await goi(' QuanTri@DatVeXe.test ');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { daDung: true });
+
+  res = await goi('chua-ai-dung@tai-khoan.test');
+  assert.deepEqual(res.body, { daDung: false });
+
+  res = await goi('abc');
+  assert.equal(res.status, 400);
+  assert.equal(res.body.loi.truong.email, 'Email không hợp lệ');
+});
+
 // Đặt cuối file: bộ đếm giới hạn dùng chung cả tiến trình test
 test('Giới hạn số lần gọi: gửi form đăng nhập quá 10 lần trong 15 phút thì báo 429', async () => {
   const phien = taoPhien();
@@ -379,4 +698,26 @@ test('Giới hạn số lần gọi: gửi form đăng nhập quá 10 lần tron
   assert.equal(res.status, 429);
   assert.match(res.text, /Bạn thử đăng nhập quá nhiều lần/);
   assert.ok(res.headers.ratelimit, 'có header RateLimit');
+});
+
+test('Giới hạn số lần gọi: AJAX kiểm tra email cần token CSRF và tối đa 30 lần trong 15 phút', async () => {
+  const phien = taoPhien();
+  const token = layCsrf((await phien.get('/dang-ky')).text);
+  const goi = (coToken = true) => {
+    const yeuCau = phien
+      .post('/api/dang-ky/kiem-tra-email')
+      .set(...BAT_BAO_MAT)
+      .set('Accept', 'application/json');
+    if (coToken) yeuCau.set('x-csrf-token', token);
+    return yeuCau.send({ email: 'do-email@tai-khoan.test' });
+  };
+
+  let res = await goi(false);
+  assert.equal(res.status, 403);
+  assert.equal(res.body.loi.ma, 'CSRF');
+
+  for (let lan = 1; lan <= 30; lan += 1) assert.equal((await goi()).status, 200, `lần ${lan}`);
+  res = await goi();
+  assert.equal(res.status, 429);
+  assert.equal(res.body.loi.ma, 'QUA_NHIEU_YEU_CAU');
 });

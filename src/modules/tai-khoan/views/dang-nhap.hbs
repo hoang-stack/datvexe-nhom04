@@ -1,6 +1,6 @@
 {{!-- T03 Đăng nhập (Hoàng). Bố cục theo Figma, section Hoàng: cột giới thiệu bên trái (ẩn trên điện thoại),
       thẻ form bên phải. Trạng thái: mặc định, nhập sai (loi._chung), khóa tạm (khoaTam), chưa xác thực (chuaXacThuc). --}}
-<div class="row justify-content-center align-items-start g-5 py-lg-4">
+<div class="row justify-content-center align-items-start g-4 g-lg-5 py-lg-4">
   <div class="col-lg-6 d-none d-lg-block">
     <p class="text-uppercase text-body-secondary fw-bold small mb-2">Tài khoản {{tenUngDung}}</p>
     <h1 class="display-6 fw-bold mb-3">Chào mừng bạn<br />quay lại</h1>
@@ -29,7 +29,13 @@
         {{/if}}
 
         {{#if chuaXacThuc}}
-          <div class="alert alert-info" role="alert">{{chuaXacThuc}}</div>
+          <div class="alert alert-info" role="alert">
+            <div class="mb-2">{{chuaXacThuc}}</div>
+            <form method="post" action="/dang-ky/gui-lai">
+              {{> form/csrf}}
+              <button type="submit" class="btn btn-sm btn-outline-primary">Gửi lại email xác thực</button>
+            </form>
+          </div>
         {{/if}}
 
         <form method="post" action="/dang-nhap" novalidate>
