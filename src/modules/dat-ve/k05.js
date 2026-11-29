@@ -1,4 +1,4 @@
-const { layDiemDungCuaChuyen, khoaChuyen } = require('../chuyen/dung-chung');
+const { layDiemDungCuaChuyen, khoaChuyen, layChuyen } = require('../chuyen/dung-chung');
 const db = require('../../db');
 const AppError = require('../../lib/AppError');
 
@@ -67,7 +67,7 @@ async function layThongTinK05(ma, phien) {
   kiemTraConHan(datCho);
 
 
-  const [ve, diemDung] = await Promise.all([
+  const [ve, diemDung, chuyen] = await Promise.all([
   db.query(
     `SELECT ma_ghe AS "maGhe", gia
      FROM ve
@@ -76,12 +76,23 @@ async function layThongTinK05(ma, phien) {
     [datCho.id]
   ),
   layDiemDungCuaChuyen(datCho.chuyenId),
+  layChuyen(datCho.chuyenId),
 ]);
+
+  if (!chuyen) {
+    throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN', 'Không tìm thấy chuyến xe.');
+  }
 
   return {
   ...datCho,
   ghe: ve.rows,
   diemDung,
+  tuyenHienThi: `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`,
+  gioKhoiHanhHienThi: new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(chuyen.gioKhoiHanh)),
 };
 }
 

@@ -32,6 +32,7 @@ services:
   app:
     build: .
     environment:
+      VE_QR_SECRET: ${VE_QR_SECRET:?Set_VE_QR_SECRET_in_.env}
       DATABASE_URL: postgres://datvexe:datvexe_dev@db:5432/datvexe
       SESSION_SECRET: chi-dung-de-demo-doi-khi-trien-khai-that
       APP_URL: http://localhost:3000
