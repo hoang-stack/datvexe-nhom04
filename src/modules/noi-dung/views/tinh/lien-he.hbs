@@ -1,0 +1,35 @@
+{{!-- S04 Liên hệ (Tailwind): gửi email qua Mailpit. Partial form/* là Bootstrap nên trang này tự viết ô nhập. --}}
+<h1 class="text-3xl font-bold">Liên hệ</h1>
+<p class="mt-2 mb-6 text-slate-600">Gửi câu hỏi, nhà xe trả lời qua email trong giờ hành chính.</p>
+<div class="grid gap-8 md:grid-cols-3">
+  <form class="md:col-span-2" method="post" action="/lien-he" novalidate>
+    {{> form/csrf}}
+    {{#if loi._chung}}<div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-red-800" role="alert">{{loi._chung}}</div>{{/if}}
+    <div class="mb-4">
+      <label class="mb-1 block font-medium" for="o-hoTen">Họ tên <span class="text-red-600">*</span></label>
+      <input class="w-full rounded-md border px-3 py-2 {{#if loi.hoTen}}border-red-500{{else}}border-slate-300{{/if}}" id="o-hoTen" name="hoTen" autocomplete="name" value="{{duLieu.hoTen}}" {{#if loi.hoTen}}aria-invalid="true" aria-describedby="loi-hoTen"{{/if}} />
+      {{#if loi.hoTen}}<p class="mt-1 text-sm text-red-600" id="loi-hoTen">{{loi.hoTen}}</p>{{/if}}
+    </div>
+    <div class="mb-4">
+      <label class="mb-1 block font-medium" for="o-email">Email <span class="text-red-600">*</span></label>
+      <input type="email" class="w-full rounded-md border px-3 py-2 {{#if loi.email}}border-red-500{{else}}border-slate-300{{/if}}" id="o-email" name="email" autocomplete="email" value="{{duLieu.email}}" {{#if loi.email}}aria-invalid="true" aria-describedby="loi-email"{{/if}} />
+      {{#if loi.email}}<p class="mt-1 text-sm text-red-600" id="loi-email">{{loi.email}}</p>{{/if}}
+    </div>
+    <div class="mb-4">
+      <label class="mb-1 block font-medium" for="o-noiDung">Nội dung <span class="text-red-600">*</span></label>
+      <textarea class="w-full rounded-md border px-3 py-2 {{#if loi.noiDung}}border-red-500{{else}}border-slate-300{{/if}}" id="o-noiDung" name="noiDung" rows="6" {{#if loi.noiDung}}aria-invalid="true" aria-describedby="loi-noiDung"{{/if}}>{{duLieu.noiDung}}</textarea>
+      {{#if loi.noiDung}}<p class="mt-1 text-sm text-red-600" id="loi-noiDung">{{loi.noiDung}}</p>
+      {{else}}<p class="mt-1 text-sm text-slate-500">Tối thiểu 10 ký tự</p>{{/if}}
+    </div>
+    <button class="cursor-pointer rounded-md bg-blue-700 px-8 py-3 font-semibold text-white hover:bg-blue-800" type="submit">Gửi</button>
+  </form>
+  <aside class="h-fit rounded-xl border border-slate-200 bg-slate-50 p-6">
+    <h2 class="mb-4 text-lg font-semibold">Thông tin nhà xe</h2>
+    <dl class="space-y-3 text-sm">
+      <div><dt class="text-slate-500">Tổng đài</dt><dd>1900 0000 (số mẫu)</dd></div>
+      <div><dt class="text-slate-500">Email</dt><dd>{{emailLienHe}}</dd></div>
+      <div><dt class="text-slate-500">Văn phòng</dt><dd>Đường Phạm Ngũ Lão, Quận 1, TP. Hồ Chí Minh (địa chỉ mẫu)</dd></div>
+    </dl>
+    <p class="mt-4 text-sm">Xem thêm <a class="text-blue-700 underline" href="/hoi-dap">câu hỏi thường gặp</a></p>
+  </aside>
+</div>

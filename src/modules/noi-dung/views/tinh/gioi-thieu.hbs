@@ -1,0 +1,37 @@
+{{!-- S01 Giới thiệu (Tailwind). Số bến, tuyến, xe đếm từ CSDL lúc mở trang. --}}
+<section class="mb-10 rounded-2xl bg-blue-700 px-6 py-12 text-white md:px-12">
+  <h1 class="text-3xl font-bold md:text-4xl">Giới thiệu</h1>
+  <p class="mt-4 max-w-2xl text-lg text-blue-100">
+    {{tenUngDung}} là website đặt vé xe liên tỉnh: tìm chuyến, chọn ghế, thanh toán và nhận vé điện tử ngay trên điện thoại.
+  </p>
+  <a class="mt-6 inline-block rounded-md bg-white px-5 py-3 font-semibold text-blue-700 hover:bg-blue-50" href="/tim-chuyen">Tìm chuyến</a>
+</section>
+
+<section class="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Con số">
+  {{#each conSo}}
+    <div class="rounded-xl border border-slate-200 bg-slate-50 px-6 py-5">
+      <div class="text-3xl font-bold text-blue-700">{{so}}</div>
+      <div class="text-slate-600">{{nhan}}</div>
+    </div>
+  {{/each}}
+</section>
+
+<section class="mb-10">
+  <h2 class="mb-4 text-2xl font-semibold">Vì sao chọn chúng tôi</h2>
+  <ul class="grid gap-4 md:grid-cols-3">
+    <li class="rounded-xl border border-slate-200 p-5">
+      <h3 class="font-semibold">Giữ ghế 10 phút</h3>
+      <p class="mt-1 text-sm text-slate-600">Ghế bạn chọn được giữ trong lúc nhập thông tin và thanh toán, không sợ người khác đặt mất.</p>
+    </li>
+    <li class="rounded-xl border border-slate-200 p-5">
+      <h3 class="font-semibold">Vé điện tử có mã QR</h3>
+      <p class="mt-1 text-sm text-slate-600">Đưa mã QR trên điện thoại cho nhân viên soát vé, không cần in vé giấy.</p>
+    </li>
+    <li class="rounded-xl border border-slate-200 p-5">
+      <h3 class="font-semibold">Hủy vé trực tuyến</h3>
+      <p class="mt-1 text-sm text-slate-600">Hủy theo <a class="text-blue-700 underline" href="/chinh-sach/huy-ve">chính sách hủy vé</a>, không phải ra bến.</p>
+    </li>
+  </ul>
+</section>
+
+<p class="text-sm text-slate-500">Website là đồ án môn học, dữ liệu bến, tuyến, xe là dữ liệu giả lập để demo.</p>
