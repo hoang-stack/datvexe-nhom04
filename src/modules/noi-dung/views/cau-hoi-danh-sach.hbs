@@ -1,0 +1,39 @@
+{{!-- Q10 Câu hỏi thường gặp: gom theo nhóm, kéo thả hoặc nút lên/xuống để đổi thứ tự trong nhóm, lưu bằng AJAX --}}
+{{> noi-dung/tab-noi-dung tab="cau-hoi"}}
+<div class="d-flex justify-content-end mb-2">
+  <a class="btn btn-primary" href="/quan-tri/noi-dung/cau-hoi/them"><i class="bi bi-plus-lg"></i> Thêm câu hỏi</a>
+</div>
+<div data-faq>
+  {{#each dsNhom}}
+    <h2 class="h6 text-uppercase text-body-secondary mt-3">{{nhom}}</h2>
+    <ul class="list-group shadow-sm" data-nhom>
+      {{#each cauHoi}}
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" draggable="true" data-id="{{id}}">
+          <i class="bi bi-grip-vertical text-body-secondary" aria-hidden="true"></i>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold" data-ten>{{cauHoi}}</div>
+            <div class="small text-body-secondary text-truncate">{{traLoi}}</div>
+          </div>
+          <div class="text-nowrap">
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-len aria-label="Đưa lên"><i class="bi bi-arrow-up"></i></button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-xuong aria-label="Đưa xuống"><i class="bi bi-arrow-down"></i></button>
+            <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/noi-dung/cau-hoi/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+            <form method="post" action="/quan-tri/noi-dung/cau-hoi/{{id}}/xoa" class="d-inline" data-xac-nhan="Xóa câu hỏi {{cauHoi}}? Không khôi phục được.">
+              {{> form/csrf}}
+              <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+            </form>
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    <p class="text-center text-body-secondary py-5">Chưa có câu hỏi nào</p>
+  {{/each}}
+  {{#if dsNhom}}
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+      <button class="btn btn-primary" type="button" data-luu disabled>Lưu thứ tự</button>
+      <span class="small text-body-secondary">Kéo từng dòng (hoặc bấm mũi tên) để đổi thứ tự trong nhóm, rồi bấm Lưu thứ tự.</span>
+    </div>
+    <div data-ket-qua role="status" hidden></div>
+  {{/if}}
+</div>

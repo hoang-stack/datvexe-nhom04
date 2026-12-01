@@ -8,7 +8,7 @@ const { taoSlug } = require('../../lib/dinh-dang');
 const { doiLoiCsdl } = require('../../lib/loi-csdl');
 const phanTrang = require('../../lib/phan-trang');
 const { xoaAnh, boAnhVuaTai } = require('./anh');
-const { layTinMoi, layKhuyenMaiDangChay } = require('./dung-chung');
+const { layChinhSach, layTinMoi, layKhuyenMaiDangChay } = require('./dung-chung');
 const truyVan = require('./truy-van');
 
 const laId = (giaTri) =>
@@ -282,7 +282,165 @@ async function khuyenMai(req, res) {
   });
 }
 
+// ---------- Q10 Câu hỏi thường gặp (quản trị) ----------
+
+const DUONG_DAN_NOI_DUNG = '/quan-tri/noi-dung';
+const CHA_NOI_DUNG = [{ ten: 'FAQ và chính sách', url: DUONG_DAN_NOI_DUNG }];
+
+async function danhSachCauHoi(req, res) {
+  res.render('noi-dung/views/cau-hoi-danh-sach', {
+    layout: 'quan-tri',
+    tieuDe: 'FAQ và chính sách',
+    dsNhom: await truyVan.cauHoiTheoNhom(),
+    js: ['/js/sap-cau-hoi.js'],
+  });
+}
+
+/** Dữ liệu chung của form thêm/sửa câu hỏi */
+async function duLieuFormCauHoi(req) {
+  const laSua = Boolean(req.params.id);
+  const cauHoi = laSua ? await truyVan.layCauHoi(docId(req, 'câu hỏi')) : null;
+  if (laSua && !cauHoi) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy câu hỏi');
+  const goc = `${DUONG_DAN_NOI_DUNG}/cau-hoi`;
+  return {
+    layout: 'quan-tri',
+    tieuDe: laSua ? 'Sửa câu hỏi' : 'Thêm câu hỏi',
+    duongDanCha: CHA_NOI_DUNG,
+    hanhDong: laSua ? `${goc}/${req.params.id}` : goc,
+    cauHoi,
+    dsTenNhom: (await truyVan.cauHoiTheoNhom()).map((n) => n.nhom),
+  };
+}
+
+async function formCauHoi(req, res) {
+  res.render('noi-dung/views/cau-hoi-form', await duLieuFormCauHoi(req));
+}
+
+/** POST /quan-tri/noi-dung/cau-hoi (thêm) và /quan-tri/noi-dung/cau-hoi/:id (sửa) */
+async function luuCauHoi(req, res) {
+  if (!req.params.id) await truyVan.themCauHoi(req.duLieu);
+  else if (!(await truyVan.suaCauHoi(docId(req, 'câu hỏi'), req.duLieu)))
+    throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy câu hỏi');
+  req.thongBao('thanh-cong', `Đã lưu câu hỏi "${req.duLieu.cauHoi}"`);
+  res.redirect(DUONG_DAN_NOI_DUNG);
+}
+
+async function xoaCauHoi(req, res) {
+  const daXoa = await truyVan.xoaCauHoi(docId(req, 'câu hỏi'));
+  if (!daXoa) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy câu hỏi');
+  req.thongBao('thanh-cong', `Đã xóa câu hỏi "${daXoa.cauHoi}"`);
+  res.redirect(DUONG_DAN_NOI_DUNG);
+}
+
+/** POST /api/quan-tri/cau-hoi/thu-tu */
+async function luuThuTuCauHoiApi(req, res) {
+  if (!(await truyVan.luuThuTuCauHoi(req.duLieu.ids)))
+    throw new AppError(409, 'DU_LIEU_CU', 'Danh sách vừa thay đổi, vui lòng tải lại trang');
+  res.json({ thongBao: 'Đã lưu thứ tự' });
+}
+
+// ---------- Q10 Chính sách (quản trị) ----------
+
+const DUONG_DAN_CS = `${DUONG_DAN_NOI_DUNG}/chinh-sach`;
+const VIEW_CS = 'noi-dung/views/chinh-sach-quan-tri';
+// Trang khác (K03, chân trang) và dữ liệu mẫu đang liên kết tới nên không cho xóa
+const CS_GOC = ['huy-ve', 'hoan-tien', 'hanh-ly', 'bao-mat'];
+
+/** Không có slug (hoặc 'them') là thêm mới */
+async function duLieuFormChinhSach(req) {
+  const { slug } = req.params;
+  const chinhSach = slug ? await layChinhSach(slug) : null;
+  if (slug && !chinhSach) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chính sách');
+  return {
+    layout: 'quan-tri',
+    tieuDe: slug ? 'Chính sách' : 'Thêm chính sách',
+    duongDanCha: CHA_NOI_DUNG,
+    hanhDong: slug ? `${DUONG_DAN_CS}/${slug}` : DUONG_DAN_CS,
+    dsChinhSach: await truyVan.danhSachChinhSach(),
+    slugDangSua: slug,
+    chinhSach,
+    xoaDuoc: Boolean(slug) && !CS_GOC.includes(slug),
+    css: CSS_SOAN,
+    js: [JS_SOAN],
+  };
+}
+
+/** GET /quan-tri/noi-dung/chinh-sach: mở chính sách đầu tiên */
+async function moChinhSach(req, res) {
+  const [dau] = await truyVan.danhSachChinhSach();
+  res.redirect(`${DUONG_DAN_CS}/${dau ? dau.slug : 'them'}`);
+}
+
+async function formChinhSach(req, res) {
+  res.render(VIEW_CS, await duLieuFormChinhSach(req));
+}
+
+/** POST /quan-tri/noi-dung/chinh-sach (thêm) và .../chinh-sach/:slug (sửa, giữ nguyên đường dẫn) */
+async function luuChinhSach(req, res) {
+  let { slug } = req.params;
+  if (slug) {
+    if (!(await truyVan.suaChinhSach(slug, req.duLieu)))
+      throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chính sách');
+  } else {
+    slug = taoSlug(req.duLieu.tieuDe);
+    try {
+      await truyVan.themChinhSach({ ...req.duLieu, slug });
+    } catch (loi) {
+      const loiO = { tieuDe: loiTrung(loi) };
+      return res
+        .status(409)
+        .render(VIEW_CS, { ...(await duLieuFormChinhSach(req)), loi: loiO, duLieu: req.body });
+    }
+  }
+  req.thongBao('thanh-cong', `Đã lưu "${req.duLieu.tieuDe}"`);
+  return res.redirect(`${DUONG_DAN_CS}/${slug}`);
+}
+
+async function xoaChinhSach(req, res) {
+  const { slug } = req.params;
+  if (CS_GOC.includes(slug))
+    throw new AppError(409, 'DANG_DUOC_DUNG', 'Chính sách này đang được các trang khác dùng');
+  const daXoa = await truyVan.xoaChinhSach(slug);
+  if (!daXoa) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chính sách');
+  req.thongBao('thanh-cong', `Đã xóa "${daXoa.tieuDe}"`);
+  res.redirect(DUONG_DAN_CS);
+}
+
+// ---------- S02 Chính sách, S03 Hỏi đáp (khách) ----------
+
+async function chinhSach(req, res) {
+  const cs = await layChinhSach(req.params.slug);
+  if (!cs) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy trang bạn yêu cầu');
+  res.render('noi-dung/views/tinh/chinh-sach', {
+    layout: 'tinh',
+    tieuDe: cs.tieuDe,
+    chinhSach: cs,
+    dsChinhSach: await truyVan.danhSachChinhSach(),
+  });
+}
+
+async function hoiDap(req, res) {
+  res.render('noi-dung/views/tinh/hoi-dap', {
+    layout: 'tinh',
+    tieuDe: 'Câu hỏi thường gặp',
+    dsNhom: await truyVan.cauHoiTheoNhom(),
+  });
+}
+
 module.exports = {
+  danhSachCauHoi,
+  duLieuFormCauHoi,
+  formCauHoi,
+  luuCauHoi,
+  xoaCauHoi,
+  luuThuTuCauHoiApi,
+  duLieuFormChinhSach,
+  moChinhSach,
+  formChinhSach,
+  luuChinhSach,
+  xoaChinhSach,
+  chinhSach,
+  hoiDap,
   danhSachKhuyenMai,
   formKhuyenMai,
   formKhuyenMaiSai,
