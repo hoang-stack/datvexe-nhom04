@@ -8,11 +8,13 @@
     <h2 class="h6 text-uppercase text-body-secondary mt-3">{{nhom}}</h2>
     <ul class="list-group shadow-sm" data-nhom>
       {{#each cauHoi}}
-        <li class="list-group-item d-flex flex-wrap align-items-center gap-2" draggable="true" data-id="{{id}}">
-          <i class="bi bi-grip-vertical text-body-secondary" aria-hidden="true"></i>
-          <div class="flex-grow-1 min-w-0">
-            <div class="fw-semibold" data-ten>{{cauHoi}}</div>
-            <div class="small text-body-secondary text-truncate">{{traLoi}}</div>
+        <li class="list-group-item d-flex flex-column flex-lg-row align-items-lg-center gap-2" draggable="true" data-id="{{id}}">
+          <div class="d-flex align-items-center gap-2 flex-grow-1 overflow-hidden">
+            <i class="bi bi-grip-vertical text-body-secondary" aria-hidden="true"></i>
+            <div class="overflow-hidden">
+              <div class="fw-semibold" data-ten>{{cauHoi}}</div>
+              <div class="small text-body-secondary text-truncate">{{traLoi}}</div>
+            </div>
           </div>
           <div class="text-nowrap">
             <button class="btn btn-sm btn-outline-secondary" type="button" data-len aria-label="Đưa lên"><i class="bi bi-arrow-up"></i></button>
