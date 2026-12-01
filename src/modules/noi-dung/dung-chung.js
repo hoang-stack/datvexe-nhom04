@@ -67,11 +67,11 @@ async function layChinhSach(slug) {
 /**
  * Khuyến mãi đang trong thời gian chạy, cho trang chủ K01 (Trúc Đào).
  * @returns {Promise<Array<{id:number, tieuDe:string, moTa:string, anh:string|null,
- *   tuNgay:string, denNgay:string}>>}  tuNgay, denNgay dạng 'YYYY-MM-DD'
+ *   tuNgay:string, denNgay:string}>>}  tuNgay, denNgay dạng 'YYYY-MM-DD'; anh dạng '/uploads/...'
  */
 async function layKhuyenMaiDangChay() {
   const { rows } = await db.query(
-    `SELECT id, tieu_de AS "tieuDe", mo_ta AS "moTa", anh, tu_ngay AS "tuNgay", den_ngay AS "denNgay"
+    `SELECT id, tieu_de AS "tieuDe", mo_ta AS "moTa", '/uploads/' || anh AS anh, tu_ngay AS "tuNgay", den_ngay AS "denNgay"
      FROM khuyen_mai
      WHERE trang_thai = 'hien' AND current_date BETWEEN tu_ngay AND den_ngay
      ORDER BY den_ngay, id`,
@@ -83,12 +83,12 @@ async function layKhuyenMaiDangChay() {
  * Tin đã đăng mới nhất, cho trang chủ K01 (Trúc Đào).
  * @param {number} [soLuong=3]
  * @returns {Promise<Array<{id:number, tieuDe:string, slug:string, tomTat:string,
- *   anh:string|null, ngayDang:Date}>>}
+ *   anh:string|null, ngayDang:Date}>>}  anh dạng '/uploads/...'
  */
 async function layTinMoi(soLuong = 3) {
   const gioiHan = Math.min(Math.max(Number.parseInt(soLuong, 10) || 3, 1), 20);
   const { rows } = await db.query(
-    `SELECT id, tieu_de AS "tieuDe", slug, tom_tat AS "tomTat", anh, ngay_dang AS "ngayDang"
+    `SELECT id, tieu_de AS "tieuDe", slug, tom_tat AS "tomTat", '/uploads/' || anh AS anh, ngay_dang AS "ngayDang"
      FROM tin_tuc
      WHERE trang_thai = 'da_dang' AND ngay_dang <= now()
      ORDER BY ngay_dang DESC, id DESC

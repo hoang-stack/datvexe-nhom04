@@ -1,0 +1,12 @@
+{{!-- Ô chọn ảnh có xem trước: {{> noi-dung/o-anh nhan="Ảnh đại diện" anhUrl=tin.anhUrl}}
+      Đặt SAU mọi ô khác trong form multipart (xem src/modules/noi-dung/anh.js). --}}
+<div data-o-anh>
+  <label for="o-anh" class="form-label fw-semibold">{{nhan}}</label>
+  <div class="ratio ratio-16x9 bg-body-tertiary border rounded mb-2 overflow-hidden">
+    <img class="object-fit-cover{{#unless anhUrl}} d-none{{/unless}}" alt="Ảnh xem trước" data-xem-truoc {{#if anhUrl}}src="{{anhUrl}}"{{/if}} />
+    <div class="text-body-secondary small p-2{{#if anhUrl}} d-none{{/if}}" data-chua-co>Chưa có ảnh</div>
+  </div>
+  <input type="file" class="form-control{{#if loiAnh}} is-invalid{{/if}}" id="o-anh" name="anh" accept="image/jpeg,image/png" />
+  <div class="invalid-feedback" data-loi-anh>{{loiAnh}}</div>
+  <div class="form-text">JPG hoặc PNG, tối đa 2 MB{{#if duLieu}}. Form vừa báo lỗi nên cần chọn lại ảnh mới (nếu có).{{/if}}</div>
+</div>

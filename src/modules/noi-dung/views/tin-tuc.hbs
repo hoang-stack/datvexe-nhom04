@@ -1,0 +1,18 @@
+{{!-- K09 Danh sách tin: nút Xem thêm tải trang kế tiếp bằng AJAX (public/js/tin-tuc.js) --}}
+<h1 class="h3 mb-1">Tin tức</h1>
+<p class="text-body-secondary">Thông báo mới từ nhà xe</p>
+
+{{#if danhSach}}
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4" data-ds-tin>
+    {{#each danhSach}}{{> noi-dung/the-tin}}{{/each}}
+  </div>
+  <div class="text-center mt-4" aria-live="polite">
+    {{#if (lonHon trang 1)}}<a class="btn btn-outline-secondary" href="/tin-tuc">Về trang đầu</a>{{/if}}
+    {{#if trangSau}}
+      <a class="btn btn-outline-primary" href="/tin-tuc?trang={{trangSau}}" data-xem-them="{{trangSau}}">Xem thêm tin</a>
+    {{/if}}
+    <div class="small text-danger mt-2" data-loi hidden></div>
+  </div>
+{{else}}
+  <p class="text-center text-body-secondary py-5"><i class="bi bi-inbox fs-3 d-block mb-2"></i>Chưa có tin nào</p>
+{{/if}}

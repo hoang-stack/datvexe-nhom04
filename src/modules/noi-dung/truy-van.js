@@ -2,4 +2,126 @@
 // Luôn dùng tham số $1, $2; thao tác nhiều bảng dùng db.giaoDich(...).
 // Cần dữ liệu bảng của người khác thì gọi hàm trong dung-chung.js của module đó.
 
-module.exports = {};
+const db = require('../../db');
+const { dangKyThongBaoLoi } = require('../../lib/loi-csdl');
+
+dangKyThongBaoLoi({ tin_tuc_slug_key: 'Đường dẫn này đã có, vui lòng đổi tiêu đề' });
+
+// ---------- Tin tức (Q08, K09) ----------
+
+// anh: tên file trong uploads/, anhUrl: đường dẫn để hiện ảnh
+const COT_TIN = `id, tieu_de AS "tieuDe", slug, tom_tat AS "tomTat", anh, '/uploads/' || anh AS "anhUrl",
+  trang_thai AS "trangThai", ngay_dang AS "ngayDang"`;
+
+function dieuKienTin({ q, trangThai }) {
+  const dieuKien = [];
+  const thamSo = [];
+  if (q) {
+    thamSo.push(q);
+    dieuKien.push(`bo_dau(tieu_de) LIKE '%' || bo_dau($${thamSo.length}) || '%'`);
+  }
+  if (trangThai) {
+    thamSo.push(trangThai);
+    dieuKien.push(`trang_thai = $${thamSo.length}`);
+  }
+  return { where: dieuKien.length ? `WHERE ${dieuKien.join(' AND ')}` : '', thamSo };
+}
+
+async function demTin(loc) {
+  const { where, thamSo } = dieuKienTin(loc);
+  const { rows } = await db.query(`SELECT count(*) AS tong FROM tin_tuc ${where}`, thamSo);
+  return rows[0].tong;
+}
+
+/** Danh sách quản trị: tin nháp lên đầu, rồi tin mới đăng trước */
+async function danhSachTin(loc, { limit, offset }) {
+  const { where, thamSo } = dieuKienTin(loc);
+  const n = thamSo.length;
+  const { rows } = await db.query(
+    `SELECT ${COT_TIN} FROM tin_tuc ${where}
+     ORDER BY ngay_dang DESC NULLS FIRST, id DESC LIMIT $${n + 1} OFFSET $${n + 2}`,
+    [...thamSo, limit, offset],
+  );
+  return rows;
+}
+
+async function layTin(id) {
+  const { rows } = await db.query(
+    `SELECT ${COT_TIN}, noi_dung AS "noiDung" FROM tin_tuc WHERE id = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+async function themTin({ tieuDe, slug, tomTat, noiDung, anh, trangThai }) {
+  const { rows } = await db.query(
+    `INSERT INTO tin_tuc (tieu_de, slug, tom_tat, noi_dung, anh, trang_thai, ngay_dang)
+     VALUES ($1, $2, $3, $4, $5, $6::text, CASE WHEN $6::text = 'da_dang' THEN now() END)
+     RETURNING id`,
+    [tieuDe, slug, tomTat, noiDung, anh, trangThai],
+  );
+  return rows[0].id;
+}
+
+/**
+ * Sửa tin. Tin đang đăng thì giữ nguyên đường dẫn (link đã gửi đi vẫn mở được) và ngày đăng;
+ * tin nháp thì đường dẫn đổi theo tiêu đề, bấm Đăng thì ngày đăng là lúc bấm.
+ */
+async function suaTin(id, { tieuDe, slug, tomTat, noiDung, anh, trangThai }) {
+  const { rowCount } = await db.query(
+    `UPDATE tin_tuc SET
+       tieu_de = $2, tom_tat = $4, noi_dung = $5, anh = $6, trang_thai = $7::text,
+       slug = CASE WHEN trang_thai = 'da_dang' THEN slug ELSE $3 END,
+       ngay_dang = CASE WHEN $7::text = 'nhap' THEN NULL
+                        WHEN trang_thai = 'da_dang' THEN ngay_dang ELSE now() END
+     WHERE id = $1`,
+    [id, tieuDe, slug, tomTat, noiDung, anh, trangThai],
+  );
+  return rowCount > 0;
+}
+
+/** Trả { tieuDe, anh } của tin vừa xóa, null nếu không có */
+async function xoaTin(id) {
+  const { rows } = await db.query(
+    'DELETE FROM tin_tuc WHERE id = $1 RETURNING tieu_de AS "tieuDe", anh',
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+// Khách chỉ xem được tin đã đăng (QT19)
+const DA_DANG = `trang_thai = 'da_dang' AND ngay_dang <= now()`;
+
+async function demTinDaDang() {
+  const { rows } = await db.query(`SELECT count(*) AS tong FROM tin_tuc WHERE ${DA_DANG}`);
+  return rows[0].tong;
+}
+
+async function danhSachTinDaDang({ limit, offset }) {
+  const { rows } = await db.query(
+    `SELECT ${COT_TIN} FROM tin_tuc WHERE ${DA_DANG}
+     ORDER BY ngay_dang DESC, id DESC LIMIT $1 OFFSET $2`,
+    [limit, offset],
+  );
+  return rows;
+}
+
+async function layTinDaDang(slug) {
+  const { rows } = await db.query(
+    `SELECT ${COT_TIN}, noi_dung AS "noiDung" FROM tin_tuc WHERE slug = $1 AND ${DA_DANG}`,
+    [slug],
+  );
+  return rows[0] ?? null;
+}
+
+module.exports = {
+  demTin,
+  danhSachTin,
+  layTin,
+  themTin,
+  suaTin,
+  xoaTin,
+  demTinDaDang,
+  danhSachTinDaDang,
+  layTinDaDang,
+};

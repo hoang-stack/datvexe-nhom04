@@ -1,0 +1,45 @@
+{{!-- Q08 Viết/sửa tin. Form có ảnh nên gửi token CSRF trên đường dẫn (xem tai-khoan/bao-mat.js).
+      Nút đầu tiên trong form là nút trình duyệt dùng khi bấm Enter, nên tin chưa đăng thì để Lưu nháp trước. --}}
+<h1 class="h3 mb-3">{{tieuDe}}</h1>
+<form method="post" action="{{hanhDong}}?_csrf={{csrfToken}}" enctype="multipart/form-data" novalidate>
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          {{> form/csrf}}
+          {{> form/loi-chung}}
+          {{> form/o-nhap ten="tieuDe" nhan="Tiêu đề" batBuoc=true giaTri=tin.tieuDe}}
+          <p class="form-text">
+            {{#if dangDang}}Đường dẫn: /tin-tuc/{{tin.slug}} (tin đang đăng nên giữ nguyên khi đổi tiêu đề)
+            {{else}}Đường dẫn tự tạo từ tiêu đề{{#if tin}}, hiện là /tin-tuc/{{tin.slug}}{{/if}}{{/if}}
+          </p>
+          {{> form/o-van-ban ten="tomTat" nhan="Tóm tắt" soDong=2 batBuoc=true giaTri=tin.tomTat huongDan="Hiện ở trang chủ và danh sách tin, tối đa 300 ký tự"}}
+          {{> noi-dung/soan-noi-dung ten="noiDung" nhan="Nội dung" giaTri=tin.noiDung}}
+          <div class="d-flex flex-wrap gap-2">
+            {{#if dangDang}}
+              <button class="btn btn-primary" type="submit" name="trangThai" value="da_dang"><i class="bi bi-check-lg"></i> Lưu thay đổi</button>
+              <button class="btn btn-outline-warning" type="submit" name="trangThai" value="nhap">Gỡ xuống nháp</button>
+            {{else}}
+              <button class="btn btn-outline-primary order-2" type="submit" name="trangThai" value="nhap">Lưu nháp</button>
+              <button class="btn btn-primary order-1" type="submit" name="trangThai" value="da_dang"><i class="bi bi-send"></i> Đăng tin</button>
+            {{/if}}
+            <a class="btn btn-outline-secondary order-3" href="/quan-tri/tin-tuc">Hủy</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          {{#if tin.anh}}
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="boAnh" value="1" id="o-boAnh" {{#if duLieu.boAnh}}checked{{/if}} />
+              <label class="form-check-label" for="o-boAnh">Bỏ ảnh hiện tại</label>
+            </div>
+          {{/if}}
+          {{> noi-dung/o-anh nhan="Ảnh đại diện" anhUrl=tin.anhUrl}}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
