@@ -1,5 +1,4 @@
-{{!-- K02 Tìm chuyến (trang khung): form tìm + danh sách thẻ chuyến.
-      Trúc Đào bổ sung bộ lọc, sắp xếp, gợi ý địa điểm khi làm K02 đầy đủ. --}}
+{{!-- K02 Tìm chuyến: form tìm, bộ lọc, sắp xếp (AJAX + chạy không cần JS), danh sách thẻ chuyến --}}
 <h1 class="h3 mb-4">Tìm chuyến</h1>
 
 <form method="get" action="/tim-chuyen" class="card card-body shadow-sm mb-4" novalidate>
@@ -17,14 +16,52 @@
 </form>
 
 {{#if daTim}}
-  {{#each danhSach}}
-    {{> the-chuyen this}}
-  {{else}}
-    <div class="text-center text-body-secondary py-5">
-      <i class="bi bi-inbox fs-3 d-block mb-2"></i>
-      Không có chuyến phù hợp, hãy thử đổi ngày hoặc điểm đến.
+  <form method="get" action="/tim-chuyen" id="formLocChuyen" class="card card-body shadow-sm mb-4">
+    <input type="hidden" name="diemDi" value="{{duLieu.diemDi}}" />
+    <input type="hidden" name="diemDen" value="{{duLieu.diemDen}}" />
+    <input type="hidden" name="ngay" value="{{duLieu.ngay}}" />
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label small mb-1" for="locKhungGio">Khung giờ</label>
+        <select id="locKhungGio" name="khungGio" class="form-select form-select-sm">
+          <option value="">Mọi khung giờ</option>
+          {{#each dsKhungGio}}
+            <option value="{{giaTri}}" {{chon giaTri ../loc.khungGio}}>{{nhan}}</option>
+          {{/each}}
+        </select>
+      </div>
+      <div class="col-6 col-sm-3 col-lg-2">
+        <label class="form-label small mb-1" for="locGiaTu">Giá từ (₫)</label>
+        <input id="locGiaTu" type="number" name="giaTu" min="0" step="10000" value="{{loc.giaTu}}" class="form-control form-control-sm" placeholder="0" />
+      </div>
+      <div class="col-6 col-sm-3 col-lg-2">
+        <label class="form-label small mb-1" for="locGiaDen">Giá đến (₫)</label>
+        <input id="locGiaDen" type="number" name="giaDen" min="0" step="10000" value="{{loc.giaDen}}" class="form-control form-control-sm" placeholder="500000" />
+      </div>
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label small mb-1" for="locLoaiXe">Loại xe</label>
+        <select id="locLoaiXe" name="loaiXe" class="form-select form-select-sm">
+          <option value="">Mọi loại xe</option>
+          {{#each dsLoaiXe}}
+            <option value="{{this}}" {{chon this ../loc.loaiXe}}>{{this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      <div class="col-8 col-sm-4 col-lg-3">
+        <label class="form-label small mb-1" for="locSapXep">Sắp xếp</label>
+        <select id="locSapXep" name="sapXep" class="form-select form-select-sm">
+          {{#each dsSapXep}}
+            <option value="{{giaTri}}" {{chon giaTri ../loc.sapXep}}>{{nhan}}</option>
+          {{/each}}
+        </select>
+      </div>
+      <div class="col-4 col-sm-2 col-lg-1">
+        <button class="btn btn-outline-primary btn-sm w-100" type="submit">Lọc</button>
+      </div>
     </div>
-  {{/each}}
-{{else}}
-  <p class="text-body-secondary">Nhập điểm đi, điểm đến và ngày đi để xem các chuyến còn chỗ.</p>
+  </form>
 {{/if}}
+
+<div id="khungKetQuaTim">
+  {{> chuyen/ket-qua-tim}}
+</div>
