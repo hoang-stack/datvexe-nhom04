@@ -74,7 +74,7 @@ async function layKhuyenMaiDangChay() {
     `SELECT id, tieu_de AS "tieuDe", mo_ta AS "moTa", '/uploads/' || anh AS anh, tu_ngay AS "tuNgay", den_ngay AS "denNgay"
      FROM khuyen_mai
      WHERE trang_thai = 'hien' AND current_date BETWEEN tu_ngay AND den_ngay
-     ORDER BY den_ngay, id`,
+     ORDER BY thu_tu, den_ngay, id`,
   );
   return rows;
 }

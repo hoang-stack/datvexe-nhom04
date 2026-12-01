@@ -1,0 +1,47 @@
+{{!-- Q09 Thêm/sửa khuyến mãi. Form có ảnh nên gửi token CSRF trên đường dẫn (xem tai-khoan/bao-mat.js). --}}
+<h1 class="h3 mb-3">{{tieuDe}}</h1>
+<form method="post" action="{{hanhDong}}?_csrf={{csrfToken}}" enctype="multipart/form-data" novalidate>
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          {{> form/csrf}}
+          {{> form/loi-chung}}
+          {{> form/o-nhap ten="tieuDe" nhan="Tiêu đề" batBuoc=true giaTri=khuyenMai.tieuDe}}
+          {{> form/o-van-ban ten="moTa" nhan="Mô tả" soDong=4 batBuoc=true giaTri=khuyenMai.moTa}}
+          <div class="row">
+            <div class="col-sm-6">{{> form/o-nhap ten="tuNgay" nhan="Từ ngày" kieu="date" batBuoc=true giaTri=khuyenMai.tuNgay}}</div>
+            <div class="col-sm-6">{{> form/o-nhap ten="denNgay" nhan="Đến ngày" kieu="date" batBuoc=true giaTri=khuyenMai.denNgay}}</div>
+          </div>
+          <fieldset class="mb-3">
+            <legend class="form-label fs-6">Hiển thị</legend>
+            {{#each dsHienThi}}
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="trangThai" value="{{giaTri}}" id="hien-thi-{{giaTri}}" {{#if (giong giaTri ../hienThiChon)}}checked{{/if}} />
+                <label class="form-check-label" for="hien-thi-{{giaTri}}">{{nhan}}</label>
+              </div>
+            {{/each}}
+            {{#if loi.trangThai}}<div class="text-danger small">{{loi.trangThai}}</div>{{/if}}
+          </fieldset>
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+            <a class="btn btn-outline-secondary" href="/quan-tri/khuyen-mai">Hủy</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          {{#if khuyenMai.anh}}
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="boAnh" value="1" id="o-boAnh" {{#if duLieu.boAnh}}checked{{/if}} />
+              <label class="form-check-label" for="o-boAnh">Bỏ ảnh hiện tại</label>
+            </div>
+          {{/if}}
+          {{> noi-dung/o-anh nhan="Ảnh khuyến mãi" anhUrl=khuyenMai.anhUrl}}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
