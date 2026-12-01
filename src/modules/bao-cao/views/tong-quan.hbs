@@ -1,0 +1,91 @@
+{{!-- Q01 Tổng quan: 4 ô số liệu hôm nay, biểu đồ doanh thu 7 ngày, danh sách chuyến sắp chạy --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 mb-0">Tổng quan hôm nay</h1>
+  <a class="btn btn-outline-primary btn-sm" href="/quan-tri/bao-cao">
+    <i class="bi bi-bar-chart-line"></i> Xem báo cáo chi tiết
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary mb-1">Vé bán hôm nay</div>
+        <div class="fs-3 fw-semibold">{{homNay.veBan}}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary mb-1">Doanh thu hôm nay</div>
+        <div class="fs-3 fw-semibold text-primary">{{tien homNay.doanhThu}}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary mb-1">Chuyến hôm nay</div>
+        <div class="fs-3 fw-semibold">{{homNay.soChuyen}}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-body-secondary mb-1">Tỉ lệ lấp đầy hôm nay</div>
+        <div class="fs-3 fw-semibold">
+          {{#if homNay.coLapDay}}{{homNay.lapDay}}%{{else}}<span class="fs-5 text-body-secondary">Chưa có</span>{{/if}}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body fw-semibold">Doanh thu 7 ngày gần nhất</div>
+      <div class="card-body">
+        <canvas id="bieuDoDoanhThu" data-du-lieu="{{duLieuJson}}" aria-label="Biểu đồ doanh thu 7 ngày gần nhất"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Chuyến sắp chạy</span>
+        <a class="small text-decoration-none" href="/quan-tri/chuyen">Xem tất cả</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Tuyến</th>
+              <th>Khởi hành</th>
+              <th class="text-end">Còn trống</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each chuyenSapChay}}
+              <tr>
+                <td>
+                  <a class="fw-semibold text-decoration-none" href="/quan-tri/chuyen/{{id}}">{{maTuyen}}</a>
+                  <div class="small text-body-secondary">{{bienSo}}</div>
+                </td>
+                <td class="text-nowrap">
+                  <div>{{gio gioKhoiHanh}}</div>
+                  <div class="small text-body-secondary">{{ngay gioKhoiHanh}}</div>
+                </td>
+                <td class="text-end">{{soGheCon}} ghế</td>
+              </tr>
+            {{else}}
+              {{> dong-trong cot=3 noiDung="Chưa có chuyến sắp chạy"}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
