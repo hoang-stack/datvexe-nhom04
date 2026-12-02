@@ -20,7 +20,7 @@ const {
 const { demGheConTrong, huyMoiDatChoCuaChuyen } = require('../dat-ve/dung-chung');
 const { layChinhSach, layKhuyenMaiDangChay, layTinMoi } = require('../noi-dung/dung-chung');
 const truyVan = require('./truy-van');
-const { timChuyen, layChuyen, layDiemDungCuaChuyen } = require('./dung-chung');
+const { timTuyenKhop, timChuyen, layChuyen, layDiemDungCuaChuyen } = require('./dung-chung');
 
 const homNayVietNam = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -54,7 +54,7 @@ async function goiYDiaDiem(req, res) {
   return res.json(await timDiaDiem(q));
 }
 
-// ---------- K02 Tìm chuyến (trang khung) ----------
+// ---------- K02 Tìm chuyến (bộ lọc, sắp xếp, AJAX, gợi ý ngày gần nhất) ----------
 
 const schemaTimChuyen = z.object({
   diemDi: z.string().trim().min(1),
@@ -62,7 +62,42 @@ const schemaTimChuyen = z.object({
   ngay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-/** K02 (khung): form tìm chuyến + danh sách thẻ chuyến. Chưa tìm thì chỉ hiện form. */
+const KHUNG_GIO = ['sang', 'chieu', 'toi', 'dem'];
+const SAP_XEP = ['gio_som', 'gia_thap', 'gia_cao', 'nhieu_ghe'];
+
+const DS_KHUNG_GIO = [
+  { giaTri: 'sang', nhan: 'Sáng (05:00–11:59)' },
+  { giaTri: 'chieu', nhan: 'Chiều (12:00–17:59)' },
+  { giaTri: 'toi', nhan: 'Tối (18:00–21:59)' },
+  { giaTri: 'dem', nhan: 'Đêm (22:00–04:59)' },
+];
+
+const DS_SAP_XEP = [
+  { giaTri: 'gio_som', nhan: 'Giờ chạy sớm nhất' },
+  { giaTri: 'gia_thap', nhan: 'Giá thấp đến cao' },
+  { giaTri: 'gia_cao', nhan: 'Giá cao đến thấp' },
+  { giaTri: 'nhieu_ghe', nhan: 'Nhiều ghế trống nhất' },
+];
+
+function docBoLoc(query) {
+  const soTien = (v) => (/^\d{1,9}$/.test(v ?? '') ? Number(v) : '');
+  return {
+    khungGio: KHUNG_GIO.includes(query.khungGio) ? query.khungGio : '',
+    giaTu: soTien(query.giaTu),
+    giaDen: soTien(query.giaDen),
+    loaiXe: String(query.loaiXe ?? '')
+      .trim()
+      .slice(0, 40),
+    sapXep: SAP_XEP.includes(query.sapXep) ? query.sapXep : 'gio_som',
+  };
+}
+
+function taoUrlTimChuyen({ diemDi, diemDen, ngay }) {
+  const p = new URLSearchParams({ diemDi, diemDen, ngay });
+  return `/tim-chuyen?${p.toString()}`;
+}
+
+/** K02: form tìm chuyến + bộ lọc, sắp xếp, gợi ý ngày gần nhất; hỗ trợ AJAX */
 async function timChuyenTrang(req, res) {
   const homNay = homNayVietNam();
   const duLieu = {
@@ -70,6 +105,7 @@ async function timChuyenTrang(req, res) {
     diemDen: String(req.query.diemDen ?? '').trim(),
     ngay: String(req.query.ngay ?? '').trim(),
   };
+  const loc = docBoLoc(req.query);
   const daTim = Boolean(duLieu.diemDi || duLieu.diemDen || duLieu.ngay);
   const hopLe = schemaTimChuyen.safeParse(duLieu).success;
   const ngayDaQua = /^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay) && duLieu.ngay < homNay;
@@ -80,15 +116,57 @@ async function timChuyenTrang(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(duLieu.ngay)) loi.ngay = 'Vui lòng chọn ngày đi';
     else if (ngayDaQua) loi.ngay = 'Ngày đi không được ở quá khứ';
   }
+
   const duDieuKien = hopLe && !ngayDaQua;
-  const danhSach = duDieuKien ? await timChuyen(duLieu) : [];
-  res.render('chuyen/views/tim-chuyen', {
+  const coBoLoc = Boolean(loc.khungGio || loc.giaTu !== '' || loc.giaDen !== '' || loc.loaiXe);
+
+  let danhSach = [];
+  let ngayGoiY = null;
+  let urlNgayGoiY = '';
+  if (duDieuKien) {
+    danhSach = await timChuyen({ ...duLieu, loc, sapXep: loc.sapXep });
+    if (!danhSach.length && !coBoLoc) {
+      const tuyenKhop = await timTuyenKhop(duLieu.diemDi, duLieu.diemDen);
+      const ngayGan = await truyVan.timNgayGanNhatTheoTuyen(
+        tuyenKhop.map((t) => t.id),
+        duLieu.ngay,
+      );
+      if (ngayGan && ngayGan !== duLieu.ngay) {
+        const chuyenNgayGan = await timChuyen({ ...duLieu, ngay: ngayGan });
+        if (chuyenNgayGan.length > 0) {
+          ngayGoiY = ngayGan;
+          urlNgayGoiY = taoUrlTimChuyen({ ...duLieu, ngay: ngayGan });
+        }
+      }
+    }
+  }
+
+  const duLieuKetQua = {
+    daTim: duDieuKien,
+    danhSach,
+    coBoLoc,
+    urlBoLoc: duDieuKien ? taoUrlTimChuyen(duLieu) : '/tim-chuyen',
+    ngayGoiY,
+    urlNgayGoiY,
+  };
+
+  res.vary('X-Requested-With');
+  if (req.get('X-Requested-With') === 'XMLHttpRequest') {
+    return res.render('chuyen/views/partials/ket-qua-tim', { layout: false, ...duLieuKetQua });
+  }
+
+  const dsLoaiXe = [...new Set((await layXeHoatDong()).map((x) => x.loaiXe).filter(Boolean))];
+  return res.render('chuyen/views/tim-chuyen', {
     tieuDe: 'Tìm chuyến',
     homNay,
     duLieu,
+    loc,
     loi,
-    daTim: duDieuKien,
-    danhSach,
+    dsKhungGio: DS_KHUNG_GIO,
+    dsSapXep: DS_SAP_XEP,
+    dsLoaiXe,
+    js: ['/js/tim-chuyen.js'],
+    ...duLieuKetQua,
   });
 }
 

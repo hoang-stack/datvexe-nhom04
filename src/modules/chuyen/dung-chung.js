@@ -29,6 +29,14 @@ const SAP_XEP = {
   nhieu_ghe: (a, b) => b.soGheCon - a.soGheCon || new Date(a.gioKhoiHanh) - new Date(b.gioKhoiHanh),
 };
 
+/** Lọc các tuyến hoạt động khớp điểm đi và điểm đến (không dấu) */
+async function timTuyenKhop(diemDi, diemDen) {
+  if (!diemDi || !diemDen) return [];
+  return (await layTuyenHoatDong()).filter(
+    (t) => khop(diemDi, t.tinhDi, t.benDi) && khop(diemDen, t.tinhDen, t.benDen),
+  );
+}
+
 /**
  * Tìm chuyến cho K02 và trợ lý ảo (Hoàng). Chỉ trả chuyến active, còn ghế, chưa tới giờ chạy.
  * @param {object} dieuKien
@@ -43,9 +51,7 @@ const SAP_XEP = {
 async function timChuyen({ diemDi, diemDen, ngay, loc = {}, sapXep = 'gio_som' } = {}) {
   if (!diemDi || !diemDen || !/^\d{4}-\d{2}-\d{2}$/.test(String(ngay ?? ''))) return [];
 
-  const tuyen = (await layTuyenHoatDong()).filter(
-    (t) => khop(diemDi, t.tinhDi, t.benDi) && khop(diemDen, t.tinhDen, t.benDen),
-  );
+  const tuyen = await timTuyenKhop(diemDi, diemDen);
   if (!tuyen.length) return [];
 
   const tuyenMap = new Map(tuyen.map((t) => [t.id, t]));
@@ -192,4 +198,11 @@ async function layDiemDungCuaChuyen(chuyenId) {
  *   gioKhoiHanhNhap:string} | null>}
  */
 const { xeCoChuyenDangBan, khoaChuyen } = truyVan;
-module.exports = { timChuyen, layChuyen, layDiemDungCuaChuyen, xeCoChuyenDangBan, khoaChuyen };
+module.exports = {
+  timTuyenKhop,
+  timChuyen,
+  layChuyen,
+  layDiemDungCuaChuyen,
+  xeCoChuyenDangBan,
+  khoaChuyen,
+};
