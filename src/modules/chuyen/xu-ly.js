@@ -9,7 +9,7 @@ const AppError = require('../../lib/AppError');
 const phanTrang = require('../../lib/phan-trang');
 const { guiMail } = require('../../lib/mail');
 const { ngayGio } = require('../../lib/dinh-dang');
-const { TRANG_THAI } = require('../../lib/trang-thai');
+const { TRANG_THAI, nhanTrangThai, mauTrangThai } = require('../../lib/trang-thai');
 const {
   layTuyenHoatDong,
   layTuyenTheoId,
@@ -317,6 +317,51 @@ async function formThem(req, res) {
   res.render('chuyen/views/chuyen-form', await duLieuForm(req));
 }
 
+async function duLieuFormHangLoat() {
+  return {
+    layout: 'quan-tri',
+    tieuDe: 'Lập lịch hàng loạt',
+    duongDanCha: [{ ten: 'Chuyến và lịch chạy', url: DUONG_DAN }],
+    dsTuyen: (await layTuyenHoatDong()).map((t) => ({ giaTri: t.id, nhan: nhanTuyen(t) })),
+  };
+}
+
+async function formHangLoat(req, res) {
+  res.render('chuyen/views/chuyen-hang-loat', await duLieuFormHangLoat());
+}
+
+async function themHangLoat(req, res) {
+  const { tuyenId, tuNgay, denNgay, cacGio, giaVe } = req.duLieu;
+  const tuyen = await layTuyenTheoId(tuyenId);
+  if (!tuyen || tuyen.trangThai !== 'hoat_dong') {
+    return res.status(400).render('chuyen/views/chuyen-hang-loat', {
+      ...(await duLieuFormHangLoat()),
+      loi: { tuyenId: 'Tuyến này đã ngừng khai thác hoặc không tồn tại' },
+      duLieu: req.body,
+    });
+  }
+
+  const soNgay =
+    Math.round((new Date(`${denNgay}T00:00:00Z`) - new Date(`${tuNgay}T00:00:00Z`)) / 86400000) + 1;
+  const tongDuKien = soNgay * cacGio.length;
+  const ids = await truyVan.themChuyenHangLoat({
+    tuyenId,
+    tuNgay,
+    denNgay,
+    thoiGianPhut: tuyen.thoiGianDuKienPhut,
+    giaVe: giaVe ?? tuyen.giaCoBan,
+    cacGio,
+    diemDung: await layDanhSachDiemDung(tuyenId),
+  });
+  const daTao = ids.length;
+  const boQua = Math.max(tongDuKien - daTao, 0);
+  req.thongBao(
+    'thanh-cong',
+    `Đã tạo ${daTao} chuyến nháp, bỏ qua ${boQua} chuyến trùng hoặc đã qua giờ`,
+  );
+  return res.redirect(DUONG_DAN);
+}
+
 async function formSua(req, res) {
   const du = await duLieuForm(req);
   if (du.chuyen.trangThai !== 'draft') {
@@ -411,6 +456,7 @@ async function duLieuChiTiet(req) {
   ]);
   const tenDiem = new Map(diemTuyen.map((d) => [d.diemId, d]));
   const xe = dsXe.find((x) => x.id === chuyen.xeId);
+  const gioDiMs = new Date(chuyen.gioKhoiHanh).getTime();
   return {
     layout: 'quan-tri',
     tieuDe: `Chuyến ${tuyen?.maTuyen ?? ''} #${chuyen.id}`,
@@ -419,13 +465,17 @@ async function duLieuChiTiet(req) {
     tuyen,
     tenTuyen: nhanTuyen(tuyen),
     xe: chuyen.xeId ? (xe ?? { bienSo: `Xe #${chuyen.xeId}` }) : null,
-    diemDung: diemChuyen.map((d) => ({
+    diemDung: diemChuyen.map((d, idx) => ({
       ...d,
       ten: tenDiem.get(d.diemId)?.ten ?? `Điểm #${d.diemId}`,
       diaChi: tenDiem.get(d.diemId)?.diaChi ?? '',
+      phutTuLucDi: Math.max(0, Math.round((new Date(d.gioDuKien).getTime() - gioDiMs) / 60000)),
+      laDauCuoi: idx === 0 || idx === diemChuyen.length - 1,
     })),
     laNhap: chuyen.trangThai === 'draft',
+    laDangChay: chuyen.trangThai === 'departed',
     coTheHuy: ['draft', 'active'].includes(chuyen.trangThai),
+    js: ['/js/chuyen-chi-tiet.js'],
   };
 }
 
@@ -444,26 +494,137 @@ async function datLaiDiemDung(req, res) {
   res.redirect(`${DUONG_DAN}/${id}`);
 }
 
-async function moBan(req, res) {
+const mangChuoi = (v) => (Array.isArray(v) ? v : v !== undefined && v !== null ? [v] : []);
+
+/** Sửa điểm dừng của chuyến khi còn draft: bỏ bớt điểm giữa và chỉnh số phút từ lúc đi */
+async function suaDiemDung(req, res) {
   const id = docId(req);
   const chuyen = await truyVan.layChuyenQuanTri(id);
   if (!chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
-  const quayLai = (loi) => {
-    req.thongBao('loi', loi);
+  if (chuyen.trangThai !== 'draft') {
+    req.thongBao('loi', 'Chỉ sửa được điểm dừng khi chuyến còn là nháp');
     return res.redirect(`${DUONG_DAN}/${id}`);
-  };
-  if (chuyen.trangThai !== 'draft') return quayLai('Chỉ chuyến nháp mới mở bán được');
-  if (!chuyen.xeId) return quayLai('Chưa gán xe, chọn xe ở bước Sửa rồi mở bán');
-  if (await loiXe(chuyen.xeId)) return quayLai('Xe của chuyến đang bảo trì, hãy chọn xe khác');
+  }
+
+  const diemHienTai = await truyVan.layDiemDungCuaChuyen(id);
+  if (diemHienTai.length < 2) {
+    req.thongBao('loi', 'Chuyến chưa đủ điểm dừng, hãy chép lại từ tuyến');
+    return res.redirect(`${DUONG_DAN}/${id}`);
+  }
+
+  const diemIds = mangChuoi(req.body.diemId).map(Number);
+  const phuts = mangChuoi(req.body.phutTuLucDi).map(Number);
+  const giuSet = new Set(mangChuoi(req.body.giu).map(Number));
+
+  const idDau = diemHienTai[0].diemId;
+  const idCuoi = diemHienTai[diemHienTai.length - 1].diemId;
+  if (!giuSet.has(idDau) || !giuSet.has(idCuoi)) {
+    req.thongBao('loi', 'Không thể bỏ bến đầu và bến cuối');
+    return res.redirect(`${DUONG_DAN}/${id}`);
+  }
+
+  const phutTheoDiem = new Map();
+  for (let i = 0; i < diemIds.length; i += 1) {
+    const phut = phuts[i];
+    if (!Number.isInteger(phut) || phut < 0 || phut > 2880) {
+      req.thongBao('loi', 'Số phút từ lúc đi phải là số nguyên từ 0 đến 2880');
+      return res.redirect(`${DUONG_DAN}/${id}`);
+    }
+    phutTheoDiem.set(diemIds[i], phut);
+  }
+
+  const diemMoi = diemHienTai
+    .filter((d) => giuSet.has(d.diemId))
+    .map((d, idx) => ({
+      diemId: d.diemId,
+      thuTu: idx + 1,
+      phutTuLucDi: phutTheoDiem.get(d.diemId) ?? 0,
+      loai: d.loai,
+    }));
+
+  if (diemMoi.length < 2) {
+    req.thongBao('loi', 'Chuyến cần ít nhất 2 điểm dừng (bến đầu và bến cuối)');
+    return res.redirect(`${DUONG_DAN}/${id}`);
+  }
+
+  const ok = await truyVan.datLaiDiemDung(id, diemMoi);
+  if (ok) req.thongBao('thanh-cong', 'Đã cập nhật điểm dừng và tính lại giờ dự kiến');
+  else req.thongBao('loi', 'Chỉ sửa được điểm dừng khi chuyến còn là nháp');
+  return res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+/** Kiểm tra và mở bán chuyến; trả thông báo lỗi nếu không hợp lệ, hoặc null nếu thành công */
+async function thucHienMoBan(id) {
+  const chuyen = await truyVan.layChuyenQuanTri(id);
+  if (!chuyen) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy chuyến');
+  if (chuyen.trangThai !== 'draft') return 'Chỉ chuyến nháp mới mở bán được';
+  if (!chuyen.xeId) return 'Chưa gán xe, chọn xe ở bước Sửa rồi mở bán';
+  if (await loiXe(chuyen.xeId)) return 'Xe của chuyến đang bảo trì, hãy chọn xe khác';
   if (new Date(chuyen.gioKhoiHanh) <= new Date()) {
-    return quayLai('Giờ khởi hành đã qua, sửa giờ rồi mở bán');
+    return 'Giờ khởi hành đã qua, sửa giờ rồi mở bán';
   }
   if ((await truyVan.layDiemDungCuaChuyen(id)).length < 2) {
-    return quayLai('Chuyến cần ít nhất 2 điểm dừng (điểm đầu và điểm cuối)');
+    return 'Chuyến cần ít nhất 2 điểm dừng (điểm đầu và điểm cuối)';
   }
-  if (!(await truyVan.moBan(id))) return quayLai('Không mở bán được, vui lòng tải lại trang');
+  if (!(await truyVan.moBan(id))) return 'Không mở bán được, vui lòng tải lại trang';
+  return null;
+}
+
+async function moBan(req, res) {
+  const id = docId(req);
+  const loi = await thucHienMoBan(id);
+  if (loi) {
+    req.thongBao('loi', loi);
+    return res.redirect(`${DUONG_DAN}/${id}`);
+  }
   req.thongBao('thanh-cong', 'Đã mở bán chuyến');
-  res.redirect(`${DUONG_DAN}/${id}`);
+  return res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+async function apiMoBan(req, res) {
+  const id = docId(req);
+  const loi = await thucHienMoBan(id);
+  if (loi) throw new AppError(409, 'KHONG_MO_BAN_DUOC', loi);
+  return res.json({
+    id,
+    trangThai: 'active',
+    nhan: nhanTrangThai('chuyen', 'active'),
+    mau: mauTrangThai('chuyen', 'active'),
+    thongBao: 'Đã mở bán chuyến',
+  });
+}
+
+async function denNoi(req, res) {
+  const id = docId(req);
+  const ok = await truyVan.danhDauDenNoi(id);
+  if (!ok) {
+    throw new AppError(
+      409,
+      'CHUYEN_CHUA_KHOI_HANH',
+      'Chỉ chuyến đang chạy mới đánh dấu đã đến nơi được',
+    );
+  }
+  req.thongBao('thanh-cong', 'Đã đánh dấu chuyến hoàn thành');
+  return res.redirect(`${DUONG_DAN}/${id}`);
+}
+
+async function apiDenNoi(req, res) {
+  const id = docId(req);
+  const ok = await truyVan.danhDauDenNoi(id);
+  if (!ok) {
+    throw new AppError(
+      409,
+      'CHUYEN_CHUA_KHOI_HANH',
+      'Chỉ chuyến đang chạy mới đánh dấu đã đến nơi được',
+    );
+  }
+  return res.json({
+    id,
+    trangThai: 'completed',
+    nhan: nhanTrangThai('chuyen', 'completed'),
+    mau: mauTrangThai('chuyen', 'completed'),
+    thongBao: 'Đã đánh dấu chuyến hoàn thành',
+  });
 }
 
 const thoatHtml = (s) =>
@@ -530,13 +691,20 @@ module.exports = {
   chiTietChuyen,
   danhSach,
   duLieuForm,
+  duLieuFormHangLoat,
   duLieuChiTiet,
   formThem,
+  formHangLoat,
   formSua,
   them,
+  themHangLoat,
   sua,
   chiTiet,
+  suaDiemDung,
   datLaiDiemDung,
   moBan,
+  apiMoBan,
+  denNoi,
+  apiDenNoi,
   huy,
 };
