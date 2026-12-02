@@ -10,7 +10,7 @@ const xuLy = require('./xu-ly');
 const router = Router();
 
 router.get('/', xuLy.trangChu);
-router.get('/tim-chuyen', xuLy.timChuyenTrang); // K02: trang khung, chưa có bộ lọc và sắp xếp
+router.get('/tim-chuyen', xuLy.timChuyenTrang);
 router.get('/chuyen/:id', xuLy.chiTietChuyen);
 router.get('/api/goi-y-dia-diem', xuLy.goiYDiaDiem);
 

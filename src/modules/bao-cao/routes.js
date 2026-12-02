@@ -1,7 +1,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
-const { chuaLam } = require('../../lib/chua-lam');
-const { kiemTraForm } = require('../../middlewares/kiem-tra');
+const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
+const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const xuLy = require('./xu-ly');
 
 // Module bao-cao (Trúc Đào): Q01, Q07, Q12
@@ -17,7 +17,45 @@ const schemaHuyDatCho = z.object({
     .max(300, 'Lý do hủy tối đa 300 ký tự'),
 });
 
-router.get('/quan-tri', chuaLam('Q01'));
+const boTrongThanhKhong = (schema) => z.preprocess((v) => (v === '' ? undefined : v), schema);
+
+const schemaBaoCao = z
+  .object({
+    ky: z
+      .enum(['day', 'week', 'month'], { error: 'Kỳ báo cáo chỉ nhận day, week hoặc month' })
+      .default('day'),
+    tuNgay: boTrongThanhKhong(
+      z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'Từ ngày không hợp lệ')
+        .optional(),
+    ),
+    denNgay: boTrongThanhKhong(
+      z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'Đến ngày không hợp lệ')
+        .optional(),
+    ),
+    tuyenId: boTrongThanhKhong(
+      z.coerce
+        .number({ error: 'Tuyến không hợp lệ' })
+        .int()
+        .positive('Tuyến không hợp lệ')
+        .optional(),
+    ),
+  })
+  .superRefine((d, ctx) => {
+    if (d.tuNgay && d.denNgay && d.denNgay < d.tuNgay) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['denNgay'],
+        message: 'Đến ngày không được trước từ ngày',
+      });
+    }
+  });
+
+// ---------- Q01 Tổng quan ----------
+router.get('/quan-tri', xuLy.tongQuan);
 
 // ---------- Q07 Đặt chỗ ----------
 router.get('/quan-tri/dat-cho', xuLy.danhSachDatCho);
@@ -29,6 +67,14 @@ router.post(
   xuLy.huyDatChoQuanTri,
 );
 
-router.get('/quan-tri/bao-cao', chuaLam('Q12'));
+// ---------- Q12 Báo cáo ----------
+router.get('/quan-tri/bao-cao', xuLy.trangBaoCao);
+router.get('/quan-tri/bao-cao/xuat-csv', xuLy.xuatCsvBaoCao);
+router.get(
+  '/api/quan-tri/bao-cao',
+  canVaiTro('quan_tri'),
+  kiemTraJson(schemaBaoCao, 'query'),
+  xuLy.apiBaoCao,
+);
 
 module.exports = router;

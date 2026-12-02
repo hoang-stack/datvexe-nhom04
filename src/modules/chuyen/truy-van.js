@@ -239,6 +239,32 @@ async function xeCoChuyenDangBan(xeIds) {
   return rows.map((r) => r.xeId);
 }
 
+/** Chuyến active đã tới giờ khởi hành thì chuyển sang departed. Trả số chuyến vừa đổi. */
+async function danhDauDaKhoiHanh() {
+  const { rowCount } = await db.query(
+    "UPDATE chuyen SET trang_thai = 'departed' WHERE trang_thai = 'active' AND gio_khoi_hanh <= now()",
+  );
+  return rowCount;
+}
+
+/** Ngày gần nhất (so với `ngay`) còn chuyến active chưa tới giờ chạy của các tuyến cho trước */
+async function timNgayGanNhatTheoTuyen(tuyenIds, ngay) {
+  const ids = (tuyenIds ?? []).map(Number).filter(Number.isInteger);
+  if (!ids.length || !ngay) return null;
+  const {
+    rows: [dong],
+  } = await db.query(
+    `SELECT to_char((gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date, 'YYYY-MM-DD') AS ngay
+     FROM chuyen
+     WHERE tuyen_id = ANY($1::int[]) AND trang_thai = 'active' AND gio_khoi_hanh > now()
+     GROUP BY (gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date
+     ORDER BY abs((gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date - $2::date), 1
+     LIMIT 1`,
+    [ids, ngay],
+  );
+  return dong?.ngay ?? null;
+}
+
 module.exports = {
   demChuyen,
   danhSachChuyen,
@@ -246,6 +272,7 @@ module.exports = {
   khoaChuyen,
   layDiemDungCuaChuyen,
   timChuyenTheoTuyenVaNgay,
+  timNgayGanNhatTheoTuyen,
   themChuyen,
   themChuyenHangLoat,
   suaChuyenNhap,
@@ -254,4 +281,5 @@ module.exports = {
   danhDauDenNoi,
   datDaHuy,
   xeCoChuyenDangBan,
+  danhDauDaKhoiHanh,
 };

@@ -18,6 +18,7 @@ const {
   xeCoChuyenDangBan,
   khoaChuyen,
 } = require('../src/modules/chuyen/dung-chung');
+const truyVanChuyen = require('../src/modules/chuyen/truy-van');
 
 /** Trả chuỗi 'YYYY-MM-DD' theo giờ Việt Nam, lệch `lechNgay` ngày so với hôm nay */
 function ngayVietNam(lechNgay = 0) {
@@ -376,6 +377,103 @@ test('K01: trang chủ trả 200 có form /tim-chuyen; API gợi ý địa đi�
   assert.equal(quaKhu.status, 200);
   assert.match(quaKhu.text, /Ngày đi không được ở quá khứ/);
   assert.doesNotMatch(quaKhu.text, /class="card the-chuyen/);
+});
+
+// ---------- Việc 1, 2, 3: Thẻ chuyến -> K03, tác vụ departed, K02 bộ lọc & sắp xếp ----------
+
+test('K02: thẻ chuyến dẫn sang K03, lọc khung giờ/giá, sắp xếp gia_cao, AJAX, giá trị lạ và gợi ý ngày', async () => {
+  const ngayMai = ngayVietNam(1);
+  const coBan = `/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=${ngayMai}`;
+
+  // Thẻ chuyến dẫn vào /chuyen/:id (K03)
+  const trang = await api.get(coBan);
+  assert.equal(trang.status, 200);
+  assert.match(trang.text, /href="\/chuyen\/\d+">Chọn chuyến<\/a>/);
+  assert.match(trang.text, /\/js\/tim-chuyen\.js/);
+
+  // Lọc khung giờ và khoảng giá
+  const loc = await api.get(`${coBan}&khungGio=sang&giaTu=350000&giaDen=450000`);
+  assert.equal(loc.status, 200);
+  assert.match(loc.text, /class="card the-chuyen/);
+  assert.match(loc.text, /380\.000/);
+  assert.doesNotMatch(loc.text, /300\.000/);
+
+  // Sắp xếp gia_cao: giá cao hơn xuất hiện trước
+  const sapXep = await api.get(`${coBan}&sapXep=gia_cao`);
+  assert.equal(sapXep.status, 200);
+  const viTri380 = sapXep.text.indexOf('380.000');
+  const viTri300 = sapXep.text.indexOf('300.000');
+  assert.ok(viTri380 > -1 && viTri300 > -1 && viTri380 < viTri300);
+
+  // Yêu cầu AJAX chỉ trả partial, không chứa <html
+  const ajax = await api.get(`${coBan}&sapXep=gia_thap`).set('X-Requested-With', 'XMLHttpRequest');
+  assert.equal(ajax.status, 200);
+  assert.doesNotMatch(ajax.text, /<html/i);
+  assert.match(ajax.text, /class="card the-chuyen/);
+  assert.match(String(ajax.headers.vary ?? ''), /X-Requested-With/i);
+
+  // Tham số lọc không hợp lệ không báo lỗi
+  const thamSoLa = await api.get(`${coBan}&khungGio=abc&sapXep=xyz&giaTu=khongphaiso`);
+  assert.equal(thamSoLa.status, 200);
+  assert.match(thamSoLa.text, /class="card the-chuyen/);
+
+  // Lọc không ra chuyến thì hiện nút Bỏ bộ lọc
+  const khongKhop = await api.get(`${coBan}&giaTu=9000000`);
+  assert.equal(khongKhop.status, 200);
+  assert.match(khongKhop.text, /Không có chuyến khớp bộ lọc/);
+  assert.match(khongKhop.text, /Bỏ bộ lọc/);
+
+  // Ngày không có chuyến (không lọc) thì gợi ý ngày gần nhất còn chuyến
+  const ngayTrong = await api.get(
+    '/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=2030-01-01',
+  );
+  assert.equal(ngayTrong.status, 200);
+  assert.match(ngayTrong.text, /Xem chuyến ngày/);
+  assert.match(ngayTrong.text, /href="\/tim-chuyen\?/);
+});
+
+test('Tác vụ danhDauDaKhoiHanh: chuyển active đã tới giờ sang departed, giữ nguyên draft và chuyến tương lai', async () => {
+  const [tuyen] = await layTuyenHoatDong();
+  const [xe] = await layXeHoatDong();
+
+  // Tạo chuyến active rồi dời giờ khởi hành về 1 phút trước
+  const {
+    rows: [{ id: idQuaGio }],
+  } = await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, $2, now() - interval '1 minute', now() + interval '4 hours', 300000, 'active')
+     RETURNING id`,
+    [tuyen.id, xe.id],
+  );
+  // Tạo chuyến draft đã qua giờ -> phải giữ nguyên draft
+  const {
+    rows: [{ id: idNhap }],
+  } = await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, NULL, now() - interval '1 minute', now() + interval '4 hours', 300000, 'draft')
+     RETURNING id`,
+    [tuyen.id],
+  );
+  // Tạo chuyến active ở tương lai -> phải giữ nguyên active
+  const {
+    rows: [{ id: idTuongLai }],
+  } = await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, $2, now() + interval '40 days', now() + interval '40 days 4 hours', 300000, 'active')
+     RETURNING id`,
+    [tuyen.id, xe.id],
+  );
+
+  const lanMot = await truyVanChuyen.danhDauDaKhoiHanh();
+  assert.ok(lanMot >= 1);
+  assert.equal((await layChuyenTheoId(idQuaGio)).trang_thai, 'departed');
+  assert.equal((await layChuyenTheoId(idNhap)).trang_thai, 'draft');
+  assert.equal((await layChuyenTheoId(idTuongLai)).trang_thai, 'active');
+
+  const lanHai = await truyVanChuyen.danhDauDaKhoiHanh();
+  assert.equal(lanHai, 0);
+
+  await db.query('DELETE FROM chuyen WHERE id = ANY($1::int[])', [[idQuaGio, idNhap, idTuongLai]]);
 });
 
 // ---------- Q06 bổ sung: lập lịch hàng loạt, Đã đến nơi, AJAX trạng thái, sửa điểm dừng ----------

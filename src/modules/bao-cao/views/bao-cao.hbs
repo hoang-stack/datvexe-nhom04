@@ -1,0 +1,100 @@
+{{!-- Q12 Báo cáo: chọn kỳ (ngày/tuần/tháng), khoảng ngày, tuyến; biểu đồ + bảng đổi bằng AJAX; xuất CSV --}}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Báo cáo doanh thu &amp; lấp đầy</h1>
+  <a id="nutXuatCsvBaoCao" class="btn btn-outline-success btn-sm" href="{{urlXuatCsv}}">
+    <i class="bi bi-download"></i> Xuất CSV
+  </a>
+</div>
+
+<form id="formBaoCao" method="get" action="/quan-tri/bao-cao" class="card card-body shadow-sm mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-2">
+      <label class="form-label small mb-1" for="bcKy">Kỳ</label>
+      <select id="bcKy" name="ky" class="form-select form-select-sm">
+        {{#each dsKy}}
+          <option value="{{giaTri}}" {{chon giaTri ../loc.ky}}>{{nhan}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small mb-1" for="bcTuNgay">Từ ngày</label>
+      <input id="bcTuNgay" type="date" name="tuNgay" value="{{loc.tuNgay}}" class="form-control form-control-sm" />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small mb-1" for="bcDenNgay">Đến ngày</label>
+      <input id="bcDenNgay" type="date" name="denNgay" value="{{loc.denNgay}}" class="form-control form-control-sm" />
+    </div>
+    <div class="col-6 col-md-4">
+      <label class="form-label small mb-1" for="bcTuyenId">Tuyến</label>
+      <select id="bcTuyenId" name="tuyenId" class="form-select form-select-sm">
+        <option value="">Mọi tuyến</option>
+        {{#each dsTuyen}}
+          <option value="{{giaTri}}" {{chon giaTri ../loc.tuyenId}}>{{nhan}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="col-12 col-md-2">
+      <button class="btn btn-primary btn-sm w-100" type="submit">Xem báo cáo</button>
+    </div>
+  </div>
+</form>
+
+<div id="loiBaoCao" class="d-none alert alert-danger" role="alert"></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body py-2">
+        <div class="small text-body-secondary">Tổng doanh thu</div>
+        <div id="tongDoanhThuBaoCao" class="fs-5 fw-semibold text-primary">{{tien tong.tongDoanhThu}}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body py-2">
+        <div class="small text-body-secondary">Tổng số vé</div>
+        <div id="tongVeBaoCao" class="fs-5 fw-semibold">{{tong.tongVe}}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-body fw-semibold">Biểu đồ doanh thu và tỉ lệ lấp đầy</div>
+  <div class="card-body">
+    <canvas id="bieuDoBaoCao" data-du-lieu="{{duLieuJson}}" aria-label="Biểu đồ báo cáo doanh thu"></canvas>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-body fw-semibold">Bảng chi tiết theo kỳ</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0" id="bangBaoCao">
+      <thead>
+        <tr>
+          <th>Kỳ</th>
+          <th class="text-end">Doanh thu</th>
+          <th class="text-end">Số vé</th>
+          <th class="text-end">Tỉ lệ lấp đầy</th>
+        </tr>
+      </thead>
+      <tbody id="thanBangBaoCao">
+        {{#each ketQua}}
+          <tr>
+            <td class="text-nowrap">{{ky}}</td>
+            <td class="text-end">{{tien doanhThu}}</td>
+            <td class="text-end">{{soVe}}</td>
+            <td class="text-end">{{#if coLapDay}}{{lapDay}}%{{else}}Chưa có{{/if}}</td>
+          </tr>
+        {{else}}
+          {{> dong-trong cot=4 noiDung="Không có dữ liệu trong khoảng thời gian đã chọn"}}
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="small text-body-secondary mb-0">
+  <strong>Cách tính:</strong> Tỉ lệ lấp đầy = số vé đã thanh toán và đã lên xe chia tổng ghế của các chuyến đã chạy. Doanh thu = tiền đã thanh toán trừ tiền hoàn, tính theo ngày thanh toán.
+</p>
