@@ -25,6 +25,11 @@ const cauHinh = {
   },
 };
 
+// Trả giá trị tại thời điểm sử dụng; test có thể thay process.env sau khi require.
+function layBiMatQr() {
+  return process.env.VE_QR_SECRET;
+}
+
 function kiemTraBienMoiTruong() {
   const thieu = [];
   if (!cauHinh.csdl) thieu.push(laTest ? 'DATABASE_URL_TEST' : 'DATABASE_URL');
@@ -37,4 +42,4 @@ function kiemTraBienMoiTruong() {
   }
 }
 
-module.exports = { ...cauHinh, kiemTraBienMoiTruong };
+module.exports = { ...cauHinh, kiemTraBienMoiTruong, layBiMatQr };

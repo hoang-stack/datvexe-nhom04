@@ -32,6 +32,7 @@ services:
   app:
     build: .
     environment:
+      VE_QR_SECRET: ${VE_QR_SECRET:-DVX_DEV_ONLY_CHANGE_ME_BEFORE_PRODUCTION_2026_11_29}
       DATABASE_URL: postgres://datvexe:datvexe_dev@db:5432/datvexe
       SESSION_SECRET: chi-dung-de-demo-doi-khi-trien-khai-that
       APP_URL: http://localhost:3000

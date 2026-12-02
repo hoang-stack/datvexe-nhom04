@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const QRCode = require('qrcode');
+const cauHinh = require('../../cau-hinh');
 const db = require('../../db');
 const AppError = require('../../lib/AppError');
 const {
@@ -10,7 +11,7 @@ const {
 } = require('../chuyen/dung-chung');
 
 function khoaQr() {
-  const secret = process.env.VE_QR_SECRET;
+  const secret = cauHinh.layBiMatQr();
   if (!secret || secret.length < 32) {
     throw new AppError(503, 'QR_CHUA_CAU_HINH',
       'Chưa cấu hình khóa xác minh vé điện tử.');
@@ -147,6 +148,7 @@ async function layVeK07(ma, phien) {
     maDatCho: don.maDatCho,
     hoTen: don.hoTen,
     chuyenId: don.chuyenId,
+    tuyenHienThi: `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`,
       maTuyen: chuyen.tuyen?.maTuyen ?? '',
       bienSo: chuyen.xe?.bienSo ?? '',
       loaiXe: chuyen.xe?.loaiXe ?? '',
