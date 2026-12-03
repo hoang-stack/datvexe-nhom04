@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { api, db } = require('./tro-giup');
+const { api, db, dangNhap } = require('./tro-giup');
 const cauHinh = require('../src/cau-hinh');
 const { thuDaGui } = require('../src/lib/mail');
 const {
@@ -19,6 +19,7 @@ const {
   xeCoChuyenDangBan,
   khoaChuyen,
 } = require('../src/modules/chuyen/dung-chung');
+const truyVanChuyen = require('../src/modules/chuyen/truy-van');
 
 /** Trả chuỗi 'YYYY-MM-DD' theo giờ Việt Nam, lệch `lechNgay` ngày so với hôm nay */
 function ngayVietNam(lechNgay = 0) {
@@ -425,4 +426,282 @@ test('K01: trang chủ trả 200 có form /tim-chuyen; API gợi ý địa đi�
   assert.equal(quaKhu.status, 200);
   assert.match(quaKhu.text, /Ngày đi không được ở quá khứ/);
   assert.doesNotMatch(quaKhu.text, /class="card the-chuyen/);
+});
+
+// ---------- Việc 1, 2, 3: Thẻ chuyến -> K03, tác vụ departed, K02 bộ lọc & sắp xếp ----------
+
+test('K02: thẻ chuyến dẫn sang K03, lọc khung giờ/giá, sắp xếp gia_cao, AJAX, giá trị lạ và gợi ý ngày', async () => {
+  const ngayMai = ngayVietNam(1);
+  const coBan = `/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=${ngayMai}`;
+
+  // Thẻ chuyến dẫn vào /chuyen/:id (K03)
+  const trang = await api.get(coBan);
+  assert.equal(trang.status, 200);
+  assert.match(trang.text, /href="\/chuyen\/\d+">Chọn chuyến<\/a>/);
+  assert.match(trang.text, /\/js\/tim-chuyen\.js/);
+
+  // Lọc khung giờ và khoảng giá
+  const loc = await api.get(`${coBan}&khungGio=sang&giaTu=350000&giaDen=450000`);
+  assert.equal(loc.status, 200);
+  assert.match(loc.text, /class="card the-chuyen/);
+  assert.match(loc.text, /380\.000/);
+  assert.doesNotMatch(loc.text, /300\.000/);
+
+  // Sắp xếp gia_cao: giá cao hơn xuất hiện trước
+  const sapXep = await api.get(`${coBan}&sapXep=gia_cao`);
+  assert.equal(sapXep.status, 200);
+  const viTri380 = sapXep.text.indexOf('380.000');
+  const viTri300 = sapXep.text.indexOf('300.000');
+  assert.ok(viTri380 > -1 && viTri300 > -1 && viTri380 < viTri300);
+
+  // Yêu cầu AJAX chỉ trả partial, không chứa <html
+  const ajax = await api.get(`${coBan}&sapXep=gia_thap`).set('X-Requested-With', 'XMLHttpRequest');
+  assert.equal(ajax.status, 200);
+  assert.doesNotMatch(ajax.text, /<html/i);
+  assert.match(ajax.text, /class="card the-chuyen/);
+  assert.match(String(ajax.headers.vary ?? ''), /X-Requested-With/i);
+
+  // Tham số lọc không hợp lệ không báo lỗi
+  const thamSoLa = await api.get(`${coBan}&khungGio=abc&sapXep=xyz&giaTu=khongphaiso`);
+  assert.equal(thamSoLa.status, 200);
+  assert.match(thamSoLa.text, /class="card the-chuyen/);
+
+  // Lọc không ra chuyến thì hiện nút Bỏ bộ lọc
+  const khongKhop = await api.get(`${coBan}&giaTu=9000000`);
+  assert.equal(khongKhop.status, 200);
+  assert.match(khongKhop.text, /Không có chuyến khớp bộ lọc/);
+  assert.match(khongKhop.text, /Bỏ bộ lọc/);
+
+  // Ngày không có chuyến (không lọc) thì gợi ý ngày gần nhất còn chuyến
+  const ngayTrong = await api.get(
+    '/tim-chuyen?diemDi=TP.%20H%E1%BB%93%20Ch%C3%AD%20Minh&diemDen=L%C3%A2m%20%C4%90%E1%BB%93ng&ngay=2030-01-01',
+  );
+  assert.equal(ngayTrong.status, 200);
+  assert.match(ngayTrong.text, /Xem chuyến ngày/);
+  assert.match(ngayTrong.text, /href="\/tim-chuyen\?/);
+});
+
+test('Tác vụ danhDauDaKhoiHanh: chuyển active đã tới giờ sang departed, giữ nguyên draft và chuyến tương lai', async () => {
+  const [tuyen] = await layTuyenHoatDong();
+  const [xe] = await layXeHoatDong();
+
+  // Tạo chuyến active rồi dời giờ khởi hành về 1 phút trước
+  const {
+    rows: [{ id: idQuaGio }],
+  } = await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, $2, now() - interval '1 minute', now() + interval '4 hours', 300000, 'active')
+     RETURNING id`,
+    [tuyen.id, xe.id],
+  );
+  // Tạo chuyến draft đã qua giờ -> phải giữ nguyên draft
+  const {
+    rows: [{ id: idNhap }],
+  } = await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, NULL, now() - interval '1 minute', now() + interval '4 hours', 300000, 'draft')
+     RETURNING id`,
+    [tuyen.id],
+  );
+  // Tạo chuyến active ở tương lai -> phải giữ nguyên active
+  const {
+    rows: [{ id: idTuongLai }],
+  } = await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, $2, now() + interval '40 days', now() + interval '40 days 4 hours', 300000, 'active')
+     RETURNING id`,
+    [tuyen.id, xe.id],
+  );
+
+  const lanMot = await truyVanChuyen.danhDauDaKhoiHanh();
+  assert.ok(lanMot >= 1);
+  assert.equal((await layChuyenTheoId(idQuaGio)).trang_thai, 'departed');
+  assert.equal((await layChuyenTheoId(idNhap)).trang_thai, 'draft');
+  assert.equal((await layChuyenTheoId(idTuongLai)).trang_thai, 'active');
+
+  const lanHai = await truyVanChuyen.danhDauDaKhoiHanh();
+  assert.equal(lanHai, 0);
+
+  await db.query('DELETE FROM chuyen WHERE id = ANY($1::int[])', [[idQuaGio, idNhap, idTuongLai]]);
+});
+
+// ---------- Q06 bổ sung: lập lịch hàng loạt, Đã đến nơi, AJAX trạng thái, sửa điểm dừng ----------
+
+test('Q06 (4a): lập lịch hàng loạt kiểm tra zod, tạo chuyến nháp kèm điểm dừng và không trùng khi bấm lại', async () => {
+  const cookie = await cookieQuanTri();
+  const [tuyen] = await layTuyenHoatDong();
+
+  const form = await api.get('/quan-tri/chuyen/hang-loat').set('Cookie', cookie);
+  assert.equal(form.status, 200);
+  assert.match(form.text, /Lập lịch hàng loạt/);
+
+  // Khoảng ngày > 60 ngày hoặc giờ sai định dạng báo 400
+  const sai = await api.post('/quan-tri/chuyen/hang-loat').set('Cookie', cookie).type('form').send({
+    tuyenId: tuyen.id,
+    tuNgay: '2032-01-01',
+    denNgay: '2032-04-01',
+    cacGio: '25:99',
+    giaVe: '',
+  });
+  assert.equal(sai.status, 400);
+  assert.match(sai.text, /HH:mm/);
+  assert.match(sai.text, /60 ngày/);
+
+  // Tạo 2 ngày x 2 giờ = 4 chuyến nháp năm 2032
+  const ok1 = await api.post('/quan-tri/chuyen/hang-loat').set('Cookie', cookie).type('form').send({
+    tuyenId: tuyen.id,
+    tuNgay: '2032-06-01',
+    denNgay: '2032-06-02',
+    cacGio: '07:30, 22:00',
+    giaVe: '',
+  });
+  assert.equal(ok1.status, 302);
+
+  const { rows: sauLan1 } = await db.query(
+    `SELECT id, trang_thai, xe_id FROM chuyen
+     WHERE tuyen_id = $1 AND gio_khoi_hanh >= '2032-06-01T00:00:00+07:00'
+       AND gio_khoi_hanh < '2032-06-03T00:00:00+07:00'`,
+    [tuyen.id],
+  );
+  assert.equal(sauLan1.length, 4);
+  assert.ok(sauLan1.every((c) => c.trang_thai === 'draft' && c.xe_id === null));
+
+  const { rows: diem } = await db.query('SELECT id FROM chuyen_diem_dung WHERE chuyen_id = $1', [
+    sauLan1[0].id,
+  ]);
+  assert.ok(diem.length >= 2);
+
+  // Bấm lần hai cùng khoảng ngày và giờ -> không tạo thêm chuyến trùng
+  const ok2 = await api.post('/quan-tri/chuyen/hang-loat').set('Cookie', cookie).type('form').send({
+    tuyenId: tuyen.id,
+    tuNgay: '2032-06-01',
+    denNgay: '2032-06-02',
+    cacGio: '07:30, 22:00',
+    giaVe: '',
+  });
+  assert.equal(ok2.status, 302);
+
+  const { rows: sauLan2 } = await db.query(
+    `SELECT id FROM chuyen
+     WHERE tuyen_id = $1 AND gio_khoi_hanh >= '2032-06-01T00:00:00+07:00'
+       AND gio_khoi_hanh < '2032-06-03T00:00:00+07:00'`,
+    [tuyen.id],
+  );
+  assert.equal(sauLan2.length, 4);
+});
+
+test('Q06 (4b, 4c): nút Đã đến nơi và API AJAX mở bán / đến nơi phân quyền đúng', async () => {
+  const cookie = await cookieQuanTri();
+  const [xe] = await layXeHoatDong();
+  const id = idTuDuongDan(
+    await taoChuyen(cookie, { xeId: xe.id, gioKhoiHanh: '2031-07-01T08:00' }),
+  );
+
+  // Chưa đăng nhập -> 401; khách hàng -> 403 trên /api/quan-tri/chuyen/*
+  const chua = await api
+    .post(`/api/quan-tri/chuyen/${id}/mo-ban`)
+    .set('Accept', 'application/json');
+  assert.equal(chua.status, 401);
+
+  const khach = await dangNhap('khach_hang');
+  const biChan = await khach
+    .post(`/api/quan-tri/chuyen/${id}/mo-ban`)
+    .set('Accept', 'application/json');
+  assert.equal(biChan.status, 403);
+
+  // Chưa departed thì gọi /den-noi báo 409
+  const chuaChay = await api.post(`/quan-tri/chuyen/${id}/den-noi`).set('Cookie', cookie);
+  assert.equal(chuaChay.status, 409);
+
+  // Mở bán bằng API AJAX
+  const apiMo = await api
+    .post(`/api/quan-tri/chuyen/${id}/mo-ban`)
+    .set('Cookie', cookie)
+    .set('Accept', 'application/json');
+  assert.equal(apiMo.status, 200);
+  assert.equal(apiMo.body.trangThai, 'active');
+  assert.equal((await layChuyenTheoId(id)).trang_thai, 'active');
+
+  // Chuyển sang departed rồi đánh dấu đã đến nơi bằng API AJAX
+  await db.query("UPDATE chuyen SET trang_thai = 'departed' WHERE id = $1", [id]);
+  const chiTietDeparted = await api.get(`/quan-tri/chuyen/${id}`).set('Cookie', cookie);
+  assert.equal(chiTietDeparted.status, 200);
+  assert.match(chiTietDeparted.text, /Đã đến nơi/);
+
+  const apiDen = await api
+    .post(`/api/quan-tri/chuyen/${id}/den-noi`)
+    .set('Cookie', cookie)
+    .set('Accept', 'application/json');
+  assert.equal(apiDen.status, 200);
+  assert.equal(apiDen.body.trangThai, 'completed');
+  assert.equal((await layChuyenTheoId(id)).trang_thai, 'completed');
+
+  // Gọi lần hai báo 409
+  const lanHai = await api
+    .post(`/api/quan-tri/chuyen/${id}/den-noi`)
+    .set('Cookie', cookie)
+    .set('Accept', 'application/json');
+  assert.equal(lanHai.status, 409);
+});
+
+test('Q06 (4d): sửa điểm dừng khi còn nháp (bỏ điểm giữa, đổi phút; chặn bỏ bến đầu/cuối)', async () => {
+  const cookie = await cookieQuanTri();
+  const dsTuyen = await layTuyenHoatDong();
+  // Chọn tuyến có ít nhất 3 điểm dừng để thử bỏ điểm giữa
+  let tuyenChon = dsTuyen[0];
+  let diemTuyen = [];
+  for (const t of dsTuyen) {
+    const d = await layDanhSachDiemDung(t.id);
+    if (d.length >= 3) {
+      tuyenChon = t;
+      diemTuyen = d;
+      break;
+    }
+  }
+  const id = idTuDuongDan(
+    await taoChuyen(cookie, { tuyenId: tuyenChon.id, gioKhoiHanh: '2031-08-01T08:00' }),
+  );
+  const chuyen = await layChuyenTheoId(id);
+
+  // Thử bỏ bến đầu -> bị từ chối, giữ nguyên số điểm
+  const boDau = await api
+    .post(`/quan-tri/chuyen/${id}/diem-dung`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({
+      diemId: diemTuyen.map((d) => String(d.diemId)),
+      phutTuLucDi: diemTuyen.map((d) => String(d.phutTuLucDi)),
+      giu: diemTuyen.slice(1).map((d) => String(d.diemId)),
+    });
+  assert.equal(boDau.status, 302);
+  const { rows: sauBoDau } = await db.query(
+    'SELECT * FROM chuyen_diem_dung WHERE chuyen_id = $1 ORDER BY thu_tu',
+    [id],
+  );
+  assert.equal(sauBoDau.length, diemTuyen.length);
+
+  // Giữ bến đầu và bến cuối, đổi số phút của bến cuối thành 420
+  const diemDau = diemTuyen[0];
+  const diemCuoi = diemTuyen[diemTuyen.length - 1];
+  const suaOk = await api
+    .post(`/quan-tri/chuyen/${id}/diem-dung`)
+    .set('Cookie', cookie)
+    .type('form')
+    .send({
+      diemId: diemTuyen.map((d) => String(d.diemId)),
+      phutTuLucDi: diemTuyen.map((d, i) =>
+        i === diemTuyen.length - 1 ? '420' : String(d.phutTuLucDi),
+      ),
+      giu: [String(diemDau.diemId), String(diemCuoi.diemId)],
+    });
+  assert.equal(suaOk.status, 302);
+
+  const { rows: sauSua } = await db.query(
+    'SELECT * FROM chuyen_diem_dung WHERE chuyen_id = $1 ORDER BY thu_tu',
+    [id],
+  );
+  assert.equal(sauSua.length, 2);
+  assert.equal(sauSua[0].diem_id, diemDau.diemId);
+  assert.equal(sauSua[1].diem_id, diemCuoi.diemId);
+  assert.equal((new Date(sauSua[1].gio_du_kien) - new Date(chuyen.gio_khoi_hanh)) / 60000, 420);
 });

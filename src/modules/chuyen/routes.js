@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const { kiemTraForm } = require('../../middlewares/kiem-tra');
+const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const xuLy = require('./xu-ly');
 
 // Module chuyen (Trúc Đào): K01-K03, Q06
@@ -9,7 +10,7 @@ const xuLy = require('./xu-ly');
 const router = Router();
 
 router.get('/', xuLy.trangChu);
-router.get('/tim-chuyen', xuLy.timChuyenTrang); // K02: trang khung, chưa có bộ lọc và sắp xếp
+router.get('/tim-chuyen', xuLy.timChuyenTrang);
 router.get('/chuyen/:id', xuLy.chiTietChuyen);
 router.get('/api/goi-y-dia-diem', xuLy.goiYDiaDiem);
 
@@ -53,8 +54,61 @@ const schemaHuy = z.object({
     .max(300, 'Lý do hủy tối đa 300 ký tự'),
 });
 
+const DINH_DANG_GIO = /^([01]\d|2[0-3]):[0-5]\d$/;
+const schemaHangLoat = z
+  .object({
+    tuyenId: z.coerce
+      .number({ error: 'Vui lòng chọn tuyến' })
+      .int()
+      .positive('Vui lòng chọn tuyến'),
+    tuNgay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Vui lòng chọn từ ngày'),
+    denNgay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Vui lòng chọn đến ngày'),
+    cacGio: z
+      .string()
+      .trim()
+      .min(1, 'Vui lòng nhập ít nhất 1 giờ chạy (ví dụ: 07:30, 13:00)')
+      .transform((s) => [
+        ...new Set(
+          s
+            .split(',')
+            .map((g) => g.trim())
+            .filter(Boolean),
+        ),
+      ])
+      .refine((ds) => ds.length >= 1 && ds.length <= 10, 'Nhập từ 1 đến 10 giờ chạy')
+      .refine(
+        (ds) => ds.every((g) => DINH_DANG_GIO.test(g)),
+        'Mỗi giờ chạy phải đúng dạng HH:mm (ví dụ: 07:30, 22:00)',
+      ),
+    giaVe: truongChung.giaVe,
+  })
+  .superRefine((d, ctx) => {
+    const tu = new Date(`${d.tuNgay}T00:00:00Z`);
+    const den = new Date(`${d.denNgay}T00:00:00Z`);
+    const soNgay = Math.round((den - tu) / 86400000) + 1;
+    if (soNgay < 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['denNgay'],
+        message: 'Đến ngày không được trước từ ngày',
+      });
+    } else if (soNgay > 60) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['denNgay'],
+        message: 'Khoảng ngày tối đa là 60 ngày',
+      });
+    }
+  });
+
 router.get('/quan-tri/chuyen', xuLy.danhSach);
 router.get('/quan-tri/chuyen/them', xuLy.formThem);
+router.get('/quan-tri/chuyen/hang-loat', xuLy.formHangLoat);
+router.post(
+  '/quan-tri/chuyen/hang-loat',
+  kiemTraForm(schemaHangLoat, 'chuyen/views/chuyen-hang-loat', xuLy.duLieuFormHangLoat),
+  xuLy.themHangLoat,
+);
 router.post(
   '/quan-tri/chuyen',
   kiemTraForm(schemaThem, 'chuyen/views/chuyen-form', xuLy.duLieuForm),
@@ -67,12 +121,18 @@ router.post(
   kiemTraForm(schemaSua, 'chuyen/views/chuyen-form', xuLy.duLieuForm),
   xuLy.sua,
 );
+router.post('/quan-tri/chuyen/:id/diem-dung', xuLy.suaDiemDung);
 router.post('/quan-tri/chuyen/:id/diem-dung/dat-lai', xuLy.datLaiDiemDung);
 router.post('/quan-tri/chuyen/:id/mo-ban', xuLy.moBan);
+router.post('/quan-tri/chuyen/:id/den-noi', xuLy.denNoi);
 router.post(
   '/quan-tri/chuyen/:id/huy',
   kiemTraForm(schemaHuy, 'chuyen/views/chuyen-chi-tiet', xuLy.duLieuChiTiet),
   xuLy.huy,
 );
+
+// API AJAX đổi trạng thái chuyến (/api/* không chặn sẵn nên gắn canVaiTro)
+router.post('/api/quan-tri/chuyen/:id/mo-ban', canVaiTro('quan_tri'), xuLy.apiMoBan);
+router.post('/api/quan-tri/chuyen/:id/den-noi', canVaiTro('quan_tri'), xuLy.apiDenNoi);
 
 module.exports = router;

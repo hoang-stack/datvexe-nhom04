@@ -1,0 +1,24 @@
+{{!-- Q06 Lập lịch hàng loạt: tạo nhiều chuyến nháp theo khoảng ngày và nhiều giờ chạy --}}
+<h1 class="h3 mb-3">Lập lịch hàng loạt</h1>
+<div class="card shadow-sm col-xl-8 px-0">
+  <div class="card-body">
+    <p class="small text-body-secondary">
+      Tạo nhiều chuyến ở trạng thái nháp (chưa gán xe). Các giờ đã qua hoặc trùng tuyến và giờ với chuyến chưa hủy sẽ tự động bỏ qua.
+    </p>
+    <form method="post" action="/quan-tri/chuyen/hang-loat" novalidate>
+      {{> form/csrf}}
+      {{> form/loi-chung}}
+      {{> form/o-chon ten="tuyenId" nhan="Tuyến" batBuoc=true luaChon=dsTuyen goiY="Chọn tuyến"}}
+      <div class="row">
+        <div class="col-md-6">{{> form/o-nhap ten="tuNgay" nhan="Từ ngày" kieu="date" batBuoc=true}}</div>
+        <div class="col-md-6">{{> form/o-nhap ten="denNgay" nhan="Đến ngày" kieu="date" batBuoc=true huongDan="Tối đa 60 ngày"}}</div>
+      </div>
+      {{> form/o-nhap ten="cacGio" nhan="Các giờ khởi hành" batBuoc=true goiY="07:30, 13:00, 22:00" huongDan="Nhập từ 1 đến 10 giờ dạng HH:mm, cách nhau bằng dấu phẩy (giờ Việt Nam)"}}
+      {{> form/o-nhap ten="giaVe" nhan="Giá vé (đồng)" kieu="number" huongDan="Bỏ trống để dùng giá cơ bản của tuyến"}}
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus"></i> Tạo lịch hàng loạt</button>
+        <a class="btn btn-outline-secondary" href="/quan-tri/chuyen">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>

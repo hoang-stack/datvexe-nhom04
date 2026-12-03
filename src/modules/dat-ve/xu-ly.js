@@ -39,7 +39,7 @@ async function trangChonGhe(req, res) {
   }
 
   return res.render('dat-ve/views/chon-ghe', {
-    title: 'K04 - Chọn ghế',
+    title: 'Chọn ghế',
     layout: 'khach',
     js: ['/js/chon-ghe.js'],
     chuyen: {
@@ -132,7 +132,7 @@ async function trangThongTinK05(req, res) {
   }));
 
   return res.render('dat-ve/views/thong-tin', {
-    title: 'K05 - Thông tin hành khách',
+    title: 'Thông tin hành khách',
     layout: 'khach',
     js: ['/js/k05-thong-tin.js'],
     datCho: {
@@ -170,7 +170,7 @@ async function trangThanhToanK06(req, res) {
   );
 
   return res.render('dat-ve/views/thanh-toan', {
-    title: 'K06 - Thanh toán giả lập',
+    title: 'Thanh toán giả lập',
     layout: 'khach',
     js: ['/js/k06-thanh-toan.js'],
     don,
@@ -196,7 +196,7 @@ async function trangVeK07(req, res) {
   );
 
   return res.render('dat-ve/views/ve-dien-tu', {
-    title: 'K07 - Vé điện tử',
+    title: 'Vé điện tử',
     css: ['/css/k07-print.css'],
     js: ['/js/k07-ve.js'],
     layout: 'khach',

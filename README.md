@@ -97,3 +97,7 @@ docker/                    script khởi động, tạo CSDL test
 - Viết test cần đăng nhập: `const phien = await dangNhap('quan_tri');` (`tests/tro-giup.js`).
 
 Mọi dữ liệu mẫu trong `database/seeds/` là dữ liệu giả lập để demo.
+
+### Mã QR vé điện tử (K07)
+
+K07 yêu cầu biến môi trường `VE_QR_SECRET` dài ít nhất 32 ký tự để ký/xác minh mã QR. Khi chạy local, sao chép `.env.example` thành `.env` rồi **thay khóa mẫu công khai bằng khóa ngẫu nhiên riêng**. Có thể tạo bằng Node: `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` (không commit giá trị vừa tạo). Khi triển khai qua Docker Compose, truyền `VE_QR_SECRET` vào container app qua `${VE_QR_SECRET}` và khai báo giá trị riêng trong `.env`. Không dùng khóa mẫu ở production.

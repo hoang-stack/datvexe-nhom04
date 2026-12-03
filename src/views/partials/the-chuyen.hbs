@@ -1,4 +1,4 @@
-﻿{{!-- Thẻ chuyến dùng chung cho K01, K02 và trợ lý ảo: {{> the-chuyen chuyen}}
+{{!-- Thẻ chuyến dùng chung cho K01, K02 và trợ lý ảo: {{> the-chuyen chuyen}}
       (chuyen có định dạng như kết quả của timChuyen trong src/modules/chuyen/dung-chung.js:
        id, maTuyen, benDi, benDen, gioKhoiHanh, gioDenDuKien, giaVe, loaiXe, soGheCon)
       Hết chỗ (soGheCon = 0): nút bị khóa. Còn ít chỗ (<= 5): nhãn vàng. --}}
@@ -37,7 +37,7 @@
       <div class="col-6 col-md-auto text-end">
         <div class="fs-5 fw-semibold text-primary">{{tien giaVe}}</div>
         {{#if (lonHon soGheCon 0)}}
-          <a class="btn btn-primary btn-sm" href="/dat-ve/{{id}}/chon-ghe">Chọn chuyến</a>
+          <a class="btn btn-primary btn-sm" href="/chuyen/{{id}}">Chọn chuyến</a>
         {{else}}
           <button class="btn btn-secondary btn-sm" type="button" disabled>Hết chỗ</button>
         {{/if}}

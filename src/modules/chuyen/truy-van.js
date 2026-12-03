@@ -201,6 +201,43 @@ async function moBan(id) {
   return rowCount === 1;
 }
 
+/** Đánh dấu đã đến nơi: departed -> completed */
+async function danhDauDenNoi(id) {
+  const { rowCount } = await db.query(
+    `UPDATE chuyen SET trang_thai = 'completed' WHERE id = $1 AND trang_thai = 'departed'`,
+    [id],
+  );
+  return rowCount === 1;
+}
+
+/**
+ * Lập lịch hàng loạt chuyến draft (chưa gán xe), tự bỏ giờ đã qua và chuyến trùng tuyến+giờ.
+ * @returns {Promise<number[]>} danh sách id chuyến mới tạo
+ */
+function themChuyenHangLoat({ tuyenId, tuNgay, denNgay, thoiGianPhut, giaVe, cacGio, diemDung }) {
+  return db.giaoDich(async (client) => {
+    const { rows } = await client.query(
+      `INSERT INTO chuyen (tuyen_id, gio_khoi_hanh, gio_den_du_kien, gia_ve)
+       SELECT $1::int, g.gio, g.gio + make_interval(mins => $4::int), $5::numeric
+       FROM generate_series($2::date, $3::date, interval '1 day') AS d,
+            unnest($6::time[]) AS t,
+            LATERAL (SELECT (d::date + t) AT TIME ZONE ${MUI_GIO_SQL} AS gio) AS g
+       WHERE g.gio > now()
+         AND NOT EXISTS (
+           SELECT 1 FROM chuyen c
+           WHERE c.tuyen_id = $1 AND c.gio_khoi_hanh = g.gio AND c.trang_thai <> 'cancelled'
+         )
+       RETURNING id`,
+      [tuyenId, tuNgay, denNgay, thoiGianPhut, giaVe, cacGio],
+    );
+    const ids = rows.map((r) => r.id);
+    for (const id of ids) {
+      await ghiDiemDung(client, id, diemDung);
+    }
+    return ids;
+  });
+}
+
 /** Đổi trạng thái sang cancelled trong giao dịch của người gọi (client) */
 async function datDaHuy(client, id, lyDo) {
   await client.query(`UPDATE chuyen SET trang_thai = 'cancelled', ly_do_huy = $2 WHERE id = $1`, [
@@ -221,6 +258,32 @@ async function xeCoChuyenDangBan(xeIds) {
   return rows.map((r) => r.xeId);
 }
 
+/** Chuyến active đã tới giờ khởi hành thì chuyển sang departed. Trả số chuyến vừa đổi. */
+async function danhDauDaKhoiHanh() {
+  const { rowCount } = await db.query(
+    "UPDATE chuyen SET trang_thai = 'departed' WHERE trang_thai = 'active' AND gio_khoi_hanh <= now()",
+  );
+  return rowCount;
+}
+
+/** Ngày gần nhất (so với `ngay`) còn chuyến active chưa tới giờ chạy của các tuyến cho trước */
+async function timNgayGanNhatTheoTuyen(tuyenIds, ngay) {
+  const ids = (tuyenIds ?? []).map(Number).filter(Number.isInteger);
+  if (!ids.length || !ngay) return null;
+  const {
+    rows: [dong],
+  } = await db.query(
+    `SELECT to_char((gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date, 'YYYY-MM-DD') AS ngay
+     FROM chuyen
+     WHERE tuyen_id = ANY($1::int[]) AND trang_thai = 'active' AND gio_khoi_hanh > now()
+     GROUP BY (gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date
+     ORDER BY abs((gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date - $2::date), 1
+     LIMIT 1`,
+    [ids, ngay],
+  );
+  return dong?.ngay ?? null;
+}
+
 module.exports = {
   demChuyen,
   danhSachChuyen,
@@ -229,10 +292,14 @@ module.exports = {
   layDiemDungCuaChuyen,
   timChuyenTheoTuyenVaNgay,
   layChuyenTrongNgayTheoTuyen,
+  timNgayGanNhatTheoTuyen,
   themChuyen,
+  themChuyenHangLoat,
   suaChuyenNhap,
   datLaiDiemDung,
   moBan,
+  danhDauDenNoi,
   datDaHuy,
   xeCoChuyenDangBan,
+  danhDauDaKhoiHanh,
 };

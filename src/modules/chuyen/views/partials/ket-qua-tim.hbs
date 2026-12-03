@@ -1,0 +1,26 @@
+{{#if daTim}}
+  {{#if danhSach.length}}
+    <p class="small text-body-secondary mb-3">Tìm thấy <strong>{{danhSach.length}}</strong> chuyến phù hợp.</p>
+    {{#each danhSach}}
+      {{> the-chuyen this}}
+    {{/each}}
+  {{else}}
+    <div class="text-center text-body-secondary py-5 border rounded bg-body-tertiary">
+      <i class="bi bi-inbox fs-3 d-block mb-2" aria-hidden="true"></i>
+      {{#if coBoLoc}}
+        <p class="mb-2">Không có chuyến khớp bộ lọc.</p>
+        <a class="btn btn-outline-primary btn-sm" href="{{urlBoLoc}}">Bỏ bộ lọc</a>
+      {{else}}
+        <p class="mb-2">Không có chuyến phù hợp trong ngày này.</p>
+        {{#if ngayGoiY}}
+          <p class="small mb-2">Ngày gần nhất còn chuyến là <strong>{{ngay ngayGoiY}}</strong>.</p>
+          <a class="btn btn-outline-primary btn-sm" href="{{urlNgayGoiY}}">Xem chuyến ngày {{ngay ngayGoiY}}</a>
+        {{else}}
+          <p class="small mb-0">Hãy thử đổi ngày hoặc điểm đến khác.</p>
+        {{/if}}
+      {{/if}}
+    </div>
+  {{/if}}
+{{else}}
+  <p class="text-body-secondary">Nhập điểm đi, điểm đến và ngày đi để xem các chuyến còn chỗ.</p>
+{{/if}}
