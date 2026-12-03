@@ -15,6 +15,7 @@ const {
   timChuyen,
   layChuyen,
   layDiemDungCuaChuyen,
+  layChuyenTrongNgayCuaBen,
   xeCoChuyenDangBan,
   khoaChuyen,
 } = require('../src/modules/chuyen/dung-chung');
@@ -322,6 +323,54 @@ test('khoaChuyen: khóa dòng chuyến trong giao dịch và trả null khi khô
   assert.equal(co.trangThai, 'active');
   assert.equal(typeof co.giaVe, 'number');
   assert.equal(khongCo, null);
+});
+
+test('layChuyenTrongNgayCuaBen: lọc đúng bến đi và ngày, hỗ trợ benXeId=null, loại draft/cancelled', async () => {
+  const dsTuyen = await layTuyenHoatDong();
+  const tuyenSgDl = dsTuyen.find((t) => t.maTuyen === 'SG-DL');
+  const tuyenDlSg = dsTuyen.find((t) => t.maTuyen === 'DL-SG');
+  const ngayMai = ngayVietNam(1);
+
+  // Lọc theo bến đi của SG-DL ngày mai
+  const theoBen = await layChuyenTrongNgayCuaBen(tuyenSgDl.benDiId, ngayMai);
+  assert.ok(theoBen.length >= 2);
+  assert.ok(theoBen.every((c) => c.tuyen.benDi.id === tuyenSgDl.benDiId));
+  assert.ok(theoBen.every((c) => c.xe && c.xe.bienSo && c.xe.tongGhe > 0));
+  for (let i = 1; i < theoBen.length; i += 1) {
+    assert.ok(new Date(theoBen[i - 1].gioKhoiHanh) <= new Date(theoBen[i].gioKhoiHanh));
+  }
+
+  // benXeId = null: lấy tất cả các bến trong ngày (gồm cả DL-SG)
+  const tatCaBen = await layChuyenTrongNgayCuaBen(null, ngayMai);
+  assert.ok(tatCaBen.length > theoBen.length);
+  assert.ok(tatCaBen.some((c) => c.tuyen.benDi.id === tuyenDlSg.benDiId));
+
+  // Chuyến completed hôm qua vẫn được trả về
+  const homQua = await layChuyenTrongNgayCuaBen(tuyenSgDl.benDiId, ngayVietNam(-1));
+  assert.ok(homQua.some((c) => c.trangThai === 'completed'));
+
+  // Chuyến cancelled (+3 ngày) và draft (+10 ngày) không được trả về
+  const ngayCoHuy = await layChuyenTrongNgayCuaBen(null, ngayVietNam(3));
+  assert.ok(ngayCoHuy.every((c) => c.trangThai !== 'cancelled'));
+  const ngayCoNhap = await layChuyenTrongNgayCuaBen(null, ngayVietNam(10));
+  assert.deepEqual(ngayCoNhap, []);
+
+  // Chuyến departed được trả về
+  const [xe] = await layXeHoatDong();
+  await db.query(
+    `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+     VALUES ($1, $2, '2031-06-01T08:00+07:00', '2031-06-01T14:00+07:00', 300000, 'departed')`,
+    [tuyenSgDl.id, xe.id],
+  );
+  const ngayDeparted = await layChuyenTrongNgayCuaBen(tuyenSgDl.benDiId, '2031-06-01');
+  assert.equal(ngayDeparted.length, 1);
+  assert.equal(ngayDeparted[0].trangThai, 'departed');
+
+  // Tham số không hợp lệ trả mảng rỗng; bỏ trống ngày không lỗi
+  assert.deepEqual(await layChuyenTrongNgayCuaBen(-1, ngayMai), []);
+  assert.deepEqual(await layChuyenTrongNgayCuaBen(99999, ngayMai), []);
+  assert.deepEqual(await layChuyenTrongNgayCuaBen(tuyenSgDl.benDiId, 'sai-ngay'), []);
+  assert.ok(Array.isArray(await layChuyenTrongNgayCuaBen(tuyenSgDl.benDiId)));
 });
 // ---------- K03 Chi tiết chuyến ----------
 
