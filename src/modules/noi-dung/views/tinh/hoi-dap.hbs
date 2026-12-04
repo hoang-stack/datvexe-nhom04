@@ -1,0 +1,18 @@
+{{!-- S03 Câu hỏi thường gặp (Tailwind), gom theo nhóm; <details> đóng mở không cần JavaScript --}}
+<h1 class="mb-2 text-3xl font-bold">Câu hỏi thường gặp</h1>
+<p class="mb-6 text-slate-600">Không thấy câu trả lời? <a class="text-blue-700 underline" href="/lien-he">Liên hệ với nhà xe</a>.</p>
+{{#each dsNhom}}
+  <section class="mb-8">
+    <h2 class="mb-3 text-xl font-semibold">{{nhom}}</h2>
+    <div class="divide-y divide-slate-200 rounded-lg border border-slate-200">
+      {{#each cauHoi}}
+        <details class="group px-4 py-3">
+          <summary class="cursor-pointer font-medium hover:text-blue-700">{{cauHoi}}</summary>
+          <p class="mt-2 whitespace-pre-line text-slate-600">{{traLoi}}</p>
+        </details>
+      {{/each}}
+    </div>
+  </section>
+{{else}}
+  <p class="rounded-lg bg-slate-100 px-4 py-8 text-center text-slate-600">Chưa có câu hỏi nào</p>
+{{/each}}

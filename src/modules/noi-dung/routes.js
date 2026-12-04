@@ -3,6 +3,7 @@ const { z } = require('zod');
 const { chuaLam } = require('../../lib/chua-lam');
 const { taoSlug } = require('../../lib/dinh-dang');
 const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
+const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const { nhanAnh } = require('./anh');
 const { chuTrongHtml, locO } = require('./loc-html');
 const xuLy = require('./xu-ly');
@@ -94,12 +95,72 @@ router.post('/quan-tri/khuyen-mai/:id/xoa', xuLy.xoaKhuyenMai);
 router.post('/quan-tri/khuyen-mai/:id/thu-tu', xuLy.doiThuTuKhuyenMai);
 router.get('/khuyen-mai', xuLy.khuyenMai);
 
+// ---------- Q10 Câu hỏi thường gặp (quản trị), S03 (khách) ----------
+
+const schemaCauHoi = z.object({
+  cauHoi: z.string().trim().min(1, 'Vui lòng nhập câu hỏi').max(200, 'Câu hỏi tối đa 200 ký tự'),
+  traLoi: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập câu trả lời')
+    .max(2000, 'Câu trả lời tối đa 2.000 ký tự'),
+  nhom: z.string().trim().min(1, 'Vui lòng nhập nhóm').max(50, 'Nhóm tối đa 50 ký tự'),
+});
+const schemaThuTu = z.object({
+  ids: z.array(z.number().int().positive()).max(500, 'Danh sách không hợp lệ'),
+});
+
+const kiemTraCauHoi = kiemTraForm(schemaCauHoi, 'noi-dung/views/cau-hoi-form', (req) =>
+  xuLy.duLieuFormCauHoi(req),
+);
+
+router.get('/quan-tri/noi-dung', xuLy.danhSachCauHoi);
+router.get('/quan-tri/noi-dung/cau-hoi/them', xuLy.formCauHoi);
+router.post('/quan-tri/noi-dung/cau-hoi', kiemTraCauHoi, xuLy.luuCauHoi);
+router.get('/quan-tri/noi-dung/cau-hoi/:id/sua', xuLy.formCauHoi);
+router.post('/quan-tri/noi-dung/cau-hoi/:id', kiemTraCauHoi, xuLy.luuCauHoi);
+router.post('/quan-tri/noi-dung/cau-hoi/:id/xoa', xuLy.xoaCauHoi);
+// /api/* không nằm trong nhóm /quan-tri nên tự gắn canVaiTro
+router.post(
+  '/api/quan-tri/cau-hoi/thu-tu',
+  canVaiTro('quan_tri'),
+  kiemTraJson(schemaThuTu),
+  xuLy.luuThuTuCauHoiApi,
+);
+router.get('/hoi-dap', xuLy.hoiDap);
+
+// ---------- Q10 Chính sách (quản trị), S02 (khách) ----------
+
+const schemaChinhSach = z.object({
+  tieuDe: z
+    .string()
+    .trim()
+    .min(3, 'Tiêu đề phải có ít nhất 3 ký tự')
+    .max(150, 'Tiêu đề tối đa 150 ký tự')
+    // 'them' là đường dẫn của trang thêm mới
+    .refine((s) => !['', 'them'].includes(taoSlug(s)), 'Tiêu đề này không dùng được'),
+  // Form gửi dạng urlencoded (Express nhận tối đa 100 KB) nên giới hạn ngắn hơn tin tức
+  noiDung: oNoiDung.max(10000, 'Nội dung tối đa 10.000 ký tự'),
+});
+
+const kiemTraChinhSach = [
+  locO('noiDung'),
+  kiemTraForm(schemaChinhSach, 'noi-dung/views/chinh-sach-quan-tri', (req) =>
+    xuLy.duLieuFormChinhSach(req),
+  ),
+];
+
+router.get('/quan-tri/noi-dung/chinh-sach', xuLy.moChinhSach);
+router.get('/quan-tri/noi-dung/chinh-sach/them', xuLy.formChinhSach);
+router.post('/quan-tri/noi-dung/chinh-sach', kiemTraChinhSach, xuLy.luuChinhSach);
+router.get('/quan-tri/noi-dung/chinh-sach/:slug', xuLy.formChinhSach);
+router.post('/quan-tri/noi-dung/chinh-sach/:slug', kiemTraChinhSach, xuLy.luuChinhSach);
+router.post('/quan-tri/noi-dung/chinh-sach/:slug/xoa', xuLy.xoaChinhSach);
+router.get('/chinh-sach/:slug', xuLy.chinhSach);
+
 // ---------- Chưa làm ----------
 
 router.get('/gioi-thieu', chuaLam('S01'));
-router.get('/chinh-sach/:slug', chuaLam('S02'));
-router.get('/hoi-dap', chuaLam('S03'));
 router.get('/lien-he', chuaLam('S04'));
-router.get('/quan-tri/noi-dung', chuaLam('Q10'));
 
 module.exports = router;

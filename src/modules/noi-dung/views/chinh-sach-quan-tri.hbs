@@ -1,0 +1,40 @@
+{{!-- Q10 Chính sách: chọn bên trái, sửa bên phải. Nội dung lọc HTML như tin tức. --}}
+{{> noi-dung/tab-noi-dung tab="chinh-sach"}}
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="list-group shadow-sm">
+      {{#each dsChinhSach}}
+        <a class="list-group-item list-group-item-action {{#if (giong slug ../slugDangSua)}}active{{/if}}" href="/quan-tri/noi-dung/chinh-sach/{{slug}}">
+          <div class="fw-semibold">{{tieuDe}}</div>
+          <div class="small">/chinh-sach/{{slug}}</div>
+        </a>
+      {{/each}}
+    </div>
+    <a class="btn btn-outline-primary mt-3" href="/quan-tri/noi-dung/chinh-sach/them"><i class="bi bi-plus-lg"></i> Thêm chính sách</a>
+  </div>
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post" action="{{hanhDong}}" novalidate>
+          {{> form/csrf}}
+          {{> form/loi-chung}}
+          {{> form/o-nhap ten="tieuDe" nhan="Tiêu đề" batBuoc=true giaTri=chinhSach.tieuDe}}
+          <p class="form-text">
+            {{#if chinhSach}}Đường dẫn: <a href="/chinh-sach/{{chinhSach.slug}}">/chinh-sach/{{chinhSach.slug}}</a> (không đổi được, các trang khác đang liên kết tới)
+            {{else}}Đường dẫn tự tạo từ tiêu đề, sau này không đổi được{{/if}}
+          </p>
+          {{> noi-dung/soan-noi-dung ten="noiDung" nhan="Nội dung" giaTri=chinhSach.noiDung}}
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+          <span class="small text-body-secondary ms-2">Lưu xong trang chính sách và trợ lý ảo dùng ngay nội dung mới.</span>
+        </form>
+        {{#if xoaDuoc}}
+          <hr />
+          <form method="post" action="{{hanhDong}}/xoa" data-xac-nhan="Xóa chính sách {{chinhSach.tieuDe}}? Không khôi phục được.">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa chính sách này</button>
+          </form>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+</div>
