@@ -6,7 +6,9 @@
 const AppError = require('../../lib/AppError');
 const { taoSlug } = require('../../lib/dinh-dang');
 const { doiLoiCsdl } = require('../../lib/loi-csdl');
+const { guiMailTheoMau } = require('../../lib/mail');
 const phanTrang = require('../../lib/phan-trang');
+const { layTuyenHoatDong, layXeHoatDong } = require('../danh-muc/dung-chung');
 const { xoaAnh, boAnhVuaTai } = require('./anh');
 const { layChinhSach, layTinMoi, layKhuyenMaiDangChay } = require('./dung-chung');
 const truyVan = require('./truy-van');
@@ -427,7 +429,57 @@ async function hoiDap(req, res) {
   });
 }
 
+// ---------- S01 Giới thiệu, S04 Liên hệ (khách) ----------
+
+const EMAIL_LIEN_HE = 'lienhe@datvexe.test'; // hộp thư giả, xem trong Mailpit
+const VIEW_LIEN_HE = 'noi-dung/views/tinh/lien-he';
+
+async function gioiThieu(req, res) {
+  const [tuyen, xe] = await Promise.all([layTuyenHoatDong(), layXeHoatDong()]);
+  const ben = new Set(tuyen.flatMap((t) => [t.benDiId, t.benDenId]));
+  res.render('noi-dung/views/tinh/gioi-thieu', {
+    layout: 'tinh',
+    tieuDe: 'Giới thiệu',
+    conSo: [
+      { so: ben.size, nhan: 'bến xe đang phục vụ' },
+      { so: tuyen.length, nhan: 'tuyến đang khai thác' },
+      { so: xe.length, nhan: 'xe đang hoạt động' },
+    ],
+  });
+}
+
+const duLieuLienHe = () => ({ layout: 'tinh', tieuDe: 'Liên hệ', emailLienHe: EMAIL_LIEN_HE });
+
+function formLienHe(req, res) {
+  res.render(VIEW_LIEN_HE, duLieuLienHe());
+}
+
+async function guiLienHe(req, res) {
+  const { hoTen, email, noiDung } = req.duLieu;
+  try {
+    await guiMailTheoMau({
+      den: EMAIL_LIEN_HE,
+      tieuDe: `Liên hệ từ ${hoTen}`,
+      mau: 'noi-dung/views/email-lien-he',
+      duLieu: { hoTen, email, cacDong: noiDung.split(/\r?\n/) },
+    });
+  } catch (loi) {
+    console.error('Không gửi được email liên hệ:', loi.message);
+    return res.status(503).render(VIEW_LIEN_HE, {
+      ...duLieuLienHe(),
+      loi: { _chung: 'Chưa gửi được, vui lòng thử lại sau ít phút' },
+      duLieu: req.body,
+    });
+  }
+  req.thongBao('thanh-cong', 'Đã gửi. Nhà xe sẽ trả lời qua email của bạn.');
+  return res.redirect('/lien-he');
+}
+
 module.exports = {
+  gioiThieu,
+  duLieuLienHe,
+  formLienHe,
+  guiLienHe,
   danhSachCauHoi,
   duLieuFormCauHoi,
   formCauHoi,

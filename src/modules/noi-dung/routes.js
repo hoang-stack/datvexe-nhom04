@@ -1,8 +1,8 @@
 const { Router } = require('express');
 const { z } = require('zod');
-const { chuaLam } = require('../../lib/chua-lam');
 const { taoSlug } = require('../../lib/dinh-dang');
 const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
+const { taoGioiHan } = require('../tai-khoan/bao-mat');
 const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const { nhanAnh } = require('./anh');
 const { chuTrongHtml, locO } = require('./loc-html');
@@ -158,9 +158,44 @@ router.post('/quan-tri/noi-dung/chinh-sach/:slug', kiemTraChinhSach, xuLy.luuChi
 router.post('/quan-tri/noi-dung/chinh-sach/:slug/xoa', xuLy.xoaChinhSach);
 router.get('/chinh-sach/:slug', xuLy.chinhSach);
 
-// ---------- Chưa làm ----------
+// ---------- S01 Giới thiệu, S04 Liên hệ ----------
 
-router.get('/gioi-thieu', chuaLam('S01'));
-router.get('/lien-he', chuaLam('S04'));
+// QT23
+const schemaLienHe = z.object({
+  hoTen: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập họ tên')
+    .max(100, 'Họ tên tối đa 100 ký tự')
+    // Họ tên nằm trong tiêu đề email nên không được có ký tự xuống dòng
+    .regex(/^[^\r\n]*$/, 'Họ tên không hợp lệ'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập email')
+    .max(254, 'Email không hợp lệ')
+    .pipe(z.email('Email không hợp lệ')),
+  noiDung: z
+    .string()
+    .trim()
+    .min(10, 'Nội dung tối thiểu 10 ký tự')
+    .max(3000, 'Nội dung tối đa 3.000 ký tự'),
+});
+
+// Form gửi email nên giới hạn số lần, tránh bị dùng để gửi thư rác
+const gioiHanLienHe = taoGioiHan({
+  phut: 15,
+  soLan: 5,
+  thongBao: 'Bạn gửi quá nhiều lần, vui lòng thử lại sau ít phút',
+});
+
+router.get('/gioi-thieu', xuLy.gioiThieu);
+router.get('/lien-he', xuLy.formLienHe);
+router.post(
+  '/lien-he',
+  gioiHanLienHe,
+  kiemTraForm(schemaLienHe, 'noi-dung/views/tinh/lien-he', () => xuLy.duLieuLienHe()),
+  xuLy.guiLienHe,
+);
 
 module.exports = router;
