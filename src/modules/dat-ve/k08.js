@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const db = require('../../db');
-const { traCuuDatCho, huyDatCho } = require('./dung-chung');
+const { traCuuDatCho, huyDatCho, conHanHuyVe, tinhTienHoanKhiHuy } = require('./dung-chung');
 
 const view = 'dat-ve/views/tra-cuu';
 const maDatCho = z.string().trim().toUpperCase()
@@ -37,7 +37,9 @@ async function traCuu(req, res) {
   // Tra cứu không cấp thêm quyền xem QR hoặc hủy đơn.
   const { rows } = await db.query(
     `SELECT nguoi_dung_id AS "nguoiDungId", trang_thai AS "trangThai",
-            giu_den AS "giuDen"
+            giu_den AS "giuDen", so_tien_hoan AS "soTienHoan",
+            EXISTS (SELECT 1 FROM ve WHERE dat_cho_id = dat_cho.id
+              AND trang_thai = 'checked_in') AS "daSoat"
      FROM dat_cho WHERE ma_dat_cho = $1`, [ma],
   );
   const hienTai = rows[0];
@@ -48,8 +50,13 @@ async function traCuu(req, res) {
     Array.isArray(req.session?.donK04) && req.session.donK04.includes(ma);
   const coTheXemVe = (laChuDon || cungPhien) &&
     ['paid', 'checked_in'].includes(hienTai?.trangThai);
-  const coTheHuy = laChuDon && nguoiDung.vaiTro === 'khach_hang' &&
-    hienTai.trangThai === 'pending' && new Date(hienTai.giuDen).getTime() > Date.now();
+  const chuyen = await require('../chuyen/dung-chung').layChuyen(don.chuyenId);
+  const daThanhToan = hienTai?.trangThai === 'paid';
+  const coTheHuy = laChuDon && nguoiDung.vaiTro === 'khach_hang' && !hienTai.daSoat && (
+    (hienTai.trangThai === 'pending' && new Date(hienTai.giuDen).getTime() > Date.now()) ||
+    (daThanhToan && chuyen?.trangThai === 'active' && conHanHuyVe(don.gioKhoiHanh))
+  );
+  const tienHoanDuKien = daThanhToan ? tinhTienHoanKhiHuy(don.tongTien) : 0;
 
   return res.render(view, {
     ...duLieuForm,
@@ -57,6 +64,11 @@ async function traCuu(req, res) {
     don: { ...don, maDatCho: ma, danhSachGhe: don.ghe.join(', ') },
     coTheXemVe,
     coTheHuy,
+    daThanhToan,
+    tienHoanDuKien,
+    phiHuy: don.tongTien - tienHoanDuKien,
+    daHuy: hienTai?.trangThai === 'cancelled',
+    soTienHoan: hienTai?.soTienHoan,
   });
 }
 
@@ -64,8 +76,8 @@ async function huy(req, res) {
   // Danh tính chỉ lấy từ phiên đã được middleware xác thực.
   const { maDatCho: ma, lyDo } = req.duLieu;
   const { id, vaiTro } = req.session.nguoiDung;
-  await huyDatCho(ma, { id, vaiTro }, lyDo);
-  req.thongBao('thanh-cong', 'Đã hủy đặt chỗ ' + ma + '.');
+  const ketQua = await huyDatCho(ma, { id, vaiTro }, lyDo);
+  req.thongBao('thanh-cong', `Đã hủy đặt chỗ ${ma}. Số tiền hoàn ghi nhận: ${ketQua.soTienHoan.toLocaleString('vi-VN')} đ.`);
   return res.redirect(303, '/tra-cuu');
 }
 

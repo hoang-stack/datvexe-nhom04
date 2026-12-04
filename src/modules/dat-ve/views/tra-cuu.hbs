@@ -30,7 +30,13 @@
           {{#if coTheXemVe}}
             <a class="btn btn-outline-primary mb-3" href="/ve/{{don.maDatCho}}">Xem vé điện tử</a>
           {{/if}}
+          {{#if daHuy}}
+            <p>Số tiền hoàn ghi nhận: <strong>{{tien soTienHoan}}</strong></p>
+          {{/if}}
           {{#if coTheHuy}}
+            {{#if daThanhToan}}
+              <div class="alert alert-warning">Tiền hoàn dự kiến (90%): <strong>{{tien tienHoanDuKien}}</strong>. Phí hủy (10%): {{tien phiHuy}}.</div>
+            {{/if}}
             <form method="post" action="/tra-cuu/huy" data-xac-nhan="Bạn có chắc muốn hủy đặt chỗ này?">
               {{> form/csrf}}
               <input type="hidden" name="maDatCho" value="{{don.maDatCho}}" />
@@ -38,7 +44,7 @@
               <button type="submit" class="btn btn-outline-danger">Hủy đặt chỗ</button>
             </form>
           {{else}}
-            <p class="small text-body-secondary mb-0">Hủy trực tuyến hiện hỗ trợ chủ tài khoản với đơn chưa thanh toán còn hạn. Vé đã thanh toán áp dụng quy tắc ít nhất 24 giờ; mức hoàn tiền đang chờ xác nhận.</p>
+            <p class="small text-body-secondary mb-0">Vé đã thanh toán được hủy trước giờ chạy ít nhất 24 giờ, hoàn 90%. Hủy trực tuyến yêu cầu đăng nhập tài khoản sở hữu đặt chỗ. Khách vãng lai vui lòng liên hệ hỗ trợ.</p>
           {{/if}}
         </div>
       </section>
