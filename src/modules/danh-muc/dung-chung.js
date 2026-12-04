@@ -195,7 +195,16 @@ async function timDiaDiem(tuKhoa) {
   return rows;
 }
 
+/** Danh sách bến để Q11 gán bến làm việc cho nhân viên. */
+async function layDanhSachBenXe() {
+  const { rows } = await db.query(
+    'SELECT id, ten, tinh_thanh AS "tinhThanh" FROM ben_xe ORDER BY tinh_thanh, ten, id',
+  );
+  return rows;
+}
+
 module.exports = {
+  layDanhSachBenXe,
   laySoDoGheCuaXe,
   layDanhSachDiemDung,
   layXeHoatDong,

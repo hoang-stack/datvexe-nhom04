@@ -1,0 +1,39 @@
+<div class="container py-4 py-lg-5">
+  <div class="row">
+    <aside class="col-lg-3">{{> tai-khoan/menu-tai-khoan}}</aside>
+    <section class="col-lg-9">
+      <h1 class="h3 mb-3">Hồ sơ của tôi</h1>
+      <div class="row g-3">
+        <div class="col-xl-6">
+          <div class="card h-100"><div class="card-body p-4">
+            <h2 class="h5 mb-3">Thông tin cá nhân</h2>
+            <form id="form-ho-so" action="/api/tai-khoan/ho-so" method="post">
+              {{> form/csrf}}
+              {{> form/o-nhap ten="hoTen" nhan="Họ và tên" batBuoc=true tuDong="name"}}
+              <div class="mb-3">
+                <label for="ho-so-email" class="form-label">Email</label>
+                <input id="ho-so-email" class="form-control" type="email" value="{{duLieu.email}}" readonly>
+              </div>
+              {{> form/o-nhap ten="soDienThoai" nhan="Số điện thoại" kieu="tel" batBuoc=true tuDong="tel-national"}}
+              <button class="btn btn-primary" type="submit">Lưu hồ sơ</button>
+              <p class="small mb-0 mt-2" data-thong-bao role="status"></p>
+            </form>
+          </div></div>
+        </div>
+        <div class="col-xl-6">
+          <div class="card h-100"><div class="card-body p-4">
+            <h2 class="h5 mb-3">Đổi mật khẩu</h2>
+            <form id="form-doi-mat-khau" action="/api/tai-khoan/doi-mat-khau" method="post">
+              {{> form/csrf}}
+              {{> form/o-nhap ten="matKhauCu" nhan="Mật khẩu hiện tại" kieu="password" batBuoc=true tuDong="current-password"}}
+              {{> form/o-nhap ten="matKhau" nhan="Mật khẩu mới" kieu="password" batBuoc=true tuDong="new-password" huongDan="Tối thiểu 8 ký tự, gồm chữ và số."}}
+              {{> form/o-nhap ten="nhapLaiMatKhau" nhan="Nhập lại mật khẩu mới" kieu="password" batBuoc=true tuDong="new-password"}}
+              <button class="btn btn-primary" type="submit">Đổi mật khẩu</button>
+              <p class="small mb-0 mt-2" data-thong-bao role="status"></p>
+            </form>
+          </div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

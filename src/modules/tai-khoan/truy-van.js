@@ -4,6 +4,7 @@
 
 const crypto = require('node:crypto');
 const db = require('../../db');
+const AppError = require('../../lib/AppError');
 const { dangKyThongBaoLoi } = require('../../lib/loi-csdl');
 
 dangKyThongBaoLoi({
@@ -31,7 +32,8 @@ const COT_PHIEN = `id, ho_ten AS "hoTen", email, vai_tro AS "vaiTro", ben_xe_id 
 async function timTheoEmail(email) {
   const { rows } = await db.query(
     `SELECT ${COT_PHIEN}, mat_khau_bam AS "matKhauBam", da_xac_thuc_email AS "daXacThucEmail",
-            trang_thai AS "trangThai", ${PHUT_KHOA_CON_LAI} AS "phutKhoaConLai"
+            trang_thai AS "trangThai", phien_ban_mat_khau AS "phienBanMatKhau",
+            ${PHUT_KHOA_CON_LAI} AS "phutKhoaConLai"
        FROM nguoi_dung
       WHERE lower(email) = lower($1)`,
     [email],
@@ -42,7 +44,8 @@ async function timTheoEmail(email) {
 /** Dữ liệu để kiểm tra lại phiên ở mỗi yêu cầu (tài khoản còn hoạt động, vai trò mới nhất). */
 async function layTheoId(id) {
   const { rows } = await db.query(
-    `SELECT ${COT_PHIEN}, trang_thai AS "trangThai" FROM nguoi_dung WHERE id = $1`,
+    `SELECT ${COT_PHIEN}, trang_thai AS "trangThai", phien_ban_mat_khau AS "phienBanMatKhau"
+       FROM nguoi_dung WHERE id = $1`,
     [id],
   );
   return rows[0];
@@ -183,6 +186,197 @@ const xacThucEmail = (token) =>
     return { ketQua: 'thanh_cong', nguoiDungId, email };
   });
 
+const PHUT_HET_HAN_DAT_LAI = 30;
+
+// Các nơi cấp mã đều khóa tài khoản (hoặc vừa tạo tài khoản) trước khi gọi.
+async function taoMaDatLai(client, nguoiDungId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await client.query(
+    `DELETE FROM ma_xac_thuc
+      WHERE nguoi_dung_id = $1 AND loai = 'dat_lai_mat_khau' AND dung_luc IS NULL`,
+    [nguoiDungId],
+  );
+  await client.query(
+    `INSERT INTO ma_xac_thuc (nguoi_dung_id, loai, token_bam, het_han)
+     VALUES ($1, 'dat_lai_mat_khau', $2, now() + make_interval(mins => $3))`,
+    [nguoiDungId, bamToken(token), PHUT_HET_HAN_DAT_LAI],
+  );
+  return token;
+}
+
+const yeuCauDatLai = (email) =>
+  db.giaoDich(async (client) => {
+    const {
+      rows: [taiKhoan],
+    } = await client.query(
+      `SELECT id, ho_ten AS "hoTen", email FROM nguoi_dung
+        WHERE lower(email) = $1 AND trang_thai = 'hoat_dong' FOR UPDATE`,
+      [email],
+    );
+    if (!taiKhoan) return null;
+    const {
+      rows: [{ vuaGui }],
+    } = await client.query(
+      `SELECT EXISTS (SELECT 1 FROM ma_xac_thuc
+        WHERE nguoi_dung_id = $1 AND loai = 'dat_lai_mat_khau'
+          AND dung_luc IS NULL AND tao_luc > now() - make_interval(secs => $2)) AS "vuaGui"`,
+      [taiKhoan.id, GIAY_CHO_GUI_LAI],
+    );
+    return vuaGui ? null : { ...taiKhoan, token: await taoMaDatLai(client, taiKhoan.id) };
+  });
+
+const TIM_MA_DAT_LAI = `SELECT m.id, n.id AS "nguoiDungId"
+    FROM ma_xac_thuc m JOIN nguoi_dung n ON n.id = m.nguoi_dung_id
+   WHERE m.token_bam = $1 AND m.loai = 'dat_lai_mat_khau'
+     AND m.dung_luc IS NULL AND m.het_han > now() AND n.trang_thai = 'hoat_dong'`;
+
+async function maDatLaiConHan(token) {
+  const { rowCount } = await db.query(TIM_MA_DAT_LAI, [bamToken(token)]);
+  return rowCount > 0;
+}
+
+const datLaiMatKhau = (token, matKhauBam) =>
+  db.giaoDich(async (client) => {
+    const {
+      rows: [ma],
+    } = await client.query(`${TIM_MA_DAT_LAI} FOR UPDATE OF n`, [bamToken(token)]);
+    if (!ma) return false;
+
+    const { rowCount } = await client.query(
+      `UPDATE ma_xac_thuc SET dung_luc = clock_timestamp()
+        WHERE id = $1 AND dung_luc IS NULL AND het_han > clock_timestamp()`,
+      [ma.id],
+    );
+    if (!rowCount) return false;
+    await client.query(
+      `UPDATE nguoi_dung
+          SET mat_khau_bam = $2, da_xac_thuc_email = true,
+              khoa_den = NULL, so_lan_sai = 0, phien_ban_mat_khau = phien_ban_mat_khau + 1
+        WHERE id = $1`,
+      [ma.nguoiDungId, matKhauBam],
+    );
+    return true;
+  });
+
+async function layHoSo(id) {
+  const {
+    rows: [hoSo],
+  } = await db.query(
+    `SELECT ${COT_PHIEN}, so_dien_thoai AS "soDienThoai", mat_khau_bam AS "matKhauBam"
+       FROM nguoi_dung WHERE id = $1 AND trang_thai = 'hoat_dong'`,
+    [id],
+  );
+  return hoSo;
+}
+
+async function luuHoSo(id, { hoTen, soDienThoai }) {
+  const {
+    rows: [hoSo],
+  } = await db.query(
+    `UPDATE nguoi_dung SET ho_ten = $2, so_dien_thoai = $3
+      WHERE id = $1 AND trang_thai = 'hoat_dong'
+      RETURNING ${COT_PHIEN}, so_dien_thoai AS "soDienThoai"`,
+    [id, hoTen, soDienThoai],
+  );
+  return hoSo;
+}
+
+const doiMatKhau = (id, bamCu, bamMoi) =>
+  db.giaoDich(async (client) => {
+    const {
+      rows: [taiKhoan],
+    } = await client.query(
+      `UPDATE nguoi_dung
+          SET mat_khau_bam = $3, so_lan_sai = 0, khoa_den = NULL,
+              phien_ban_mat_khau = phien_ban_mat_khau + 1
+        WHERE id = $1 AND mat_khau_bam = $2 AND trang_thai = 'hoat_dong'
+        RETURNING ${COT_PHIEN}, phien_ban_mat_khau AS "phienBanMatKhau"`,
+      [id, bamCu, bamMoi],
+    );
+    if (!taiKhoan) return null;
+    await client.query(
+      `DELETE FROM ma_xac_thuc
+        WHERE nguoi_dung_id = $1 AND loai = 'dat_lai_mat_khau' AND dung_luc IS NULL`,
+      [id],
+    );
+    return taiKhoan;
+  });
+
+const DIEU_KIEN_NGUOI_DUNG = `WHERE ($1 = '' OR strpos(bo_dau(ho_ten), bo_dau($1)) > 0
+                                       OR strpos(lower(email), lower($1)) > 0)
+                                 AND ($2 = '' OR vai_tro = $2)
+                                 AND ($3 = '' OR trang_thai = $3)`;
+
+async function demNguoiDung({ q, vaiTro, trangThai }) {
+  const {
+    rows: [{ tong }],
+  } = await db.query(`SELECT count(*) AS tong FROM nguoi_dung ${DIEU_KIEN_NGUOI_DUNG}`, [
+    q,
+    vaiTro,
+    trangThai,
+  ]);
+  return tong;
+}
+
+async function danhSachNguoiDung({ q, vaiTro, trangThai }, { limit, offset }) {
+  const { rows } = await db.query(
+    `SELECT ${COT_PHIEN}, trang_thai AS "trangThai", da_xac_thuc_email AS "daXacThucEmail"
+       FROM nguoi_dung ${DIEU_KIEN_NGUOI_DUNG} ORDER BY tao_luc DESC, id DESC LIMIT $4 OFFSET $5`,
+    [q, vaiTro, trangThai, limit, offset],
+  );
+  return rows;
+}
+
+const taoNhanVien = ({ hoTen, email, soDienThoai, benXeId, matKhauBam }) =>
+  db.giaoDich(async (client) => {
+    const {
+      rows: [{ id }],
+    } = await client.query(
+      `INSERT INTO nguoi_dung (ho_ten, email, so_dien_thoai, ben_xe_id, mat_khau_bam, vai_tro)
+       VALUES ($1, $2, $3, $4, $5, 'nhan_vien') RETURNING id`,
+      [hoTen, email, soDienThoai, benXeId, matKhauBam],
+    );
+    return { token: await taoMaDatLai(client, id) };
+  });
+
+const capNhatNguoiDung = (quanTriId, id, { trangThai, vaiTro, benXeId }) =>
+  db.giaoDich(async (client) => {
+    const { rows } = await client.query(
+      `SELECT id, vai_tro AS "vaiTro", trang_thai AS "trangThai"
+         FROM nguoi_dung WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`,
+      [quanTriId, id],
+    );
+    const quanTri = rows.find((taiKhoan) => taiKhoan.id === quanTriId);
+    if (quanTri?.vaiTro !== 'quan_tri' || quanTri.trangThai !== 'hoat_dong') {
+      throw new AppError(403, 'KHONG_CO_QUYEN', 'Bạn không có quyền quản lý người dùng');
+    }
+    if (quanTriId === id) {
+      throw new AppError(
+        403,
+        'KHONG_THE_TU_SUA',
+        'Bạn không thể tự khóa hoặc đổi vai trò của mình',
+      );
+    }
+    if (!rows.some((taiKhoan) => taiKhoan.id === id)) {
+      throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy người dùng');
+    }
+    if (trangThai) {
+      await client.query(
+        `UPDATE nguoi_dung SET trang_thai = $2::varchar,
+           phien_ban_mat_khau = phien_ban_mat_khau + CASE
+             WHEN $2::varchar = 'khoa' AND trang_thai <> 'khoa' THEN 1 ELSE 0 END
+         WHERE id = $1`,
+        [id, trangThai],
+      );
+    } else {
+      await client.query('UPDATE nguoi_dung SET vai_tro = $2, ben_xe_id = $3 WHERE id = $1', [
+        id,
+        vaiTro,
+        benXeId,
+      ]);
+    }
+  });
+
 module.exports = {
   SO_LAN_SAI_TOI_DA,
   PHUT_KHOA_TAM,
@@ -197,4 +391,16 @@ module.exports = {
   taoTaiKhoanKhach,
   taoLaiMaXacThuc,
   xacThucEmail,
+  PHUT_HET_HAN_DAT_LAI,
+  taoMaDatLai,
+  yeuCauDatLai,
+  maDatLaiConHan,
+  datLaiMatKhau,
+  layHoSo,
+  luuHoSo,
+  doiMatKhau,
+  demNguoiDung,
+  danhSachNguoiDung,
+  taoNhanVien,
+  capNhatNguoiDung,
 };

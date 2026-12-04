@@ -44,6 +44,11 @@ async function kiemTraPhien(req, res, next) {
     if (taiKhoan) req.thongBao('loi', THONG_BAO_BI_KHOA);
     return next();
   }
+  if ((req.session.phienBanMatKhau ?? 0) !== taiKhoan.phienBanMatKhau) {
+    await taoPhienMoi(req);
+    req.thongBao('canh-bao', 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại');
+    return next();
+  }
 
   const moi = thongTinPhien(taiKhoan);
   const daDoi = Object.keys(moi).some((khoa) => moi[khoa] !== dangNhap[khoa]);

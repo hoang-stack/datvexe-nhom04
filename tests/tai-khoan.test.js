@@ -3,6 +3,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { setTimeout: doi } = require('node:timers/promises');
 const bcrypt = require('bcryptjs');
 const { api, db, taoPhien, dangNhap, TAI_KHOAN_MAU, MAT_KHAU_MAU } = require('./tro-giup');
 const { doiLoiCsdl } = require('../src/lib/loi-csdl');
@@ -255,7 +256,7 @@ test('QT11: đang đăng nhập mà bị khóa thì yêu cầu kế tiếp bị 
   const { id, email } = await taoTaiKhoan();
   const phien = taoPhien();
   await guiDangNhap(phien, { email, matKhau: MAT_KHAU_MAU });
-  assert.equal((await phien.get('/tai-khoan')).status, 501); // T05 còn khung "chưa làm"
+  assert.equal((await phien.get('/tai-khoan')).status, 200);
 
   await db.query("UPDATE nguoi_dung SET trang_thai = 'khoa' WHERE id = $1", [id]);
   let res = await phien.get('/tai-khoan');
@@ -720,4 +721,239 @@ test('Giới hạn số lần gọi: AJAX kiểm tra email cần token CSRF và 
   res = await goi();
   assert.equal(res.status, 429);
   assert.equal(res.body.loi.ma, 'QUA_NHIEU_YEU_CAU');
+});
+
+const matKhauMoi = { matKhau: 'MatKhauMoi456', nhapLaiMatKhau: 'MatKhauMoi456' };
+
+async function tokenDatLaiTrongThu(email) {
+  for (let lan = 0; lan < 100; lan += 1) {
+    const token = thuDaGui
+      .findLast((thu) => thu.to === email && thu.html.includes('/dat-lai-mat-khau/'))
+      ?.html.match(/\/dat-lai-mat-khau\/([A-Za-z0-9_-]{43})"/)?.[1];
+    if (token) return token;
+    await doi(20);
+  }
+  assert.fail('Không nhận được email đặt lại mật khẩu');
+}
+
+test('T04: cùng phản hồi cho email có hoặc không, link chỉ dùng một lần và thu hồi phiên cũ', async () => {
+  const { email } = await taoTaiKhoan();
+  const phienCu = [taoPhien(), taoPhien()];
+  for (const phien of phienCu) {
+    assert.equal((await guiDangNhap(phien, { email, matKhau: MAT_KHAU_MAU })).status, 302);
+  }
+  for (const diaChi of [email, 'khong-ton-tai@tai-khoan.test']) {
+    const res = await api.post('/quen-mat-khau').type('form').send({ email: diaChi });
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.location, '/quen-mat-khau/da-gui');
+  }
+  const daGui = await api.get('/quen-mat-khau/da-gui');
+  assert.match(daGui.text, /Nếu email tồn tại/);
+  const token = await tokenDatLaiTrongThu(email);
+  const url = '/dat-lai-mat-khau/' + token;
+  const form = await api.get(url);
+  assert.equal(form.status, 200);
+  assert.equal(form.headers['cache-control'], 'no-store');
+
+  const {
+    rows: [ma],
+  } = await db.query(
+    'SELECT token_bam, extract(epoch FROM het_han - tao_luc)::int AS giay FROM ma_xac_thuc WHERE token_bam = $1',
+    [crypto.createHash('sha256').update(token).digest('hex')],
+  );
+  assert.equal(ma.giay, 1800);
+  const haiLan = await Promise.all([
+    api.post(url).type('form').send(matKhauMoi),
+    api.post(url).type('form').send(matKhauMoi),
+  ]);
+  assert.deepEqual(haiLan.map(({ status }) => status).sort(), [303, 400]);
+  assert.equal((await api.get(url)).status, 400);
+  for (const phien of phienCu) {
+    assert.equal((await phien.get('/tai-khoan')).status, 302);
+  }
+  assert.equal((await guiDangNhap(taoPhien(), { email, matKhau: MAT_KHAU_MAU })).status, 400);
+  assert.equal((await guiDangNhap(taoPhien(), { email, matKhau: matKhauMoi.matKhau })).status, 302);
+});
+
+test('T04: link hết hạn bị chặn cả khi mở form và khi gửi form', async () => {
+  const { id, email } = await taoTaiKhoan();
+  await api.post('/quen-mat-khau').type('form').send({ email }).expect(303);
+  const url = '/dat-lai-mat-khau/' + (await tokenDatLaiTrongThu(email));
+  await db.query(
+    "UPDATE ma_xac_thuc SET het_han = now() - interval '1 second' WHERE nguoi_dung_id = $1",
+    [id],
+  );
+  assert.match((await api.get(url).expect(400)).text, /Liên kết không còn hiệu lực/);
+  await api.post(url).type('form').send(matKhauMoi).expect(400);
+});
+
+test('T05: chỉ sửa hồ sơ của phiên hiện tại và đổi mật khẩu khi xác nhận mật khẩu cũ', async () => {
+  const { email } = await taoTaiKhoan();
+  const phien = taoPhien();
+  const phienKhac = taoPhien();
+  for (const p of [phien, phienKhac])
+    await guiDangNhap(p, { email, matKhau: MAT_KHAU_MAU }).expect(302);
+  await api.post('/api/tai-khoan/ho-so').send({ hoTen: 'Người khác' }).expect(401);
+  const trang = await phien.get('/tai-khoan').expect(200);
+  const csrf = layCsrf(trang.text);
+  const hoSoMoi = {
+    hoTen: ' An  Nguyễn ',
+    soDienThoai: '0912345678',
+    email: 'bo-qua@test.invalid',
+  };
+  await phien
+    .post('/api/tai-khoan/ho-so')
+    .set(...BAT_BAO_MAT)
+    .send(hoSoMoi)
+    .expect(403);
+  const luu = await phien
+    .post('/api/tai-khoan/ho-so')
+    .set(...BAT_BAO_MAT)
+    .set('x-csrf-token', csrf)
+    .send(hoSoMoi)
+    .expect(200);
+  assert.equal(luu.body.hoTen, 'An Nguyễn');
+  const moi = await phien.get('/tai-khoan').expect(200);
+  assert.match(moi.text, /value="An Nguyễn"/);
+  assert.ok(moi.text.includes(email));
+  assert.doesNotMatch(moi.text, /bo-qua@test/);
+
+  const url = '/api/tai-khoan/doi-mat-khau';
+  const sai = await phien
+    .post(url)
+    .send({ ...matKhauMoi, matKhauCu: 'SaiMatKhau123' })
+    .expect(400);
+  assert.equal(sai.body.loi.truong.matKhauCu, 'Mật khẩu hiện tại không đúng');
+  await phien
+    .post(url)
+    .send({ ...matKhauMoi, matKhauCu: MAT_KHAU_MAU })
+    .expect(200);
+  await phien.get('/tai-khoan').expect(200);
+  await phienKhac.get('/tai-khoan').expect(302);
+});
+
+test('T06: tách tab, mở vé đã thanh toán và chỉ hủy đặt chỗ của chính mình', async () => {
+  const { id, email } = await taoTaiKhoan();
+  const { id: nguoiKhac } = await taoTaiKhoan();
+  const {
+    rows: [chuyen],
+  } = await db.query(
+    "SELECT id FROM chuyen WHERE trang_thai = 'active' AND gio_khoi_hanh > now() + interval '24 hours' ORDER BY id LIMIT 1",
+  );
+  const {
+    rows: [chuyenCu],
+  } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'completed' ORDER BY id LIMIT 1");
+  assert.ok(chuyen && chuyenCu);
+  await db.query(
+    'INSERT INTO dat_cho (ma_dat_cho, chuyen_id, nguoi_dung_id, trang_thai, giu_den) VALUES ' +
+      "('T06TEST1', $1, $3, 'pending', now() + interval '10 minutes')," +
+      "('T06TEST2', $1, $4, 'pending', now() + interval '10 minutes')," +
+      "('T06TEST3', $2, $3, 'paid', NULL)," +
+      "('T06TEST4', $1, $3, 'paid', NULL)",
+    [chuyen.id, chuyenCu.id, id, nguoiKhac],
+  );
+
+  const phien = taoPhien();
+  await guiDangNhap(phien, { email, matKhau: MAT_KHAU_MAU }).expect(302);
+  const url = '/tai-khoan/ve-cua-toi';
+  const sapDi = await phien.get(url).expect(200);
+  assert.match(sapDi.text, /T06TEST1/);
+  assert.match(sapDi.text, /chờ chính sách hoàn tiền/);
+  assert.doesNotMatch(sapDi.text, /T06TEST2|T06TEST3/);
+  assert.match((await phien.get(url + '?tab=da-di').expect(200)).text, /href="\/ve\/T06TEST3"/);
+
+  const huyCuaNguoiKhac = await phien
+    .post(url + '/huy')
+    .type('form')
+    .send({ maDatCho: 'T06TEST2', lyDo: 'Lý do thử' })
+    .expect(303);
+  assert.equal(huyCuaNguoiKhac.headers.location, url);
+  await phien
+    .post(url + '/huy')
+    .type('form')
+    .set(...BAT_BAO_MAT)
+    .send({ maDatCho: 'T06TEST1', lyDo: 'Lý do thử', _csrf: layCsrf(sapDi.text) })
+    .expect(303)
+    .expect('Location', url + '?tab=da-huy');
+  assert.match((await phien.get(url + '?tab=da-huy').expect(200)).text, /T06TEST1/);
+  const {
+    rows: [don],
+  } = await db.query("SELECT trang_thai FROM dat_cho WHERE ma_dat_cho = 'T06TEST2'");
+  assert.equal(don.trang_thai, 'pending');
+});
+
+test('Q11: tìm người dùng, phân quyền và thu hồi phiên khi khóa rồi mở lại', async () => {
+  const { id, email } = await taoTaiKhoan();
+  const khach = taoPhien();
+  await guiDangNhap(khach, { email, matKhau: MAT_KHAU_MAU }).expect(302);
+  const quanTri = await dangNhap('quan_tri');
+  const danhSach = await quanTri
+    .get('/quan-tri/nguoi-dung')
+    .query({ q: email, vaiTro: 'khach_hang' })
+    .expect(200);
+  assert.ok(danhSach.text.includes(email));
+  assert.doesNotMatch(danhSach.text, /nhanvien@datvexe\.test/);
+  const url = '/api/quan-tri/nguoi-dung/' + id;
+  await khach
+    .post(url + '/trang-thai')
+    .send({ trangThai: 'khoa' })
+    .expect(403);
+  await quanTri
+    .post(url + '/trang-thai')
+    .send({ trangThai: 'khoa' })
+    .expect(200);
+  await quanTri
+    .post(url + '/trang-thai')
+    .send({ trangThai: 'hoat_dong' })
+    .expect(200);
+  await khach.get('/tai-khoan').expect(302);
+  await quanTri
+    .post(url + '/vai-tro')
+    .send({ vaiTro: 'nhan_vien' })
+    .expect(400);
+
+  const {
+    rows: [admin],
+  } = await db.query('SELECT id FROM nguoi_dung WHERE email = $1', [TAI_KHOAN_MAU.quan_tri]);
+  const chinhMinh = '/api/quan-tri/nguoi-dung/' + admin.id;
+  await quanTri
+    .post(chinhMinh + '/trang-thai')
+    .send({ trangThai: 'khoa' })
+    .expect(403);
+  await quanTri
+    .post(chinhMinh + '/vai-tro')
+    .send({ vaiTro: 'khach_hang' })
+    .expect(403);
+});
+
+test('Q11: tạo nhân viên gán bến và gửi link để tự đặt mật khẩu', async () => {
+  const quanTri = await dangNhap('quan_tri');
+  const {
+    rows: [ben],
+  } = await db.query('SELECT id FROM ben_xe ORDER BY id LIMIT 1');
+  const duLieu = {
+    hoTen: 'Nhân viên thử Q11',
+    email: 'nhan-vien-moi@tai-khoan.test',
+    soDienThoai: '0912345678',
+    benXeId: ben.id,
+  };
+  await quanTri.get('/quan-tri/nguoi-dung/them').expect(200);
+  await quanTri.post('/quan-tri/nguoi-dung/them').type('form').send(duLieu).expect(303);
+  await quanTri.post('/quan-tri/nguoi-dung/them').type('form').send(duLieu).expect(409);
+  const token = await tokenDatLaiTrongThu(duLieu.email);
+  await api
+    .post('/dat-lai-mat-khau/' + token)
+    .type('form')
+    .send(matKhauMoi)
+    .expect(303);
+  await guiDangNhap(taoPhien(), { email: duLieu.email, matKhau: matKhauMoi.matKhau })
+    .expect(302)
+    .expect('Location', '/nhan-vien');
+  const {
+    rows: [taiKhoan],
+  } = await db.query(
+    'SELECT vai_tro, ben_xe_id, da_xac_thuc_email FROM nguoi_dung WHERE email = $1',
+    [duLieu.email],
+  );
+  assert.deepEqual(taiKhoan, { vai_tro: 'nhan_vien', ben_xe_id: ben.id, da_xac_thuc_email: true });
 });

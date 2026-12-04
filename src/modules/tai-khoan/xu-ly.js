@@ -96,6 +96,7 @@ async function dangNhap(req, res) {
   const tiep = duongDanNoiBo(req.body.tiep);
   await taoPhienMoi(req);
   req.session.nguoiDung = thongTinPhien(taiKhoan);
+  req.session.phienBanMatKhau = taiKhoan.phienBanMatKhau;
   req.thongBao('thanh-cong', `Xin chào ${taiKhoan.hoTen}`);
   return res.redirect(tiep ?? trangMacDinh(taiKhoan.vaiTro));
 }
