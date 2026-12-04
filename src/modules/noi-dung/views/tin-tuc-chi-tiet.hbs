@@ -1,0 +1,30 @@
+{{!-- K09 Chi tiết tin. Nội dung đã lọc bằng sanitize-html lúc lưu (Q08) nên được in nguyên HTML. --}}
+<nav aria-label="Đường dẫn">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
+    <li class="breadcrumb-item"><a href="/tin-tuc">Tin tức</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{tin.tieuDe}}</li>
+  </ol>
+</nav>
+<div class="row g-4">
+  <article class="col-lg-8">
+    <h1 class="h2">{{tin.tieuDe}}</h1>
+    <p class="text-body-secondary small">Đăng lúc {{ngayGio tin.ngayDang}}</p>
+    <p class="lead fs-6">{{tin.tomTat}}</p>
+    {{#if tin.anhUrl}}<img src="{{tin.anhUrl}}" class="img-fluid rounded mb-3" alt="{{tin.tieuDe}}" />{{/if}}
+    <div class="text-break">{{{tin.noiDung}}}</div>
+  </article>
+  <aside class="col-lg-4">
+    <h2 class="h5">Tin khác</h2>
+    <ul class="list-group">
+      {{#each tinKhac}}
+        <li class="list-group-item">
+          <a class="fw-semibold text-decoration-none" href="/tin-tuc/{{slug}}">{{tieuDe}}</a>
+          <div class="small text-body-secondary">{{ngay ngayDang}}</div>
+        </li>
+      {{else}}
+        <li class="list-group-item text-body-secondary">Chưa có tin khác</li>
+      {{/each}}
+    </ul>
+  </aside>
+</div>

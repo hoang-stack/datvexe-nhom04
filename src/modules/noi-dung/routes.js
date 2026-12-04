@@ -1,20 +1,67 @@
 const { Router } = require('express');
+const { z } = require('zod');
 const { chuaLam } = require('../../lib/chua-lam');
-// const xuLy = require('./xu-ly');
+const { taoSlug } = require('../../lib/dinh-dang');
+const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
+const { nhanAnh } = require('./anh');
+const { chuTrongHtml, locO } = require('./loc-html');
+const xuLy = require('./xu-ly');
 
 // Module noi-dung (Phúc): Q08-Q10, K09, K10, S01-S04
-// Thay chuaLam(...) bằng handler thật trong xu-ly.js khi làm xong từng trang.
+// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong src/app.js.
 
 const router = Router();
 
-router.get('/tin-tuc', chuaLam('K09', '/tin-tuc'));
-router.get('/tin-tuc/:slug', chuaLam('K09', '/tin-tuc/:slug'));
+/** Nội dung HTML (đã lọc bằng locO): phải có chữ thật, không tính thẻ trống */
+const oNoiDung = z
+  .string()
+  .max(50000, 'Nội dung tối đa 50.000 ký tự')
+  .refine((html) => chuTrongHtml(html) !== '', 'Vui lòng nhập nội dung');
+
+// ---------- Q08 Tin tức (quản trị) ----------
+
+const schemaTin = z.object({
+  tieuDe: z
+    .string()
+    .trim()
+    .min(5, 'Tiêu đề phải có ít nhất 5 ký tự')
+    .max(150, 'Tiêu đề tối đa 150 ký tự')
+    .refine((s) => taoSlug(s) !== '', 'Tiêu đề phải có chữ hoặc số'),
+  tomTat: z.string().trim().min(1, 'Vui lòng nhập tóm tắt').max(300, 'Tóm tắt tối đa 300 ký tự'),
+  noiDung: oNoiDung,
+  // Nút Lưu nháp hoặc Đăng tin; thiếu thì coi là nháp để không đăng nhầm
+  trangThai: z.enum(['nhap', 'da_dang'], { error: 'Trạng thái không hợp lệ' }).default('nhap'),
+  boAnh: z.literal('1').optional(),
+});
+
+const kiemTraTin = [
+  nhanAnh,
+  locO('noiDung'),
+  kiemTraForm(schemaTin, 'noi-dung/views/tin-tuc-form', (req) => xuLy.formTinSai(req)),
+];
+
+router.get('/quan-tri/tin-tuc', xuLy.danhSachTin);
+router.get('/quan-tri/tin-tuc/them', xuLy.formTin);
+router.post('/quan-tri/tin-tuc', kiemTraTin, xuLy.luuTin);
+router.get('/quan-tri/tin-tuc/:id/sua', xuLy.formTin);
+router.post('/quan-tri/tin-tuc/:id', kiemTraTin, xuLy.luuTin);
+router.post('/quan-tri/tin-tuc/:id/xoa', xuLy.xoaTin);
+
+// ---------- K09 Tin tức (khách) ----------
+
+const schemaTrang = z.object({ trang: z.coerce.number().int().min(1).max(10000) });
+
+router.get('/tin-tuc', xuLy.tinTuc);
+router.get('/api/tin-tuc', kiemTraJson(schemaTrang, 'query'), xuLy.tinTucApi);
+router.get('/tin-tuc/:slug', xuLy.chiTietTin);
+
+// ---------- Chưa làm ----------
+
 router.get('/khuyen-mai', chuaLam('K10'));
 router.get('/gioi-thieu', chuaLam('S01'));
 router.get('/chinh-sach/:slug', chuaLam('S02'));
 router.get('/hoi-dap', chuaLam('S03'));
 router.get('/lien-he', chuaLam('S04'));
-router.get('/quan-tri/tin-tuc', chuaLam('Q08'));
 router.get('/quan-tri/khuyen-mai', chuaLam('Q09'));
 router.get('/quan-tri/noi-dung', chuaLam('Q10'));
 
