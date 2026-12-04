@@ -114,7 +114,80 @@ async function layTinDaDang(slug) {
   return rows[0] ?? null;
 }
 
+// ---------- Khuyến mãi (Q09) ----------
+
+const COT_KHUYEN_MAI = `id, tieu_de AS "tieuDe", mo_ta AS "moTa", anh, '/uploads/' || anh AS "anhUrl",
+  tu_ngay AS "tuNgay", den_ngay AS "denNgay", trang_thai AS "trangThai",
+  CASE WHEN current_date < tu_ngay THEN 'sap_chay'
+       WHEN current_date > den_ngay THEN 'het_han' ELSE 'dang_chay' END AS "thoiGian"`;
+
+async function danhSachKhuyenMai(q) {
+  const { rows } = await db.query(
+    `SELECT ${COT_KHUYEN_MAI} FROM khuyen_mai
+     WHERE bo_dau(tieu_de) LIKE '%' || bo_dau($1) || '%' ORDER BY thu_tu, id`,
+    [q],
+  );
+  return rows;
+}
+
+async function layKhuyenMai(id) {
+  const { rows } = await db.query(`SELECT ${COT_KHUYEN_MAI} FROM khuyen_mai WHERE id = $1`, [id]);
+  return rows[0] ?? null;
+}
+
+/** Khuyến mãi mới nằm cuối danh sách */
+async function themKhuyenMai({ tieuDe, moTa, anh, tuNgay, denNgay, trangThai }) {
+  await db.query(
+    `INSERT INTO khuyen_mai (tieu_de, mo_ta, anh, tu_ngay, den_ngay, trang_thai, thu_tu)
+     SELECT $1, $2, $3, $4, $5, $6, coalesce(max(thu_tu), 0) + 1 FROM khuyen_mai`,
+    [tieuDe, moTa, anh, tuNgay, denNgay, trangThai],
+  );
+}
+
+async function suaKhuyenMai(id, { tieuDe, moTa, anh, tuNgay, denNgay, trangThai }) {
+  await db.query(
+    `UPDATE khuyen_mai SET tieu_de = $2, mo_ta = $3, anh = $4, tu_ngay = $5, den_ngay = $6,
+       trang_thai = $7 WHERE id = $1`,
+    [id, tieuDe, moTa, anh, tuNgay, denNgay, trangThai],
+  );
+}
+
+async function xoaKhuyenMai(id) {
+  const { rows } = await db.query(
+    'DELETE FROM khuyen_mai WHERE id = $1 RETURNING tieu_de AS "tieuDe", anh',
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+/**
+ * Đưa khuyến mãi lên hoặc xuống một bậc rồi đánh số lại 1, 2, 3... cho cả danh sách.
+ * Khóa bảng trong giao dịch để hai người sắp cùng lúc không làm trùng số. Trả false nếu không có id.
+ */
+const doiThuTuKhuyenMai = (id, huong) =>
+  db.giaoDich(async (client) => {
+    await client.query('LOCK TABLE khuyen_mai IN SHARE ROW EXCLUSIVE MODE');
+    const { rows } = await client.query('SELECT id FROM khuyen_mai ORDER BY thu_tu, id');
+    const ds = rows.map((r) => r.id);
+    const cu = ds.indexOf(id);
+    if (cu === -1) return false;
+    const moi = cu + (huong === 'len' ? -1 : 1);
+    if (moi >= 0 && moi < ds.length) [ds[cu], ds[moi]] = [ds[moi], ds[cu]];
+    await client.query(
+      `UPDATE khuyen_mai k SET thu_tu = t.so
+       FROM unnest($1::int[]) WITH ORDINALITY AS t (id, so) WHERE k.id = t.id`,
+      [ds],
+    );
+    return true;
+  });
+
 module.exports = {
+  danhSachKhuyenMai,
+  layKhuyenMai,
+  themKhuyenMai,
+  suaKhuyenMai,
+  xoaKhuyenMai,
+  doiThuTuKhuyenMai,
   demTin,
   danhSachTin,
   layTin,

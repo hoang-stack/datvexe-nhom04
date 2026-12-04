@@ -55,14 +55,51 @@ router.get('/tin-tuc', xuLy.tinTuc);
 router.get('/api/tin-tuc', kiemTraJson(schemaTrang, 'query'), xuLy.tinTucApi);
 router.get('/tin-tuc/:slug', xuLy.chiTietTin);
 
+// ---------- Q09 Khuyến mãi (quản trị), K10 (khách) ----------
+
+const oNgay = z.iso.date('Vui lòng chọn ngày'); // YYYY-MM-DD và là ngày có thật
+
+const schemaKhuyenMai = z
+  .object({
+    tieuDe: z
+      .string()
+      .trim()
+      .min(5, 'Tiêu đề phải có ít nhất 5 ký tự')
+      .max(150, 'Tiêu đề tối đa 150 ký tự'),
+    moTa: z.string().trim().min(1, 'Vui lòng nhập mô tả').max(1000, 'Mô tả tối đa 1.000 ký tự'),
+    tuNgay: oNgay,
+    denNgay: oNgay,
+    trangThai: z.enum(['hien', 'an'], { error: 'Vui lòng chọn Hiện hoặc Ẩn' }),
+    boAnh: z.literal('1').optional(),
+  })
+  // QT20. Ngày dạng YYYY-MM-DD nên so sánh chuỗi cũng là so sánh ngày
+  .refine((k) => k.tuNgay <= k.denNgay, {
+    message: 'Ngày kết thúc phải từ ngày bắt đầu trở đi',
+    path: ['denNgay'],
+  });
+
+const kiemTraKhuyenMai = [
+  nhanAnh,
+  kiemTraForm(schemaKhuyenMai, 'noi-dung/views/khuyen-mai-form', (req) =>
+    xuLy.formKhuyenMaiSai(req),
+  ),
+];
+
+router.get('/quan-tri/khuyen-mai', xuLy.danhSachKhuyenMai);
+router.get('/quan-tri/khuyen-mai/them', xuLy.formKhuyenMai);
+router.post('/quan-tri/khuyen-mai', kiemTraKhuyenMai, xuLy.luuKhuyenMai);
+router.get('/quan-tri/khuyen-mai/:id/sua', xuLy.formKhuyenMai);
+router.post('/quan-tri/khuyen-mai/:id', kiemTraKhuyenMai, xuLy.luuKhuyenMai);
+router.post('/quan-tri/khuyen-mai/:id/xoa', xuLy.xoaKhuyenMai);
+router.post('/quan-tri/khuyen-mai/:id/thu-tu', xuLy.doiThuTuKhuyenMai);
+router.get('/khuyen-mai', xuLy.khuyenMai);
+
 // ---------- Chưa làm ----------
 
-router.get('/khuyen-mai', chuaLam('K10'));
 router.get('/gioi-thieu', chuaLam('S01'));
 router.get('/chinh-sach/:slug', chuaLam('S02'));
 router.get('/hoi-dap', chuaLam('S03'));
 router.get('/lien-he', chuaLam('S04'));
-router.get('/quan-tri/khuyen-mai', chuaLam('Q09'));
 router.get('/quan-tri/noi-dung', chuaLam('Q10'));
 
 module.exports = router;

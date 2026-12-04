@@ -8,7 +8,7 @@ const { taoSlug } = require('../../lib/dinh-dang');
 const { doiLoiCsdl } = require('../../lib/loi-csdl');
 const phanTrang = require('../../lib/phan-trang');
 const { xoaAnh, boAnhVuaTai } = require('./anh');
-const { layTinMoi } = require('./dung-chung');
+const { layTinMoi, layKhuyenMaiDangChay } = require('./dung-chung');
 const truyVan = require('./truy-van');
 
 const laId = (giaTri) =>
@@ -181,7 +181,115 @@ async function chiTietTin(req, res) {
   res.render('noi-dung/views/tin-tuc-chi-tiet', { tieuDe: tin.tieuDe, tin, tinKhac });
 }
 
+// ---------- Q09 Khuyến mãi (quản trị) ----------
+
+const DUONG_DAN_KM = '/quan-tri/khuyen-mai';
+const VIEW_FORM_KM = 'noi-dung/views/khuyen-mai-form';
+const HIEN_THI_KM = [
+  { giaTri: 'hien', nhan: 'Hiện' },
+  { giaTri: 'an', nhan: 'Ẩn' },
+];
+
+async function danhSachKhuyenMai(req, res) {
+  const q = String(req.query.q ?? '').trim();
+  res.render('noi-dung/views/khuyen-mai-danh-sach', {
+    layout: 'quan-tri',
+    tieuDe: 'Khuyến mãi',
+    q,
+    danhSach: await truyVan.danhSachKhuyenMai(q),
+  });
+}
+
+/** Dữ liệu chung của form thêm/sửa khuyến mãi */
+async function duLieuFormKhuyenMai(req) {
+  const laSua = Boolean(req.params.id);
+  const khuyenMai = laSua ? await truyVan.layKhuyenMai(docId(req, 'khuyến mãi')) : null;
+  if (laSua && !khuyenMai) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy khuyến mãi');
+  return {
+    layout: 'quan-tri',
+    tieuDe: laSua ? 'Sửa khuyến mãi' : 'Thêm khuyến mãi',
+    duongDanCha: [{ ten: 'Khuyến mãi', url: DUONG_DAN_KM }],
+    hanhDong: laSua ? `${DUONG_DAN_KM}/${req.params.id}` : DUONG_DAN_KM,
+    khuyenMai,
+    dsHienThi: HIEN_THI_KM,
+    hienThiChon: req.body?.trangThai ?? khuyenMai?.trangThai ?? 'hien',
+    loiAnh: req.loiAnh,
+    js: [JS_ANH],
+  };
+}
+
+async function formKhuyenMai(req, res) {
+  res.render(VIEW_FORM_KM, await duLieuFormKhuyenMai(req));
+}
+
+async function formKhuyenMaiSai(req) {
+  await boAnhVuaTai(req);
+  return duLieuFormKhuyenMai(req);
+}
+
+/** POST /quan-tri/khuyen-mai (thêm) và /quan-tri/khuyen-mai/:id (sửa) */
+async function luuKhuyenMai(req, res) {
+  if (req.loiAnh) {
+    return res
+      .status(400)
+      .render(VIEW_FORM_KM, { ...(await formKhuyenMaiSai(req)), duLieu: req.body });
+  }
+  const { boAnh, ...duLieu } = req.duLieu;
+  let anhCu = null;
+  try {
+    if (req.params.id) {
+      const id = docId(req, 'khuyến mãi');
+      const cu = await truyVan.layKhuyenMai(id);
+      if (!cu) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy khuyến mãi');
+      const anh = req.file?.filename ?? (boAnh ? null : cu.anh);
+      await truyVan.suaKhuyenMai(id, { ...duLieu, anh });
+      if (cu.anh !== anh) anhCu = cu.anh;
+    } else {
+      await truyVan.themKhuyenMai({ ...duLieu, anh: req.file?.filename ?? null });
+    }
+  } catch (loi) {
+    await boAnhVuaTai(req);
+    throw loi;
+  }
+  await xoaAnh(anhCu); // xóa ảnh cũ sau khi đã lưu xong
+  req.thongBao('thanh-cong', `Đã lưu khuyến mãi "${duLieu.tieuDe}"`);
+  return res.redirect(DUONG_DAN_KM);
+}
+
+async function xoaKhuyenMai(req, res) {
+  const daXoa = await truyVan.xoaKhuyenMai(docId(req, 'khuyến mãi'));
+  if (!daXoa) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy khuyến mãi');
+  await xoaAnh(daXoa.anh);
+  req.thongBao('thanh-cong', `Đã xóa khuyến mãi "${daXoa.tieuDe}"`);
+  res.redirect(DUONG_DAN_KM);
+}
+
+async function doiThuTuKhuyenMai(req, res) {
+  const { huong } = req.body ?? {};
+  if (!['len', 'xuong'].includes(huong))
+    throw new AppError(400, 'DU_LIEU_KHONG_HOP_LE', 'Hướng sắp xếp không hợp lệ');
+  if (!(await truyVan.doiThuTuKhuyenMai(docId(req, 'khuyến mãi'), huong)))
+    throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy khuyến mãi');
+  res.redirect(DUONG_DAN_KM);
+}
+
+// ---------- K10 Khuyến mãi (khách) ----------
+
+async function khuyenMai(req, res) {
+  res.render('noi-dung/views/khuyen-mai', {
+    tieuDe: 'Khuyến mãi',
+    danhSach: await layKhuyenMaiDangChay(),
+  });
+}
+
 module.exports = {
+  danhSachKhuyenMai,
+  formKhuyenMai,
+  formKhuyenMaiSai,
+  luuKhuyenMai,
+  xoaKhuyenMai,
+  doiThuTuKhuyenMai,
+  khuyenMai,
   danhSachTin,
   formTin,
   formTinSai,
