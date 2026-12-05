@@ -1,0 +1,64 @@
+<div class="mb-4">
+  <h1 class="h3 mb-2">Chuyến hôm nay của bến</h1>
+  <p class="text-body-secondary mb-0">{{phamVi}} · {{ngayHienThi}} (giờ Việt Nam)</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <p class="text-body-secondary mb-1">Tổng chuyến</p>
+      <p class="h3 mb-0">{{tongChuyen}}</p>
+    </div></div>
+  </div>
+  <div class="col-12 col-sm-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <p class="text-body-secondary mb-1">Vé đã bán</p>
+      <p class="h3 mb-0">{{tong.daBan}}</p>
+    </div></div>
+  </div>
+  <div class="col-12 col-sm-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <p class="text-body-secondary mb-1">Vé đã soát</p>
+      <p class="h3 mb-0">{{tong.daSoat}}</p>
+    </div></div>
+  </div>
+</div>
+
+{{#> bang timKiem=true goiYTim="Tìm tuyến, bến hoặc biển số xe"}}
+  <thead>
+    <tr>
+      <th scope="col">Giờ chạy</th>
+      <th scope="col">Tuyến</th>
+      <th scope="col">Xe</th>
+      <th scope="col">Đã bán</th>
+      <th scope="col">Đã soát</th>
+      <th scope="col">Trạng thái</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="text-nowrap">{{gio gioKhoiHanh}}</td>
+        <td>
+          <div class="fw-semibold">{{tuyen.maTuyen}}</div>
+          <div>{{tuyen.benDi.ten}} → {{tuyen.benDen.ten}}</div>
+        </td>
+        <td>
+          {{#if xe}}
+            <div class="text-nowrap">{{xe.bienSo}}</div>
+            <small class="text-body-secondary">{{xe.loaiXe}} · {{xe.tongGhe}} ghế</small>
+          {{else}}
+            <span class="text-body-secondary">Chưa gán xe</span>
+          {{/if}}
+        </td>
+        <td>{{daBan}}</td>
+        <td>{{daSoat}} / {{daBan}}</td>
+        <td>{{> trang-thai loai="chuyen" ma=trangThai}}</td>
+        <td><a class="btn btn-sm btn-outline-primary text-nowrap" href="/nhan-vien/chuyen/{{id}}">Danh sách hành khách</a></td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=7 noiDung="Không có chuyến phù hợp trong ngày hôm nay"}}
+    {{/each}}
+  </tbody>
+{{/bang}}
