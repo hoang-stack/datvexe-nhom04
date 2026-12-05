@@ -1,0 +1,30 @@
+<a href="/nhan-vien" class="btn btn-outline-secondary btn-sm mb-3">← Chuyến hôm nay</a>
+<h1 class="h3">Danh sách hành khách và soát vé</h1>
+<p>{{chuyen.tuyen.benDi.ten}} → {{chuyen.tuyen.benDen.ten}} · {{ngayGio chuyen.gioKhoiHanh}} · {{chuyen.xe.bienSo}} {{> trang-thai loai="chuyen" ma=chuyen.trangThai}}</p>
+<p class="fw-semibold">Đã soát: {{daSoat}} / {{daBan}} vé đã bán</p>
+{{#if coTheSoat}}
+  <div class="card shadow-sm mb-4"><div class="card-body">
+    <h2 class="h5">Soát vé</h2>
+    <form method="post" action="/nhan-vien/chuyen/{{chuyen.id}}/soat-ve">
+      {{> form/csrf}}
+      {{> form/o-nhap ten="maVe" nhan="Mã vé hoặc nội dung QR" batBuoc=true goiY="Ví dụ: 123 hoặc DVX1:..." tuDong="off"}}
+      <button class="btn btn-primary" type="submit">Soát vé</button>
+      <button class="btn btn-outline-secondary" id="bat-camera" type="button" hidden>Mở camera</button>
+      <button class="btn btn-outline-secondary" id="tat-camera" type="button" hidden>Tắt camera</button>
+      <video id="camera-qr" class="w-100 mt-3" playsinline muted hidden></video>
+      <p id="camera-thong-bao" class="form-text" role="status">Có thể nhập mã vé hoặc dùng máy quét QR dạng bàn phím.</p>
+    </form>
+  </div></div>
+{{else}}
+  <p class="alert alert-info">Chỉ soát vé cho chuyến đang mở bán, chưa đến giờ khởi hành trong ngày.</p>
+{{/if}}
+{{#> bang timKiem=true goiYTim="Tìm hành khách, mã vé hoặc ghế"}}
+  <thead><tr><th>Mã vé</th><th>Ghế</th><th>Hành khách (theo đặt chỗ)</th><th>Mã đặt chỗ</th><th>Trạng thái</th><th>Giờ soát</th></tr></thead>
+  <tbody>
+  {{#each danhSach}}
+    <tr><td>{{id}}</td><td>{{maGhe}}</td><td>{{hoTen}}</td><td>{{maDatCho}}</td><td>{{> trang-thai loai="dat_cho" ma=trangThai}}</td><td>{{ngayGio checkinLuc}}</td></tr>
+  {{else}}
+    {{> dong-trong cot=6 noiDung="Không có hành khách phù hợp"}}
+  {{/each}}
+  </tbody>
+{{/bang}}
