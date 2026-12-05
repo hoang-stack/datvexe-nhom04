@@ -1,9 +1,11 @@
 const { Router } = require('express');
-const { chuaLam } = require('../../lib/chua-lam');
+const { kiemTraForm } = require('../../middlewares/kiem-tra');
+const { taoGioiHan } = require('../tai-khoan/bao-mat');
+const { canVaiTro } = require('../tai-khoan/phan-quyen');
+const k08 = require('./k08');
 const xuLy = require('./xu-ly');
 
 // Module dat-ve (Thịnh): K04-K08
-// Thay chuaLam(...) bằng handler thật trong xu-ly.js khi làm xong từng trang.
 
 const router = Router();
 
@@ -18,6 +20,16 @@ router.get('/thanh-toan/:maDatCho', xuLy.trangThanhToanK06);
 router.post('/thanh-toan/:maDatCho', xuLy.xuLyThanhToanK06);
 router.get('/ve/:maDatCho', xuLy.trangVeK07);
 router.post('/api/ve/xac-minh', xuLy.apiXacMinhQrK07);
-router.get('/tra-cuu', chuaLam('K08'));
+const gioiHanTraCuu = taoGioiHan({
+  phut: 15,
+  soLan: 20,
+  thongBao: 'Bạn thao tác quá nhiều lần, vui lòng thử lại sau 15 phút.',
+});
+router.get('/tra-cuu', k08.trangTraCuu);
+router.post('/tra-cuu', gioiHanTraCuu,
+  kiemTraForm(k08.schemaTraCuu, k08.view, k08.duLieuForm), k08.traCuu);
+router.post('/tra-cuu/huy', canVaiTro('khach_hang'), gioiHanTraCuu,
+  kiemTraForm(k08.schemaHuy, k08.view, k08.duLieuForm), k08.huy);
+
 
 module.exports = router;

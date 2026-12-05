@@ -1,0 +1,21 @@
+{{!-- Khung soạn nội dung có định dạng: {{> noi-dung/soan-noi-dung ten="noiDung" nhan="Nội dung" giaTri=tin.noiDung}}
+      Có JavaScript (public/js/soan-noi-dung.js) thì hiện thanh nút và khung soạn; tắt JavaScript thì gõ HTML
+      thẳng vào ô textarea. Server luôn lọc lại bằng sanitize-html trước khi lưu. --}}
+<div class="mb-3" data-soan>
+  <label for="o-{{ten}}" class="form-label">{{nhan}} <span class="text-danger">*</span></label>
+  <div class="thanh-nut-soan flex-wrap gap-1 border border-bottom-0 rounded-top bg-body-tertiary p-2" role="toolbar" aria-label="Định dạng nội dung" data-thanh-nut>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="bold" aria-label="Đậm"><i class="bi bi-type-bold"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="italic" aria-label="Nghiêng"><i class="bi bi-type-italic"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="formatBlock" data-gia-tri="h2">Tiêu đề</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="formatBlock" data-gia-tri="p">Đoạn văn</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="insertUnorderedList"><i class="bi bi-list-ul"></i> Danh sách</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="insertOrderedList"><i class="bi bi-list-ol"></i> Đánh số</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="createLink"><i class="bi bi-link-45deg"></i> Liên kết</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-lenh="unlink">Bỏ liên kết</button>
+  </div>
+  <div class="form-control khung-soan{{#if (lookup loi ten)}} is-invalid{{/if}}" contenteditable="true" role="textbox"
+    aria-multiline="true" aria-label="{{nhan}}" data-khung></div>
+  <textarea class="form-control font-monospace{{#if (lookup loi ten)}} is-invalid{{/if}}" id="o-{{ten}}" name="{{ten}}" rows="12" data-o>{{#if duLieu}}{{lookup duLieu ten}}{{else}}{{giaTri}}{{/if}}</textarea>
+  {{#if (lookup loi ten)}}<div class="invalid-feedback d-block">{{lookup loi ten}}</div>{{/if}}
+  <div class="form-text">Cho phép: đoạn văn, đậm, nghiêng, tiêu đề, danh sách, liên kết. Thẻ khác (script, iframe...) bị bỏ khi lưu.</div>
+</div>

@@ -1,0 +1,17 @@
+{{!-- Một thẻ tin ở K09 --}}
+<div class="col">
+  <article class="card h-100 shadow-sm">
+    <div class="ratio ratio-16x9 bg-body-tertiary">
+      {{#if anhUrl}}
+        <img src="{{anhUrl}}" class="card-img-top object-fit-cover" alt="" loading="lazy" />
+      {{else}}
+        <div class="d-flex align-items-center justify-content-center text-body-tertiary fs-1"><i class="bi bi-newspaper"></i></div>
+      {{/if}}
+    </div>
+    <div class="card-body">
+      <div class="small text-body-secondary mb-1">{{ngay ngayDang}}</div>
+      <h2 class="h6 card-title"><a class="stretched-link text-body text-decoration-none" href="/tin-tuc/{{slug}}">{{tieuDe}}</a></h2>
+      <p class="card-text small text-body-secondary">{{tomTat}}</p>
+    </div>
+  </article>
+</div>

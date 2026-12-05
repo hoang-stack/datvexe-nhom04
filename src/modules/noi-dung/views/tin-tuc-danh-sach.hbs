@@ -1,0 +1,54 @@
+{{!-- Q08 Tin tức: danh sách, tìm theo tiêu đề, lọc trạng thái --}}
+<h1 class="h3 mb-1">Tin tức</h1>
+<p class="text-body-secondary">Soạn tin, lưu nháp hoặc đăng lên trang khách</p>
+
+{{#*inline "bo-loc"}}
+  <div class="col-auto">
+    <select name="trangThai" class="form-select" aria-label="Lọc theo trạng thái">
+      <option value="">Mọi trạng thái</option>
+      {{#each dsTrangThai}}<option value="{{giaTri}}" {{chon giaTri ../trangThai}}>{{nhan}}</option>{{/each}}
+    </select>
+  </div>
+{{/inline}}
+{{#> bang timKiem=true goiYTim="Tìm theo tiêu đề" boLoc=true nutThem="/quan-tri/tin-tuc/them" nhanNutThem="Viết tin" phanTrang=phanTrang}}
+  <thead>
+    <tr>
+      <th class="d-none d-md-table-cell o-anh-nho">Ảnh</th>
+      <th>Tiêu đề</th>
+      <th class="d-none d-md-table-cell">Ngày đăng</th>
+      <th>Trạng thái</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td class="d-none d-md-table-cell">
+          <div class="ratio ratio-16x9 bg-body-tertiary border rounded overflow-hidden">
+            {{#if anhUrl}}<img src="{{anhUrl}}" class="object-fit-cover" alt="" loading="lazy" />
+            {{else}}<div class="d-flex align-items-center justify-content-center text-body-tertiary"><i class="bi bi-image"></i></div>{{/if}}
+          </div>
+        </td>
+        <td>
+          <div class="fw-semibold">{{tieuDe}}</div>
+          <div class="small text-body-secondary">{{tomTat}}</div>
+        </td>
+        <td class="d-none d-md-table-cell text-nowrap">{{#if ngayDang}}{{ngayGio ngayDang}}{{else}}Chưa đăng{{/if}}</td>
+        <td>
+          {{#if (giong trangThai 'da_dang')}}<span class="badge text-bg-success">Đã đăng</span>
+          {{else}}<span class="badge text-bg-secondary">Nháp</span>{{/if}}
+        </td>
+        <td class="text-end text-nowrap">
+          {{#if (giong trangThai 'da_dang')}}<a class="btn btn-sm btn-outline-secondary" href="/tin-tuc/{{slug}}" aria-label="Xem tin {{tieuDe}}"><i class="bi bi-eye"></i></a>{{/if}}
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/tin-tuc/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          <form method="post" action="/quan-tri/tin-tuc/{{id}}/xoa" class="d-inline" data-xac-nhan="Xóa tin {{tieuDe}}? Không khôi phục được.">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=5 noiDung="Không tìm thấy tin nào khớp bộ lọc"}}
+    {{/each}}
+  </tbody>
+{{/bang}}

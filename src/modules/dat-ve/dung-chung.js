@@ -174,6 +174,7 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
         chuyen_id AS "chuyenId",
         nguoi_dung_id AS "nguoiDungId",
         trang_thai AS "trangThai",
+        giu_den AS "giuDen",
         tong_tien AS "tongTien"
       FROM dat_cho
       WHERE ma_dat_cho = $1
@@ -213,25 +214,29 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
       );
     }
 
+    const hienTai = Date.now();
+    if (datCho.trangThai === 'pending' && new Date(datCho.giuDen).getTime() <= hienTai) {
+      throw new AppError(409, 'DAT_CHO_KHONG_THE_HUY', 'Đặt chỗ đã hết hạn giữ ghế.');
+    }
+    let soTienHoan = 0;
     if (datCho.trangThai === 'paid') {
-      const gioKhoiHanh =
-        new Date(chuyen.gioKhoiHanh).getTime();
-
-      if (gioKhoiHanh - Date.now() < 24 * 60 * 60 * 1000) {
-        throw new AppError(
-          409,
-          'QUA_HAN_HUY_VE',
-          'Vé đã thanh toán chỉ được hủy trước giờ chạy ít nhất 24 giờ.'
-        );
+      if (!conHanHuyVe(chuyen.gioKhoiHanh, hienTai)) {
+        throw new AppError(409, 'QUA_HAN_HUY_VE',
+          'Vé đã thanh toán chỉ được hủy trước giờ chạy ít nhất 24 giờ.');
       }
+      if (chuyen.trangThai !== 'active') {
+        throw new AppError(409, 'DAT_CHO_KHONG_THE_HUY', 'Chuyến xe không còn mở bán.');
+      }
+      soTienHoan = tinhTienHoanKhiHuy(datCho.tongTien);
+    }
 
-      // Chưa có chính sách hoàn tiền khi khách tự hủy.
-      // Không tự giả định hoàn 100% hoặc hoàn 0%.
-      throw new AppError(
-        409,
-        'CHUA_CO_CHINH_SACH_HOAN_TIEN',
-        'Chưa cấu hình chính sách hoàn tiền cho vé đã thanh toán.'
-      );
+    // Khóa vé cùng thứ tự với đặt chỗ; không hủy đơn có vé đã soát.
+    const { rows: danhSachVe } = await client.query(
+      'SELECT trang_thai FROM ve WHERE dat_cho_id = $1 ORDER BY id FOR UPDATE',
+      [datCho.id],
+    );
+    if (danhSachVe.some((ve) => ve.trang_thai === 'checked_in')) {
+      throw new AppError(409, 'DAT_CHO_KHONG_THE_HUY', 'Đặt chỗ có vé đã soát.');
     }
 
     await client.query(
@@ -239,9 +244,9 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
       UPDATE ve
       SET trang_thai = 'cancelled'
       WHERE dat_cho_id = $1
-        AND trang_thai = 'pending'
+        AND trang_thai = $2
       `,
-      [datCho.id]
+      [datCho.id, datCho.trangThai]
     );
 
     await client.query(
@@ -251,16 +256,16 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
         trang_thai = 'cancelled',
         huy_luc = NOW(),
         ly_do_huy = $2,
-        so_tien_hoan = 0
+        so_tien_hoan = $3
       WHERE id = $1
       `,
-      [datCho.id, lyDoHopLe]
+      [datCho.id, lyDoHopLe, soTienHoan]
     );
 
     return {
       maDatCho: ma,
       trangThai: 'cancelled',
-      soTienHoan: 0,
+      soTienHoan,
     };
   }
 
@@ -444,6 +449,9 @@ async function layDatChoCuaNguoiDung(nguoiDungId) {
       d.trang_thai AS "trangThai",
       d.chuyen_id AS "chuyenId",
       d.tong_tien AS "tongTien",
+      d.giu_den AS "giuDen",
+      EXISTS (SELECT 1 FROM ve WHERE dat_cho_id = d.id
+        AND trang_thai = 'checked_in') AS "daSoat",
       ARRAY(
         SELECT v.ma_ghe
         FROM ve v
@@ -459,22 +467,20 @@ async function layDatChoCuaNguoiDung(nguoiDungId) {
 
   const ketQua = [];
 
-  for (const datCho of rows) {
+  for (const { giuDen, daSoat, ...datCho } of rows) {
     const chuyen = await require('../chuyen/dung-chung').layChuyen(datCho.chuyenId);
 
     if (!chuyen) continue;
 
-    const con24Gio =
-      chuyen.gioKhoiHanh.getTime() - Date.now() >=
-      24 * 60 * 60 * 1000;
+    const con24Gio = conHanHuyVe(chuyen.gioKhoiHanh);
 
     ketQua.push({
       ...datCho,
       tuyen: `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`,
       gioKhoiHanh: chuyen.gioKhoiHanh,
       coTheHuy:
-        datCho.trangThai === 'pending' ||
-        (datCho.trangThai === 'paid' && con24Gio),
+        !daSoat && ((datCho.trangThai === 'pending' && new Date(giuDen).getTime() > Date.now()) ||
+        (datCho.trangThai === 'paid' && chuyen.trangThai === 'active' && con24Gio)),
     });
   }
 
@@ -482,7 +488,18 @@ async function layDatChoCuaNguoiDung(nguoiDungId) {
 }
 
 
+// Chính sách nhóm chốt 04/12: đủ 24 giờ, hoàn 90%, làm tròn đến đồng.
+function conHanHuyVe(gioKhoiHanh, hienTai = Date.now()) {
+  return new Date(gioKhoiHanh).getTime() - hienTai >= 24 * 60 * 60 * 1000;
+}
+
+function tinhTienHoanKhiHuy(tongTien) {
+  return Math.round(Number(tongTien) * 9 / 10);
+}
+
 module.exports = {
+  conHanHuyVe,
+  tinhTienHoanKhiHuy,
   demGheConTrong,
   huyDatCho,
   huyMoiDatChoCuaChuyen,

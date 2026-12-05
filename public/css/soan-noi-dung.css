@@ -1,0 +1,25 @@
+/* Trang quản trị nội dung Q08-Q10 (module noi-dung) */
+
+/* Chưa chạy JavaScript: chỉ hiện ô textarea. Chạy rồi: hiện thanh nút và khung soạn. */
+.thanh-nut-soan,
+.khung-soan {
+  display: none;
+}
+.dang-soan .thanh-nut-soan {
+  display: flex;
+}
+.dang-soan .khung-soan {
+  display: block;
+  min-height: 20rem;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  overflow-wrap: anywhere;
+}
+.dang-soan textarea {
+  display: none;
+}
+
+/* Cột ảnh trong bảng danh sách */
+.o-anh-nho {
+  width: 7rem;
+}
