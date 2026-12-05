@@ -1,4 +1,5 @@
 const AppError = require('../../lib/AppError');
+const { tien } = require('../../lib/dinh-dang');
 const { layDatChoCuaNguoiDung, huyDatCho } = require('../dat-ve/dung-chung');
 
 const DUONG_DAN = '/tai-khoan/ve-cua-toi';
@@ -25,9 +26,8 @@ async function duLieuLichSu(req, dangXem = 'sap-di') {
       ...datCho,
       danhSachGhe: datCho.ghe.join(', '),
       choXemVe: ['paid', 'checked_in'].includes(datCho.trangThai),
-      // Hàm của module đặt vé hiện chỉ thực hiện hủy khi đơn chưa thanh toán.
-      choHuy: vaiTro === 'khach_hang' && datCho.coTheHuy && datCho.trangThai === 'pending',
-      choChinhSach: vaiTro === 'khach_hang' && datCho.coTheHuy && datCho.trangThai === 'paid',
+      choHuy: vaiTro === 'khach_hang' && datCho.coTheHuy,
+      daThanhToan: datCho.trangThai === 'paid',
     }));
 
   return {
@@ -56,7 +56,8 @@ async function huyVe(req, res) {
     req.thongBao('loi', loi.message);
     return res.redirect(303, DUONG_DAN);
   }
-  req.thongBao('thanh-cong', `Đã hủy đặt chỗ ${ketQua.maDatCho}`);
+  const tienHoan = ketQua.soTienHoan > 0 ? `. Tiền hoàn ${tien(ketQua.soTienHoan)}` : '';
+  req.thongBao('thanh-cong', `Đã hủy đặt chỗ ${ketQua.maDatCho}${tienHoan}.`);
   return res.redirect(303, `${DUONG_DAN}?tab=da-huy`);
 }
 

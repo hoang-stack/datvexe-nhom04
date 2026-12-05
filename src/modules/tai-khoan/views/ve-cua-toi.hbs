@@ -26,9 +26,12 @@
               <details{{#if (giong ../duLieu.maDatCho maDatCho)}} open{{/if}}>
                 <summary class="text-danger">Hủy đặt chỗ</summary>
                 <form class="mt-2" method="post" action="/tai-khoan/ve-cua-toi/huy"
-                  data-xac-nhan="Hủy đặt chỗ {{maDatCho}}?">
+                  data-xac-nhan="Hủy đặt chỗ {{maDatCho}}?{{#if daThanhToan}} Vé được hoàn 90%, phí hủy 10%.{{/if}}">
                   {{> form/csrf csrfToken=../csrfToken}}
                   <input type="hidden" name="maDatCho" value="{{maDatCho}}">
+                  {{#if daThanhToan}}
+                    <p class="text-body-secondary small mb-2">Hủy trước giờ khởi hành ít nhất 24 giờ được hoàn 90%, phí hủy 10%.</p>
+                  {{/if}}
                   <label class="form-label" for="ly-do-{{maDatCho}}">Lý do hủy</label>
                   <input class="form-control mb-2" id="ly-do-{{maDatCho}}" name="lyDo" maxlength="500" required
                     {{#if (giong ../duLieu.maDatCho maDatCho)}}value="{{../duLieu.lyDo}}"{{/if}}>
@@ -38,9 +41,6 @@
                   <button class="btn btn-danger btn-sm" type="submit">Xác nhận hủy</button>
                 </form>
               </details>
-            {{/if}}
-            {{#if choChinhSach}}
-              <p class="text-body-secondary small mt-2 mb-0">Hủy vé đã thanh toán đang chờ chính sách hoàn tiền.</p>
             {{/if}}
           </div>
         </article>

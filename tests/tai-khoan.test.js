@@ -832,7 +832,7 @@ test('T05: chỉ sửa hồ sơ của phiên hiện tại và đổi mật khẩ
   await phienKhac.get('/tai-khoan').expect(302);
 });
 
-test('T06: tách tab, mở vé đã thanh toán và chỉ hủy đặt chỗ của chính mình', async () => {
+test('T06: tách tab, mở vé và hoàn 90% khi hủy vé đã thanh toán của chính mình', async () => {
   const { id, email } = await taoTaiKhoan();
   const { id: nguoiKhac } = await taoTaiKhoan();
   const {
@@ -845,11 +845,11 @@ test('T06: tách tab, mở vé đã thanh toán và chỉ hủy đặt chỗ c�
   } = await db.query("SELECT id FROM chuyen WHERE trang_thai = 'completed' ORDER BY id LIMIT 1");
   assert.ok(chuyen && chuyenCu);
   await db.query(
-    'INSERT INTO dat_cho (ma_dat_cho, chuyen_id, nguoi_dung_id, trang_thai, giu_den) VALUES ' +
-      "('T06TEST1', $1, $3, 'pending', now() + interval '10 minutes')," +
-      "('T06TEST2', $1, $4, 'pending', now() + interval '10 minutes')," +
-      "('T06TEST3', $2, $3, 'paid', NULL)," +
-      "('T06TEST4', $1, $3, 'paid', NULL)",
+    `INSERT INTO dat_cho (ma_dat_cho, chuyen_id, nguoi_dung_id, trang_thai, giu_den, tong_tien) VALUES
+      ('T06TEST1', $1, $3, 'pending', now() + interval '10 minutes', 280000),
+      ('T06TEST2', $1, $4, 'paid', NULL, 280000),
+      ('T06TEST3', $2, $3, 'paid', NULL, 280000),
+      ('T06TEST4', $1, $3, 'paid', NULL, 280000)`,
     [chuyen.id, chuyenCu.id, id, nguoiKhac],
   );
 
@@ -858,14 +858,15 @@ test('T06: tách tab, mở vé đã thanh toán và chỉ hủy đặt chỗ c�
   const url = '/tai-khoan/ve-cua-toi';
   const sapDi = await phien.get(url).expect(200);
   assert.match(sapDi.text, /T06TEST1/);
-  assert.match(sapDi.text, /chờ chính sách hoàn tiền/);
+  assert.match(sapDi.text, /Hủy đặt chỗ T06TEST4\? Vé được hoàn 90%, phí hủy 10%\./);
   assert.doesNotMatch(sapDi.text, /T06TEST2|T06TEST3/);
   assert.match((await phien.get(url + '?tab=da-di').expect(200)).text, /href="\/ve\/T06TEST3"/);
 
   const huyCuaNguoiKhac = await phien
     .post(url + '/huy')
     .type('form')
-    .send({ maDatCho: 'T06TEST2', lyDo: 'Lý do thử' })
+    .set(...BAT_BAO_MAT)
+    .send({ maDatCho: 'T06TEST2', lyDo: 'Lý do thử', _csrf: layCsrf(sapDi.text) })
     .expect(303);
   assert.equal(huyCuaNguoiKhac.headers.location, url);
   await phien
@@ -876,10 +877,24 @@ test('T06: tách tab, mở vé đã thanh toán và chỉ hủy đặt chỗ c�
     .expect(303)
     .expect('Location', url + '?tab=da-huy');
   assert.match((await phien.get(url + '?tab=da-huy').expect(200)).text, /T06TEST1/);
-  const {
-    rows: [don],
-  } = await db.query("SELECT trang_thai FROM dat_cho WHERE ma_dat_cho = 'T06TEST2'");
-  assert.equal(don.trang_thai, 'pending');
+  await phien
+    .post(url + '/huy')
+    .type('form')
+    .set(...BAT_BAO_MAT)
+    .send({ maDatCho: 'T06TEST4', lyDo: 'Lý do thử', _csrf: layCsrf(sapDi.text) })
+    .expect(303)
+    .expect('Location', url + '?tab=da-huy');
+  const daHuy = await phien.get(url + '?tab=da-huy').expect(200);
+  assert.match(daHuy.text, /Đã hủy đặt chỗ T06TEST4\. Tiền hoàn 252\.000/);
+  const { rows } = await db.query(
+    `SELECT trang_thai, so_tien_hoan FROM dat_cho WHERE ma_dat_cho IN ('T06TEST1', 'T06TEST2', 'T06TEST4')
+     ORDER BY ma_dat_cho`,
+  );
+  assert.deepEqual(rows, [
+    { trang_thai: 'cancelled', so_tien_hoan: 0 },
+    { trang_thai: 'paid', so_tien_hoan: 0 },
+    { trang_thai: 'cancelled', so_tien_hoan: 252000 },
+  ]);
 });
 
 test('Q11: tìm người dùng, phân quyền và thu hồi phiên khi khóa rồi mở lại', async () => {
