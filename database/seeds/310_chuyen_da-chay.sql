@@ -17,6 +17,8 @@ WITH moi AS (
   CROSS JOIN LATERAL (
     SELECT ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - d + c.gio) AT TIME ZONE 'Asia/Ho_Chi_Minh' AS gio
   ) AS g
+  ON CONFLICT ON CONSTRAINT chuyen_xe_khong_chong_gio
+  DO NOTHING
   RETURNING id, tuyen_id, gio_khoi_hanh
 )
 INSERT INTO chuyen_diem_dung (chuyen_id, diem_id, thu_tu, gio_du_kien, loai)
