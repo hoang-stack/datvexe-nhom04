@@ -9,11 +9,13 @@ const {
   layDiemTheoIds,
 } = require('../danh-muc/dung-chung');
 const { demGheConTrong } = require('../dat-ve/dung-chung');
-const { boDau } = require('../../lib/dinh-dang');
+const { MUI_GIO, boDau } = require('../../lib/dinh-dang');
 const truyVan = require('./truy-van');
 
 const chuan = (s) => boDau(s).toLowerCase().trim();
 const khop = (tuKhoa, ...cacTen) => cacTen.some((t) => chuan(t).includes(chuan(tuKhoa)));
+const homNayVietNam = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: MUI_GIO }).format(new Date());
 
 const KHUNG_GIO = {
   sang: (gio) => gio >= 5 && gio <= 11,
@@ -183,6 +185,79 @@ async function layDiemDungCuaChuyen(chuyenId) {
 }
 
 /**
+ * HÀM MỚI (Thịnh cần cho N01): danh sách chuyến trong ngày (giờ Việt Nam) theo bến đi.
+ * Trả các chuyến ở trạng thái active, departed, completed (loại draft và cancelled),
+ * sắp theo giờ khởi hành tăng dần.
+ * @param {number|null|undefined} benXeId  id bến đi; truyền null/undefined để lấy tất cả các bến (cho quản trị)
+ * @param {string} [ngay]                  'YYYY-MM-DD' theo giờ Việt Nam; bỏ trống mặc định hôm nay
+ * @returns {Promise<Array<{id:number, trangThai:string, gioKhoiHanh:Date, gioDenDuKien:Date, giaVe:number,
+ *   tuyen:{id:number, maTuyen:string, benDi:{id:number, ten:string, tinhThanh:string},
+ *          benDen:{id:number, ten:string, tinhThanh:string}},
+ *   xe:{id:number, bienSo:string, loaiXe:string, tongGhe:number} | null}>>}
+ */
+async function layChuyenTrongNgayCuaBen(benXeId, ngay) {
+  const coNgay = ngay !== undefined && ngay !== null && ngay !== '';
+  const ngayChuan = coNgay ? String(ngay) : homNayVietNam();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayChuan)) return [];
+
+  const coBen = benXeId !== undefined && benXeId !== null && benXeId !== '';
+  let idBen = null;
+  if (coBen) {
+    idBen = Number(benXeId);
+    if (!Number.isInteger(idBen) || idBen <= 0) return [];
+  }
+
+  const tatCaTuyen = await layTuyenHoatDong();
+  const dsTuyen = coBen ? tatCaTuyen.filter((t) => t.benDiId === idBen) : tatCaTuyen;
+  if (!dsTuyen.length) return [];
+
+  const tuyenMap = new Map(dsTuyen.map((t) => [t.id, t]));
+  const [dsChuyen, dsXeHoatDong] = await Promise.all([
+    truyVan.layChuyenTrongNgayTheoTuyen(
+      dsTuyen.map((t) => t.id),
+      ngayChuan,
+    ),
+    layXeHoatDong(),
+  ]);
+  if (!dsChuyen.length) return [];
+
+  const xeMap = new Map(dsXeHoatDong.map((x) => [x.id, x]));
+  const xeThieuIds = [...new Set(dsChuyen.map((c) => c.xeId).filter((id) => id && !xeMap.has(id)))];
+  if (xeThieuIds.length) {
+    const xeThieu = await Promise.all(xeThieuIds.map((id) => layXeTheoId(id)));
+    for (const x of xeThieu) {
+      if (x) xeMap.set(x.id, x);
+    }
+  }
+
+  return dsChuyen.map((c) => {
+    const t = tuyenMap.get(c.tuyenId);
+    const xe = c.xeId ? xeMap.get(c.xeId) : null;
+    return {
+      id: c.id,
+      trangThai: c.trangThai,
+      gioKhoiHanh: c.gioKhoiHanh,
+      gioDenDuKien: c.gioDenDuKien,
+      giaVe: c.giaVe,
+      tuyen: {
+        id: t.id,
+        maTuyen: t.maTuyen,
+        benDi: { id: t.benDiId, ten: t.benDi, tinhThanh: t.tinhDi },
+        benDen: { id: t.benDenId, ten: t.benDen, tinhThanh: t.tinhDen },
+      },
+      xe: xe
+        ? {
+            id: xe.id,
+            bienSo: xe.bienSo,
+            loaiXe: xe.loaiXe,
+            tongGhe: xe.tongGhe,
+          }
+        : null,
+    };
+  });
+}
+
+/**
  * HÀM MỚI (21/11, Phúc cần cho Q05): xe nào trong danh sách đang có chuyến active chưa tới giờ chạy.
  * Phúc dùng để chặn đổi sơ đồ ghế hoặc chuyển xe sang bảo trì.
  * @param {number[]} xeIds
@@ -203,6 +278,7 @@ module.exports = {
   timChuyen,
   layChuyen,
   layDiemDungCuaChuyen,
+  layChuyenTrongNgayCuaBen,
   xeCoChuyenDangBan,
   khoaChuyen,
 };

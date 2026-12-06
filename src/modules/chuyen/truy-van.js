@@ -102,6 +102,25 @@ async function timChuyenTheoTuyenVaNgay(tuyenIds, ngay) {
   return rows;
 }
 
+/**
+ * Các chuyến trong một ngày (giờ Việt Nam) của danh sách tuyến cho N01 soát vé.
+ * Lấy active, departed, completed (loại draft và cancelled), sắp theo giờ khởi hành tăng dần.
+ */
+async function layChuyenTrongNgayTheoTuyen(tuyenIds, ngay) {
+  const ids = (tuyenIds ?? []).map(Number).filter(Number.isInteger);
+  if (!ids.length || !ngay) return [];
+  const { rows } = await db.query(
+    `SELECT ${COT_CHUYEN}
+     FROM chuyen c
+     WHERE c.tuyen_id = ANY($1::int[])
+       AND c.trang_thai IN ('active', 'departed', 'completed')
+       AND (c.gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date = $2::date
+     ORDER BY c.gio_khoi_hanh ASC, c.id ASC`,
+    [ids, ngay],
+  );
+  return rows;
+}
+
 /** Chép điểm dừng của tuyến vào chuyến: giờ dự kiến = giờ khởi hành + số phút từ lúc đi */
 async function ghiDiemDung(client, chuyenId, diemDung) {
   await client.query('DELETE FROM chuyen_diem_dung WHERE chuyen_id = $1', [chuyenId]);
@@ -272,6 +291,7 @@ module.exports = {
   khoaChuyen,
   layDiemDungCuaChuyen,
   timChuyenTheoTuyenVaNgay,
+  layChuyenTrongNgayTheoTuyen,
   timNgayGanNhatTheoTuyen,
   themChuyen,
   themChuyenHangLoat,
