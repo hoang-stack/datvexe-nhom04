@@ -1,0 +1,53 @@
+<div class="row justify-content-center g-4">
+  <div class="col-lg-8">
+    <h1 class="h3 fw-bold mb-2">Tra cứu và hủy vé</h1>
+    <p class="text-body-secondary">Nhập mã đặt chỗ và thông tin liên hệ đã dùng khi đặt vé.</p>
+    <section class="card shadow-sm mb-4">
+      <div class="card-body p-3 p-md-4">
+        {{> form/loi-chung}}
+        <form method="post" action="/tra-cuu">
+          {{> form/csrf}}
+          {{> form/o-nhap ten="maDatCho" nhan="Mã đặt chỗ" batBuoc=true goiY="Ví dụ: ABCD1234"}}
+          {{> form/o-nhap ten="lienHe" nhan="Số điện thoại hoặc email" batBuoc=true tuDong="off"}}
+          <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-2"></i>Tra cứu vé</button>
+        </form>
+      </div>
+    </section>
+    {{#if don}}
+      <section class="card shadow-sm" aria-labelledby="ket-qua-tra-cuu">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h5 mb-0" id="ket-qua-tra-cuu">Đặt chỗ {{don.maDatCho}}</h2>
+            {{> trang-thai loai="dat_cho" ma=don.trangThai}}
+          </div>
+          <dl class="row mb-3">
+            <dt class="col-sm-4">Hành khách</dt><dd class="col-sm-8 text-break">{{don.hoTen}}</dd>
+            <dt class="col-sm-4">Tuyến xe</dt><dd class="col-sm-8">{{don.tuyen}}</dd>
+            <dt class="col-sm-4">Giờ khởi hành</dt><dd class="col-sm-8">{{ngayGio don.gioKhoiHanh}}</dd>
+            <dt class="col-sm-4">Ghế</dt><dd class="col-sm-8">{{don.danhSachGhe}}</dd>
+            <dt class="col-sm-4">Tổng tiền</dt><dd class="col-sm-8 fw-semibold">{{tien don.tongTien}}</dd>
+          </dl>
+          {{#if coTheXemVe}}
+            <a class="btn btn-outline-primary mb-3" href="/ve/{{don.maDatCho}}">Xem vé điện tử</a>
+          {{/if}}
+          {{#if daHuy}}
+            <p>Số tiền hoàn ghi nhận: <strong>{{tien soTienHoan}}</strong></p>
+          {{/if}}
+          {{#if coTheHuy}}
+            {{#if daThanhToan}}
+              <div class="alert alert-warning">Tiền hoàn dự kiến (90%): <strong>{{tien tienHoanDuKien}}</strong>. Phí hủy (10%): {{tien phiHuy}}.</div>
+            {{/if}}
+            <form method="post" action="/tra-cuu/huy" data-xac-nhan="Bạn có chắc muốn hủy đặt chỗ này?">
+              {{> form/csrf}}
+              <input type="hidden" name="maDatCho" value="{{don.maDatCho}}" />
+              {{> form/o-van-ban ten="lyDo" nhan="Lý do hủy" batBuoc=true}}
+              <button type="submit" class="btn btn-outline-danger">Hủy đặt chỗ</button>
+            </form>
+          {{else}}
+            <p class="small text-body-secondary mb-0">Vé đã thanh toán được hủy trước giờ chạy ít nhất 24 giờ, hoàn 90%. Hủy trực tuyến yêu cầu đăng nhập tài khoản sở hữu đặt chỗ. Khách vãng lai vui lòng liên hệ hỗ trợ.</p>
+          {{/if}}
+        </div>
+      </section>
+    {{/if}}
+  </div>
+</div>
