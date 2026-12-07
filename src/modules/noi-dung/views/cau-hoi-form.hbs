@@ -1,0 +1,23 @@
+{{!-- Q10 Thêm/sửa câu hỏi --}}
+<h1 class="h3 mb-3">{{tieuDe}}</h1>
+<div class="card shadow-sm col-xl-8 px-0">
+  <div class="card-body">
+    <form method="post" action="{{hanhDong}}" novalidate>
+      {{> form/csrf}}
+      {{> form/loi-chung}}
+      {{> form/o-nhap ten="cauHoi" nhan="Câu hỏi" batBuoc=true giaTri=cauHoi.cauHoi}}
+      {{> form/o-van-ban ten="traLoi" nhan="Trả lời" soDong=5 batBuoc=true giaTri=cauHoi.traLoi huongDan="Chữ thường, không định dạng. Trợ lý ảo dùng nguyên câu trả lời này."}}
+      <div class="mb-3">
+        <label for="o-nhom" class="form-label">Nhóm <span class="text-danger">*</span></label>
+        <input class="form-control{{#if loi.nhom}} is-invalid{{/if}}" id="o-nhom" name="nhom" list="ds-nhom" required value="{{#if duLieu}}{{duLieu.nhom}}{{else}}{{cauHoi.nhom}}{{/if}}" />
+        <datalist id="ds-nhom">{{#each dsTenNhom}}<option value="{{this}}"></option>{{/each}}</datalist>
+        {{#if loi.nhom}}<div class="invalid-feedback">{{loi.nhom}}</div>{{/if}}
+        <div class="form-text">Chọn nhóm có sẵn hoặc gõ tên nhóm mới</div>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Lưu</button>
+        <a class="btn btn-outline-secondary" href="/quan-tri/noi-dung">Hủy</a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,17 @@
+{{!-- S02 Chính sách (Tailwind). Nội dung đã lọc bằng sanitize-html lúc lưu (Q10) nên được in nguyên HTML. --}}
+<div class="grid gap-8 md:grid-cols-4">
+  <nav class="md:col-span-1" aria-label="Các chính sách">
+    <ul class="flex flex-wrap gap-2 text-sm md:flex-col">
+      {{#each dsChinhSach}}
+        <li>
+          <a href="/chinh-sach/{{slug}}" {{#if (giong slug ../chinhSach.slug)}}aria-current="page"{{/if}}
+            class="block rounded-md px-3 py-2 {{#if (giong slug ../chinhSach.slug)}}bg-blue-700 text-white{{else}}bg-slate-100 hover:bg-slate-200{{/if}}">{{tieuDe}}</a>
+        </li>
+      {{/each}}
+    </ul>
+  </nav>
+  <article class="md:col-span-3">
+    <h1 class="mb-4 text-3xl font-bold">{{chinhSach.tieuDe}}</h1>
+    <div class="wrap-anywhere leading-relaxed [&_a]:text-blue-700 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:font-semibold [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-3 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-6">{{{chinhSach.noiDung}}}</div>
+  </article>
+</div>

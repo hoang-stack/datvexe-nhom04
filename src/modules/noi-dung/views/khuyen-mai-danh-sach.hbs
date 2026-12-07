@@ -1,0 +1,54 @@
+{{!-- Q09 Khuyến mãi: danh sách theo thứ tự hiển thị, đổi thứ tự bằng nút lên/xuống --}}
+<h1 class="h3 mb-1">Khuyến mãi</h1>
+<p class="text-body-secondary">Bài giới thiệu khuyến mãi hiện ở trang chủ và trang Khuyến mãi, theo thứ tự trong bảng</p>
+
+{{#> bang timKiem=true goiYTim="Tìm theo tiêu đề" nutThem="/quan-tri/khuyen-mai/them" nhanNutThem="Thêm khuyến mãi"}}
+  <thead>
+    <tr>
+      {{#unless q}}<th>Thứ tự</th>{{/unless}}
+      <th>Tiêu đề</th>
+      <th class="d-none d-md-table-cell">Từ ngày</th>
+      <th class="d-none d-md-table-cell">Đến ngày</th>
+      <th>Thời gian</th>
+      <th>Hiển thị</th>
+      <th class="text-end">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        {{#unless ../q}}
+          <td class="text-nowrap">
+            <form method="post" action="/quan-tri/khuyen-mai/{{id}}/thu-tu" class="d-inline">
+              {{> form/csrf}}
+              <button class="btn btn-sm btn-outline-secondary" name="huong" value="len" type="submit" aria-label="Đưa {{tieuDe}} lên" {{#if @first}}disabled{{/if}}><i class="bi bi-arrow-up"></i></button>
+              <button class="btn btn-sm btn-outline-secondary" name="huong" value="xuong" type="submit" aria-label="Đưa {{tieuDe}} xuống" {{#if @last}}disabled{{/if}}><i class="bi bi-arrow-down"></i></button>
+            </form>
+          </td>
+        {{/unless}}
+        <td class="fw-semibold">{{tieuDe}}</td>
+        <td class="d-none d-md-table-cell text-nowrap">{{ngay tuNgay}}</td>
+        <td class="d-none d-md-table-cell text-nowrap">{{ngay denNgay}}</td>
+        <td>
+          {{#if (giong thoiGian 'dang_chay')}}<span class="badge text-bg-success">Đang chạy</span>
+          {{else if (giong thoiGian 'sap_chay')}}<span class="badge text-bg-info">Sắp chạy</span>
+          {{else}}<span class="badge text-bg-secondary">Đã hết hạn</span>{{/if}}
+        </td>
+        <td>
+          {{#if (giong trangThai 'hien')}}<span class="badge text-bg-primary">Hiện</span>
+          {{else}}<span class="badge text-bg-light border">Ẩn</span>{{/if}}
+        </td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary" href="/quan-tri/khuyen-mai/{{id}}/sua"><i class="bi bi-pencil"></i> Sửa</a>
+          <form method="post" action="/quan-tri/khuyen-mai/{{id}}/xoa" class="d-inline" data-xac-nhan="Xóa khuyến mãi {{tieuDe}}? Không khôi phục được.">
+            {{> form/csrf}}
+            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Xóa</button>
+          </form>
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=7 noiDung="Không tìm thấy khuyến mãi nào"}}
+    {{/each}}
+  </tbody>
+{{/bang}}
+<p class="small text-body-secondary mt-2">Khách chỉ thấy khuyến mãi đang Hiện và còn trong thời gian chạy. Cột Thời gian tự tính theo ngày hôm nay.</p>
