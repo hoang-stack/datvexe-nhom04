@@ -6,16 +6,61 @@
 - Phân tích khung dự án, ERD đề xuất, các điểm cần chốt: [docs/phan-tich-khung-du-an.md](docs/phan-tich-khung-du-an.md).
 - Quy tắc viết code (cho người và cho AI): [HUONG-DAN-AI.md](HUONG-DAN-AI.md).
 
-## Chạy nhanh bằng Docker (chỉ cần cài Docker)
+## Cài trên máy sạch (chỉ cần Git và Docker)
+
+Không cần cài Node.js hay PostgreSQL: mọi thứ chạy trong Docker. Đã thử trên một bản clone mới ngày 07/12/2026: lần đầu mất khoảng 5 phút (tải image và thư viện), các lần sau vài giây.
+
+**1. Cài phần mềm**
+
+- Git: https://git-scm.com/downloads
+- Docker Desktop: https://www.docker.com/products/docker-desktop/
+  - Windows: cài xong khởi động lại máy. Nếu Docker báo thiếu WSL 2, mở PowerShell bằng quyền quản trị, chạy `wsl --install` rồi khởi động lại.
+  - Mở Docker Desktop và chờ đến khi góc dưới báo **Engine running** rồi mới làm bước 3.
+
+**2. Tải mã nguồn**
+
+```bash
+git clone https://github.com/hoang-stack/datvexe-nhom04.git
+cd datvexe-nhom04
+```
+
+**3. Chạy**
 
 ```bash
 docker compose up --build
 ```
 
+- Chờ đến khi log có dòng `Đặt vé xe khách chạy tại http://localhost:3000`.
+- Ở lần chạy đầu, app tự tạo bảng (migration) và nạp dữ liệu mẫu.
+- Cách chạy này **không cần file `.env`**, vì `docker-compose.yml` đã có sẵn giá trị dùng để demo.
+- Muốn chạy ngầm: thêm `-d` (`docker compose up --build -d`), rồi xem log bằng `docker compose logs -f app`.
+
+**4. Kiểm tra**
+
 - Website: http://localhost:3000. Danh sách mọi trang: http://localhost:3000/so-do-trang
-- Mẫu dùng các partial chung (bảng, form, phân trang, hộp xác nhận): http://localhost:3000/mau-giao-dien
 - Hộp thư giả Mailpit (xem mọi email app gửi): http://localhost:8025
-- App tự chạy migration và dữ liệu mẫu khi khởi động. Xóa sạch làm lại: `docker compose down -v` rồi `up` lại.
+- Mẫu dùng các partial chung (bảng, form, phân trang, hộp xác nhận): http://localhost:3000/mau-giao-dien
+- Đăng nhập bằng một [tài khoản mẫu](#tài-khoản-mẫu), ví dụ `quantri@datvexe.test`. Đăng nhập được là cài xong.
+
+**5. Dừng, chạy lại, xóa sạch**
+
+| Việc                                         | Lệnh                                                     |
+| -------------------------------------------- | -------------------------------------------------------- |
+| Dừng (giữ dữ liệu)                           | `Ctrl+C`, hoặc `docker compose down` nếu chạy ngầm       |
+| Chạy lại                                     | `docker compose up`                                      |
+| Sau khi `git pull` có code mới               | `docker compose up --build`                              |
+| Xóa sạch dữ liệu, nạp lại dữ liệu mẫu từ đầu | `docker compose down -v` rồi `docker compose up --build` |
+
+**Trước khi demo:** dữ liệu mẫu không có chuyến nào khởi hành **trong hôm nay**, nên N01 (chuyến hôm nay của nhân viên) và ô "Chuyến hôm nay" ở Q01 hiện 0. Hãy đăng nhập quản trị, vào Q06, tạo một chuyến khởi hành sau giờ hiện tại vài chục phút rồi mở bán.
+
+**Lỗi thường gặp**
+
+| Hiện tượng                                                                              | Cách xử lý                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `error during connect` hoặc `Cannot connect to the Docker daemon`                       | Docker Desktop chưa mở hoặc chưa chạy xong. Mở lên, chờ **Engine running** rồi chạy lại.                                                                                                             |
+| `port is already allocated` hoặc `address already in use` (cổng 3000, 5433, 8025, 1025) | Có chương trình khác đang chiếm cổng: app đang chạy bằng `npm run dev`, một PostgreSQL cài sẵn ở cổng 5433, hoặc container cũ. Windows: `netstat -ano \| findstr :5433` để tìm, tắt nó rồi chạy lại. |
+| Trang báo lỗi CSDL sau khi đổi nhánh hoặc `git pull`                                    | Dữ liệu cũ không khớp migration mới: `docker compose down -v` rồi `docker compose up --build`.                                                                                                       |
+| Đăng nhập báo tài khoản bị khóa                                                         | Sai mật khẩu 5 lần thì bị khóa 15 phút. Chờ hết thời gian, hoặc xóa sạch dữ liệu như dòng trên.                                                                                                      |
 
 ## Chạy để code (app chạy trên máy, tự tải lại khi sửa)
 
