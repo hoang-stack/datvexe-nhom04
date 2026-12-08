@@ -84,6 +84,8 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
 
     assert.equal(luu.status, 303);
     assert.equal(luu.headers.location, k06);
+    assert.equal(mail.thuDaGui.length, thuTruoc);
+    if (loiMail) assert.equal(guiLoi.mock.callCount(), 0);
 
     const trangThanhToan = await khachA.get(k06);
     assert.equal(trangThanhToan.status, 200);
