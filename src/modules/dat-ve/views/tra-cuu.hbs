@@ -43,8 +43,22 @@
               {{> form/o-van-ban ten="lyDo" nhan="Lý do hủy" batBuoc=true}}
               <button type="submit" class="btn btn-outline-danger">Hủy đặt chỗ</button>
             </form>
+          {{else if coTheHuyVangLai}}
+            {{#if daThanhToan}}
+              <div class="alert alert-warning">Tiền hoàn dự kiến (90%): <strong>{{tien tienHoanDuKien}}</strong>. Phí hủy (10%): {{tien phiHuy}}.</div>
+            {{else}}
+              <p>Đơn giữ chỗ chưa thanh toán: hoàn 0 đ.</p>
+            {{/if}}
+            <p>Khách vãng lai xác nhận hủy qua email đã dùng khi đặt vé. Mã chỉ dùng một lần trong 15 phút.</p>
+            <form method="post" action="/tra-cuu/yeu-cau-huy">
+              {{> form/csrf}}
+              <input type="hidden" name="maDatCho" value="{{don.maDatCho}}" />
+              {{> form/o-nhap ten="lienHe" nhan="Nhập lại số điện thoại hoặc email đặt vé" batBuoc=true tuDong="off"}}
+              {{> form/o-van-ban ten="lyDo" nhan="Lý do hủy" batBuoc=true}}
+              <button type="submit" class="btn btn-outline-danger">Gửi email xác nhận hủy</button>
+            </form>
           {{else}}
-            <p class="small text-body-secondary mb-0">Vé đã thanh toán được hủy trước giờ chạy ít nhất 24 giờ, hoàn 90%. Hủy trực tuyến yêu cầu đăng nhập tài khoản sở hữu đặt chỗ. Khách vãng lai vui lòng liên hệ hỗ trợ.</p>
+            <p class="small text-body-secondary mb-0">Vé đã thanh toán được hủy trước giờ chạy ít nhất 24 giờ, hoàn 90%. Đơn có tài khoản phải do chủ đơn đăng nhập hủy. Nếu không thể hủy trực tuyến, vui lòng liên hệ hỗ trợ.</p>
           {{/if}}
         </div>
       </section>
