@@ -16,8 +16,15 @@ async function voiDon({ trangThai = 'paid', chu = null, daSoat = false, som = fa
   const ma = 'VL' + crypto.randomBytes(3).toString('hex').toUpperCase();
   const { rows: [chuyen] } = await db.query(
     `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
-     SELECT tuyen_id, xe_id, NOW() + $1::interval, NOW() + $1::interval + INTERVAL '5 hours',
-       380000, 'active' FROM chuyen WHERE xe_id IS NOT NULL ORDER BY id LIMIT 1 RETURNING id`,
+     SELECT t.tuyen_id, x.id, NOW() + $1::interval, NOW() + $1::interval + INTERVAL '5 hours',
+       380000, 'active'
+     FROM (SELECT tuyen_id FROM chuyen ORDER BY id LIMIT 1) t CROSS JOIN xe x
+     WHERE NOT EXISTS (
+       SELECT 1 FROM chuyen c WHERE c.xe_id = x.id AND c.trang_thai <> 'cancelled'
+         AND c.gio_khoi_hanh < NOW() + $1::interval + INTERVAL '5 hours'
+         AND c.gio_den_du_kien > NOW() + $1::interval
+     )
+     ORDER BY x.id LIMIT 1 RETURNING id`,
     [som ? '12 hours' : '60 days'],
   );
   let id;
@@ -158,6 +165,20 @@ test('K08 vang lai: kiem tra lai trang thai, email va han huy luc xac nhan', asy
     const token = await nhanMa(ma);
     await db.query("UPDATE dat_cho SET email = 'moi@example.invalid' WHERE id = $1", [id]);
     assert.equal((await huy(ma, token)).status, 403);
+    assert.equal((await docDon(id)).don, 'paid');
+  });
+  await voiDon({}, async ({ ma, id, chuyenId }) => {
+    const token = await nhanMa(ma);
+    const { rows: [chuyen] } = await db.query('SELECT gio_khoi_hanh FROM chuyen WHERE id = $1', [chuyenId]);
+    // Kiểm tra lại mốc 24 giờ trong chính nghiệp vụ, không sửa lịch xe mẫu.
+    const that = Date.now;
+    try {
+      Date.now = () => chuyen.gio_khoi_hanh.getTime() - 86400000 + 1;
+      // Mã phải còn hạn trong mô phỏng này để thực sự đi tới kiểm tra mốc 24 giờ.
+      await db.query('UPDATE dat_cho SET ma_huy_vang_lai_het_han = $2 WHERE id = $1',
+        [id, new Date(Date.now() + 60000)]);
+      assert.equal((await huy(ma, token)).status, 409);
+    } finally { Date.now = that; }
     assert.equal((await docDon(id)).don, 'paid');
   });
   await voiDon({}, async ({ ma, id }) => {
