@@ -172,3 +172,97 @@ test('N02: phạm vi bến, QR, soát từng vé, CSRF và chống soát đồng
     await db.query('DELETE FROM chuyen WHERE id = ANY($1::int[])', [ids]);
   }
 });
+
+
+test('N02/Q06 E2E: soat mot phan va toan bo, nha xe huy va hoan 100%', async () => {
+  const mail = require('../src/lib/mail');
+  const { rows: [nv] } = await db.query(
+    'SELECT id, ben_xe_id FROM nguoi_dung WHERE email = $1', ['nhanvien@datvexe.test'],
+  );
+  let chuyenId;
+  const donIds = [];
+  const thuTruoc = mail.thuDaGui.length;
+  try {
+    const { rows: [c] } = await db.query(
+      `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+       SELECT t.id, x.id, g.gio, g.gio + interval '1 minute', 280000, 'active'
+       FROM tuyen t CROSS JOIN xe x
+       CROSS JOIN LATERAL (
+         SELECT (date_trunc('day', now() AT TIME ZONE 'Asia/Ho_Chi_Minh')
+                 + interval '1 minute' * s) AT TIME ZONE 'Asia/Ho_Chi_Minh' AS gio
+         FROM generate_series(1439, 0, -1) AS s
+       ) g
+       WHERE t.ben_di_id = $1 AND t.trang_thai = 'hoat_dong' AND x.trang_thai = 'hoat_dong'
+         AND g.gio > now()
+         AND NOT EXISTS (
+           SELECT 1 FROM chuyen c WHERE c.xe_id = x.id AND c.trang_thai <> 'cancelled'
+           AND c.gio_khoi_hanh < g.gio + interval '1 minute' AND c.gio_den_du_kien > g.gio
+         ) LIMIT 1 RETURNING id`, [nv.ben_xe_id],
+    );
+    assert.ok(c, 'Can chuyen tuong lai trong ngay');
+    chuyenId = c.id;
+    for (const [ma, email, tong] of [
+      ['N33PART1', 'partial-n33@example.invalid', 560000],
+      ['N33FULL1', 'full-n33@example.invalid', 280000],
+    ]) {
+      const { rows: [d] } = await db.query(
+        `INSERT INTO dat_cho (ma_dat_cho, chuyen_id, ho_ten, email, tong_tien, trang_thai)
+         VALUES ($1, $2, 'Khach test N33', $3, $4, 'paid') RETURNING id`,
+        [ma, chuyenId, email, tong],
+      );
+      donIds.push(d.id);
+    }
+    const { rows: ve } = await db.query(
+      `INSERT INTO ve (dat_cho_id, chuyen_id, ma_ghe, gia, trang_thai)
+       VALUES ($1,$3,'A01',280000,'paid'), ($1,$3,'A02',280000,'paid'),
+              ($2,$3,'A03',280000,'paid') RETURNING id, ma_ghe`,
+      [donIds[0], donIds[1], chuyenId],
+    );
+    const nhanVien = await dangNhap('nhan_vien');
+    const admin = await dangNhap('quan_tri');
+    const post = '/nhan-vien/chuyen/' + chuyenId + '/soat-ve';
+    for (const ghe of ['A01', 'A03']) {
+      const id = ve.find(v => v.ma_ghe === ghe).id;
+      assert.equal((await nhanVien.post(post).type('form').send({ maVe: String(id) })).status, 303);
+    }
+    const before = await db.query(
+      'SELECT id, trang_thai FROM dat_cho WHERE id = ANY($1::int[]) ORDER BY id', [donIds]);
+    assert.deepEqual(before.rows.map(d => d.trang_thai), ['paid', 'checked_in']);
+    const lichSoat = await db.query(
+      'SELECT id, checkin_luc, checkin_boi FROM ve WHERE chuyen_id = $1 ORDER BY id', [chuyenId]);
+    const url = '/quan-tri/chuyen/' + chuyenId + '/huy';
+    assert.equal((await nhanVien.post(url).type('form').send({ lyDo: 'Test huy chuyen N33' })).status, 403);
+    const huy = () => admin.post(url).type('form').send({ lyDo: 'Test huy chuyen N33' });
+    assert.ok([302, 303].includes((await huy()).status));
+    const { rows: [chuyen] } = await db.query('SELECT trang_thai FROM chuyen WHERE id = $1', [chuyenId]);
+    assert.equal(chuyen.trang_thai, 'cancelled');
+    const { rows: dons } = await db.query(
+      'SELECT trang_thai, so_tien_hoan FROM dat_cho WHERE id = ANY($1::int[]) ORDER BY id', [donIds]);
+    assert.deepEqual(dons.map(d => [d.trang_thai, Number(d.so_tien_hoan)]),
+      [['cancelled', 560000], ['cancelled', 280000]]);
+    const { rows: ves } = await db.query(
+      'SELECT id, trang_thai, checkin_luc, checkin_boi FROM ve WHERE chuyen_id = $1 ORDER BY id', [chuyenId]);
+    assert.ok(ves.every(v => v.trang_thai === 'cancelled'));
+    assert.deepEqual(ves.map(({id, checkin_luc, checkin_boi}) => ({id, checkin_luc, checkin_boi})), lichSoat.rows);
+    assert.equal(mail.thuDaGui.length, thuTruoc + 2);
+    const thu = mail.thuDaGui.slice(thuTruoc);
+    for (const [email, ma, tien] of [
+      ['partial-n33@example.invalid', 'N33PART1', 560000],
+      ['full-n33@example.invalid', 'N33FULL1', 280000],
+    ]) {
+      const m = thu.find(x => x.to === email);
+      assert.ok(m);
+      assert.ok(m.subject.includes(ma));
+      assert.ok(m.html.includes(tien.toLocaleString('vi-VN')));
+    }
+    assert.equal((await huy()).status, 409);
+    assert.equal(mail.thuDaGui.length, thuTruoc + 2);
+    console.log('N02/Q06 E2E PASS: partial 560000, full 280000, 2 emails, check-in history retained, no duplicate refund');
+  } finally {
+    if (chuyenId) {
+      await db.query('DELETE FROM ve WHERE chuyen_id = $1', [chuyenId]);
+      await db.query('DELETE FROM dat_cho WHERE chuyen_id = $1', [chuyenId]);
+      await db.query('DELETE FROM chuyen WHERE id = $1', [chuyenId]);
+    }
+  }
+});
