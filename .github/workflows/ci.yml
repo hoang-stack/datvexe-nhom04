@@ -38,6 +38,14 @@ jobs:
       - run: npm run ai:dong-bo -- --kiem-tra
       - run: npm test
       - run: npm run build:css
+      - name: K07-K08 SMTP smoke test (temporary integration only)
+        run: |
+          docker run -d --name k07k08-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit:v1.33.0
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8025/api/v1/messages?limit=1 >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/kiem-tra-k07-k08-mailpit.js
 
   docker:
     runs-on: ubuntu-latest
