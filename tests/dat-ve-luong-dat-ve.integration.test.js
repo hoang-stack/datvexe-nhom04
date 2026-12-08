@@ -103,6 +103,7 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
       [303, 409]
     );
 
+    let anhQrEmail;
     if (loiMail) {
       assert.equal(guiLoi.mock.callCount(), 1);
       assert.equal(mail.thuDaGui.length, thuTruoc);
@@ -117,7 +118,9 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
       const qr = thu.attachments[0];
       assert.equal(qr.contentType, 'image/png');
       assert.ok(thu.html.includes(`cid:${qr.cid}`));
-      assert.deepEqual(qr.content.subarray(0, 8), Buffer.from('89504e470d0a1a0a', 'hex'));
+      // JSON transport có thể chuyển Buffer thành chuỗi base64.
+      anhQrEmail = Buffer.from(qr.content, qr.encoding || 'base64');
+      assert.deepEqual(anhQrEmail.subarray(0, 8), Buffer.from('89504e470d0a1a0a', 'hex'));
     }
 
     const { rows: ketQua } = await db.query(`
@@ -145,7 +148,11 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
 
     const xemVe = await khachA.get(k07);
     assert.equal(xemVe.status, 200);
-    assert.match(xemVe.text, /data:image\/png;base64/);
+    const anhQrTrangVe = xemVe.text.match(/data:image\/png;base64,([A-Za-z0-9+/=]+)/);
+    assert.ok(anhQrTrangVe, 'Trang ve phai co anh QR');
+    if (!loiMail) {
+      assert.deepEqual(anhQrEmail, Buffer.from(anhQrTrangVe[1], 'base64'));
+    }
 
     assert.equal((await khachB.get(k07)).status, 403);
     assert.equal((await khachA.post(k06)).status, 409);
