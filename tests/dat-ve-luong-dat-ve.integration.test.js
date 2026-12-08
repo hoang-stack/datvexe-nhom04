@@ -5,17 +5,22 @@ process.env.VE_QR_SECRET ||= 'test-only-key-for-datvexe-integration-2026';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { taoPhien, db } = require('./tro-giup');
+const { taoPhien, dangNhap, db } = require('./tro-giup');
+const mail = require('../src/lib/mail');
 const config = require('../src/cau-hinh');
 
-test('K04-K07: dat ghe, nhap thong tin, thanh toan, QR', async () => {
+async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
 
   assert.equal(config.laTest, true);
 
 
 
 
-  const khachA = taoPhien();
+  const khachA = coTaiKhoan ? await dangNhap('khach_hang') : taoPhien();
+  const thuTruoc = mail.thuDaGui.length;
+  const guiLoi = loiMail ? t.mock.method(mail, 'guiMailTheoMau', async () => {
+    throw new Error('SMTP test failure');
+  }) : null;
   const khachB = taoPhien();
   let ma = null;
 
@@ -84,6 +89,7 @@ test('K04-K07: dat ghe, nhap thong tin, thanh toan, QR', async () => {
     assert.equal(trangThanhToan.status, 200);
 
     assert.equal((await khachB.post(k06)).status, 403);
+    assert.equal(mail.thuDaGui.length, thuTruoc);
 
     const haiThanhToan = await Promise.all([
       khachA.post(k06),
@@ -94,6 +100,23 @@ test('K04-K07: dat ghe, nhap thong tin, thanh toan, QR', async () => {
       haiThanhToan.map(x => x.status).sort(),
       [303, 409]
     );
+
+    if (loiMail) {
+      assert.equal(guiLoi.mock.callCount(), 1);
+      assert.equal(mail.thuDaGui.length, thuTruoc);
+    } else {
+      assert.equal(mail.thuDaGui.length, thuTruoc + 1);
+      const thu = mail.thuDaGui.at(-1);
+      assert.equal(thu.to, 'datvexe-integration@example.invalid');
+      assert.equal(thu.subject, `Vé điện tử ${ma}`);
+      assert.ok(thu.html.includes(ma));
+      assert.ok(thu.html.includes(`${config.urlTrang}/ve/${ma}`));
+      assert.equal(thu.attachments.length, 1);
+      const qr = thu.attachments[0];
+      assert.equal(qr.contentType, 'image/png');
+      assert.ok(thu.html.includes(`cid:${qr.cid}`));
+      assert.deepEqual(qr.content.subarray(0, 8), Buffer.from('89504e470d0a1a0a', 'hex'));
+    }
 
     const { rows: ketQua } = await db.query(`
       SELECT
@@ -123,6 +146,9 @@ test('K04-K07: dat ghe, nhap thong tin, thanh toan, QR', async () => {
     assert.match(xemVe.text, /data:image\/png;base64/);
 
     assert.equal((await khachB.get(k07)).status, 403);
+    assert.equal((await khachA.post(k06)).status, 409);
+    assert.equal(mail.thuDaGui.length, thuTruoc + (loiMail ? 0 : 1));
+    if (loiMail) assert.equal(guiLoi.mock.callCount(), 1);
 
     const { rows: ve } = await db.query(
       'SELECT id FROM ve WHERE dat_cho_id = $1 LIMIT 1',
@@ -178,6 +204,19 @@ test('K04-K07: dat ghe, nhap thong tin, thanh toan, QR', async () => {
       });
     }
 
-    await db.pool.end();
   }
+}
+
+test.after(async () => db.pool.end());
+
+test('K04-K07: dat ghe, nhap thong tin, thanh toan, QR va email khach vang lai', async (t) => {
+  await kiemTraLuong(t);
+});
+
+test('K07: email ve cua khach co tai khoan, khong gui trung', async (t) => {
+  await kiemTraLuong(t, { coTaiKhoan: true });
+});
+
+test('K07: loi SMTP khong rollback thanh toan, van xem duoc ve', async (t) => {
+  await kiemTraLuong(t, { loiMail: true });
 });

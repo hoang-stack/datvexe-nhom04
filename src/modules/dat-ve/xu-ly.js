@@ -157,6 +157,14 @@ async function luuTrangThongTinK05(req, res) {
     req.body
   );
 
+  // Thanh toán đã commit; lỗi SMTP không được biến đơn paid thành thất bại.
+  // Chỉ request thắng giao dịch được gửi email, không gửi lại khi mở trang vé.
+  try {
+    await k07.guiEmailVeK07(ketQua.maDatCho, req.session);
+  } catch {
+    console.warn('K07: Không gửi được email vé điện tử sau thanh toán.');
+  }
+
   return res.redirect(303, ketQua.duongDanTiepTheo);
 }
 

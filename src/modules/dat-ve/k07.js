@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const QRCode = require('qrcode');
 const cauHinh = require('../../cau-hinh');
 const db = require('../../db');
+const mail = require('../../lib/mail');
 const AppError = require('../../lib/AppError');
 const {
   layChuyen,
@@ -147,6 +148,7 @@ async function layVeK07(ma, phien) {
   return {
     maDatCho: don.maDatCho,
     hoTen: don.hoTen,
+    email: don.email,
     chuyenId: don.chuyenId,
     tuyenHienThi: `${chuyen.tuyen.benDi.ten} → ${chuyen.tuyen.benDen.ten}`,
       maTuyen: chuyen.tuyen?.maTuyen ?? '',
@@ -163,6 +165,35 @@ async function layVeK07(ma, phien) {
     trangThai: don.trangThaiDon,
     ve,
   };
+}
+
+// Chỉ gọi sau khi K06 đã commit thanh toán thành công.
+// Dùng lại kiểm tra quyền và QR của trang vé, không tạo đường dẫn bỏ qua phiên.
+async function guiEmailVeK07(ma, phien) {
+  const don = await layVeK07(ma, phien);
+  const ve = don.ve.map((item) => ({
+    ...item,
+    cid: `ve-${item.id}@datvexe`,
+  }));
+  const attachments = ve.map((item) => ({
+    filename: `ve-${item.id}-${item.maGhe}.png`,
+    content: Buffer.from(item.qr.split(',')[1], 'base64'),
+    contentType: 'image/png',
+    cid: item.cid,
+  }));
+
+  await mail.guiMailTheoMau({
+    den: don.email,
+    tieuDe: `Vé điện tử ${don.maDatCho}`,
+    mau: 'dat-ve/views/email-ve',
+    duLieu: {
+      don,
+      ve,
+      linkVe: `${cauHinh.urlTrang}/ve/${don.maDatCho}`,
+      linkTraCuu: `${cauHinh.urlTrang}/tra-cuu`,
+    },
+    attachments,
+  });
 }
 
 async function xacMinhQr(maQr) {
@@ -220,4 +251,4 @@ async function xacMinhQr(maQr) {
   };
 }
 
-module.exports = { layVeK07, xacMinhQr };
+module.exports = { layVeK07, guiEmailVeK07, xacMinhQr };

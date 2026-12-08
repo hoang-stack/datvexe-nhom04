@@ -1,0 +1,20 @@
+<h1 style="font-size:22px;margin:0 0 16px;">Vé điện tử</h1>
+<p>Xin chào {{don.hoTen}},</p>
+<p>Thanh toán giả lập thành công. Vui lòng lưu email và mã QR của từng ghế để xuất trình khi lên xe.</p>
+<p>Mã đặt chỗ: <strong>{{don.maDatCho}}</strong><br>
+Tuyến: {{don.tuyenHienThi}}<br>
+Khởi hành (giờ Việt Nam): {{don.gioKhoiHanh}}<br>
+{{#if don.bienSo}}Biển số xe: {{don.bienSo}}<br>{{/if}}
+{{#if don.diemDonHienThi}}Điểm đón: {{don.diemDonHienThi}}<br>{{/if}}
+{{#if don.diemTraHienThi}}Điểm trả: {{don.diemTraHienThi}}<br>{{/if}}
+Tổng tiền: <strong>{{don.tongTien}} đ</strong></p>
+{{#each ve}}
+  <div style="border:1px solid #d1d5db;border-radius:8px;padding:12px;margin:16px 0;text-align:center;">
+    <p><strong>Ghế {{maGhe}} — Vé #{{id}}</strong></p>
+    <img src="cid:{{cid}}" alt="Mã QR ghế {{maGhe}}" width="240" height="240" style="max-width:100%;height:auto;">
+    <p>Giá vé: {{gia}} đ</p>
+  </div>
+{{/each}}
+<p><a href="{{linkVe}}">Xem vé trên website</a> (cần đăng nhập đúng tài khoản hoặc dùng phiên đặt vé ban đầu).</p>
+<p>Nếu không còn phiên đặt vé, bạn vẫn có thể dùng ảnh QR trong thư và <a href="{{linkTraCuu}}">tra cứu trạng thái đặt chỗ</a> bằng mã đặt chỗ và thông tin liên hệ.</p>
+<p>Không chia sẻ mã QR với người khác. Vé đã hủy không còn hợp lệ.</p>
