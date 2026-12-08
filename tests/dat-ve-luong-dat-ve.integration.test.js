@@ -9,7 +9,7 @@ const { taoPhien, dangNhap, db } = require('./tro-giup');
 const mail = require('../src/lib/mail');
 const config = require('../src/cau-hinh');
 
-async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
+async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false, huyVangLai = false } = {}) {
 
   assert.equal(config.laTest, true);
 
@@ -23,6 +23,7 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
   }) : null;
   const khachB = taoPhien();
   let ma = null;
+  let maGhe;
 
   try {
     const { rows } = await db.query(`
@@ -36,7 +37,7 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
         AND tra.loai IN ('tra', 'ca_hai')
         AND tra.thu_tu > don.thu_tu
       WHERE c.trang_thai = 'active'
-        AND c.gio_khoi_hanh > NOW() + INTERVAL '2 hours'
+        AND c.gio_khoi_hanh > NOW() + INTERVAL '25 hours'
       ORDER BY c.gio_khoi_hanh DESC
       LIMIT 50
     `);
@@ -59,6 +60,7 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
 
       if (giu.status !== 201) continue;
       ma = giu.body.maDatCho;
+      maGhe = ghe.maGhe;
       chuyen = item;
       break;
     }
@@ -187,6 +189,57 @@ async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
       });
 
     assert.equal(qrSai.body.hopLe, false);
+
+    if (huyVangLai) {
+      const lienHe = 'datvexe-integration@example.invalid';
+      const tra = await khachB.post('/tra-cuu').type('form').send({ maDatCho: ma, lienHe });
+      assert.equal(tra.status, 200);
+      assert.match(tra.text, /action="\/tra-cuu\/yeu-cau-huy"/);
+      assert.doesNotMatch(tra.text, /href="\/ve\//);
+      const yeuCau = await khachB.post('/tra-cuu/yeu-cau-huy').type('form')
+        .send({ maDatCho: ma, lienHe, lyDo: 'Test huy sau nhan email ve' });
+      assert.equal(yeuCau.status, 303);
+      assert.equal(mail.thuDaGui.length, thuTruoc + 2);
+      const thuHuy = mail.thuDaGui.at(-1);
+      assert.equal(thuHuy.to, lienHe);
+      assert.match(thuHuy.subject, /Xác nhận hủy/);
+      const match = thuHuy.html.match(/#([A-Z0-9]{8})\.([A-Za-z0-9_-]{43})/);
+      assert.ok(match);
+      assert.equal(match[1], ma);
+      const { rows: [truocHuy] } = await db.query(
+        'SELECT trang_thai, tong_tien FROM dat_cho WHERE id = $1', [ketQua[0].id],
+      );
+      assert.equal(truocHuy.trang_thai, 'paid');
+      const phienEmail = taoPhien();
+      const trang = await phienEmail.get('/tra-cuu/xac-nhan-huy');
+      assert.equal(trang.status, 200);
+      const csrf = trang.text.match(/<meta name="csrf-token" content="([^"]+)"/)?.[1];
+      assert.ok(csrf);
+      const gui = () => phienEmail.post('/tra-cuu/xac-nhan-huy')
+        .set('x-kiem-bao-mat', '1').type('form')
+        .send({ maDatCho: ma, maXacNhan: match[2], _csrf: csrf });
+      assert.equal((await gui()).status, 303);
+      assert.equal((await gui()).status, 403);
+      const { rows: [sau] } = await db.query(
+        `SELECT d.trang_thai, d.so_tien_hoan, d.ma_huy_vang_lai_bam, v.trang_thai AS ve,
+          (SELECT COUNT(*)::int FROM thanh_toan WHERE dat_cho_id = d.id AND ket_qua = 'thanh_cong') AS thanh_toan
+         FROM dat_cho d JOIN ve v ON v.dat_cho_id = d.id WHERE d.id = $1`, [ketQua[0].id],
+      );
+      assert.equal(sau.trang_thai, 'cancelled');
+      assert.equal(sau.ve, 'cancelled');
+      assert.equal(sau.so_tien_hoan, Math.round(truocHuy.tong_tien * 0.9));
+      assert.equal(sau.ma_huy_vang_lai_bam, null);
+      assert.equal(sau.thanh_toan, 1);
+      const gheSau = await khachB.get(`/api/chuyen/${chuyen.id}/ghe`);
+      assert.equal(gheSau.status, 200);
+      assert.equal(gheSau.body.ghe.find(g => g.maGhe === maGhe)?.trangThai, 'trong');
+      assert.equal((await khachA.get(k07)).status, 409);
+      const qrSau = await khachA.post('/api/ve/xac-minh').send({ maQr });
+      assert.equal(qrSau.status, 200);
+      assert.equal(qrSau.body.hopLe, false);
+      assert.equal(mail.thuDaGui.length, thuTruoc + 2);
+      console.log('K07/K08 E2E: 2 emails, paid -> cancelled, 90% refund, seat released, QR invalid, replay rejected');
+    }
   } finally {
     if (ma) {
       await db.giaoDich(async client => {
@@ -228,4 +281,9 @@ test('K07: email ve cua khach co tai khoan, khong gui trung', async (t) => {
 
 test('K07: loi SMTP khong rollback thanh toan, van xem duoc ve', async (t) => {
   await kiemTraLuong(t, { loiMail: true });
+});
+
+
+test('K07-K08 E2E: thanh toan, email QR, xac nhan huy tu phien moi, hoan tien', async (t) => {
+  await kiemTraLuong(t, { huyVangLai: true });
 });
