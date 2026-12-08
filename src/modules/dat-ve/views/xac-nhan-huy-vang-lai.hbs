@@ -1,0 +1,16 @@
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+    <h1 class="h3">Xác nhận hủy vé khách vãng lai</h1>
+    {{> form/loi-chung}}
+    <p>Chỉ xác nhận nếu bạn muốn hủy đặt chỗ đã nêu trong email. Số tiền hoàn dự kiến có trong thư; điều kiện hủy được kiểm tra lại khi xác nhận.</p>
+    <form method="post" action="/tra-cuu/xac-nhan-huy" autocomplete="off">
+      {{> form/csrf}}
+      <label for="k08-ma" class="form-label">Mã đặt chỗ</label>
+      <input id="k08-ma" name="maDatCho" class="form-control mb-3" maxlength="8" required />
+      <label for="k08-token" class="form-label">Mã xác nhận từ email</label>
+      <input id="k08-token" name="maXacNhan" type="password" class="form-control mb-3" maxlength="43" required />
+      <button type="submit" class="btn btn-danger">Xác nhận hủy vé</button>
+      <a class="btn btn-outline-secondary" href="/tra-cuu">Quay lại</a>
+    </form>
+  </div>
+</div>
