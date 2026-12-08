@@ -337,7 +337,7 @@ async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
         trang_thai AS "trangThai"
       FROM dat_cho
       WHERE chuyen_id = $1
-        AND trang_thai IN ('pending', 'paid')
+        AND trang_thai IN ('pending', 'paid', 'checked_in')
       ORDER BY id
       FOR UPDATE
       `,
@@ -350,13 +350,13 @@ async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
 
     const ids = danhSach.map((d) => d.id);
 
-    // Vé pending hoặc paid đều bị hủy.
+    // Hủy cả vé đã soát, giữ lại thời điểm và nhân viên đã soát vé.
     await client.query(
       `
       UPDATE ve
       SET trang_thai = 'cancelled'
       WHERE dat_cho_id = ANY($1::integer[])
-        AND trang_thai IN ('pending', 'paid')
+        AND trang_thai IN ('pending', 'paid', 'checked_in')
       `,
       [ids]
     );
@@ -371,8 +371,8 @@ async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
         huy_luc = NOW(),
         ly_do_huy = 'Chuyến xe bị hủy',
         so_tien_hoan = CASE
-          WHEN trang_thai = 'paid' THEN tong_tien
-          ELSE 0
+          WHEN trang_thai = 'pending' THEN 0
+          ELSE tong_tien
         END
       WHERE id = ANY($1::integer[])
       `,
@@ -383,9 +383,7 @@ async function huyMoiDatChoCuaChuyen(chuyenId, tuyChon = {}) {
       maDatCho: d.maDatCho.trim(),
       hoTen: d.hoTen,
       email: d.email,
-      soTienHoan: d.trangThai === 'paid'
-        ? Number(d.tongTien)
-        : 0,
+      soTienHoan: d.trangThai === 'pending' ? 0 : Number(d.tongTien),
     }));
   }
 
