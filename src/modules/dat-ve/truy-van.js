@@ -65,6 +65,10 @@ async function layTrangThaiGhe(chuyenId) {
     chuyenId: id,
     giaVe: Number(chuyen.giaVe),
     trangThaiChuyen: chuyen.trangThai,
+    // Chặn ngay khi đến giờ chạy, kể cả tác vụ định kỳ chưa đổi trạng thái.
+    coTheDat: chuyen.trangThai === 'active' &&
+      new Date(chuyen.gioKhoiHanh).getTime() > Date.now() &&
+      Number.isSafeInteger(Number(chuyen.giaVe)) && Number(chuyen.giaVe) > 0,
     soDo: {
       ...soDo,
       viTri: ghe,

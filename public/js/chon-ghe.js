@@ -22,16 +22,23 @@ if (khung) {
   });
 
   let dangGui = false;
-  let dangTai = true;
+  let dangTai = false;
   let chuyenHopLe = false;
+  let roiTrang = false;
+  let boDem = null;
+  let yeuCau = null;
+  const CHU_KY = 5000;
+  const HAN_TAI = 10000;
+
+  function capNhatChu(phanTu, noiDung) {
+    if (phanTu.textContent !== noiDung) phanTu.textContent = noiDung;
+  }
 
   function capNhatTong() {
     const danhSach = [...dangChon].sort();
-    soGhe.textContent = String(danhSach.length);
-    danhSachGhe.textContent = danhSach.length
-      ? danhSach.join(', ')
-      : 'Chưa chọn ghế';
-    tongTien.textContent = tien.format(danhSach.length * giaVe);
+    capNhatChu(soGhe, String(danhSach.length));
+    capNhatChu(danhSachGhe, danhSach.length ? danhSach.join(', ') : 'Chưa chọn ghế');
+    capNhatChu(tongTien, tien.format(danhSach.length * giaVe));
 
     nutTiepTuc.disabled =
       !sanSang || !chuyenHopLe || dangTai ||
@@ -42,35 +49,43 @@ if (khung) {
     thongBao.textContent = noiDung;
   }
 
-  async function taiTrangThai() {
+  async function taiTrangThai({ sauGiuGhe = false } = {}) {
+    if (roiTrang || document.hidden || dangTai || (dangGui && !sauGiuGhe)) return;
     dangTai = true;
     capNhatTong();
+    const controller = new AbortController();
+    yeuCau = controller;
+    const hetHan = setTimeout(() => controller.abort(), HAN_TAI);
 
     try {
       const res = await fetch(
         `/api/chuyen/${encodeURIComponent(chuyenId)}/ghe`,
-        { headers: { Accept: 'application/json' }, cache: 'no-store' }
+        { headers: { Accept: 'application/json' }, cache: 'no-store', signal: controller.signal }
       );
 
       if (!res.ok) throw new Error('Không thể tải trạng thái ghế.');
 
       const data = await res.json();
 
-      chuyenHopLe = data.trangThaiChuyen === 'active' &&
-        Number(data.giaVe) === giaVe;
-
+      if (roiTrang) return;
+      if (controller.signal.aborted) throw new Error('Yêu cầu cập nhật đã bị hủy.');
       const trangThaiTheoMa = new Map(
         data.ghe.map(ghe => [ghe.maGhe, ghe.trangThai])
       );
+      const soDoKhop = trangThaiTheoMa.size === cacNut.length &&
+        cacNut.every(nut => trangThaiTheoMa.has(nut.dataset.maGhe));
+      chuyenHopLe = sanSang && data.coTheDat === true && data.trangThaiChuyen === 'active' &&
+        Number(data.giaVe) === giaVe && soDoKhop;
+      const biBo = [];
 
       for (const nut of cacNut) {
         const ma = nut.dataset.maGhe;
         const trangThai = trangThaiTheoMa.get(ma);
         const trong = trangThai === 'trong';
 
-        if (!trong) dangChon.delete(ma);
+        if ((!trong || !chuyenHopLe) && dangChon.delete(ma)) biBo.push(ma);
 
-        nut.disabled = !trong;
+        nut.disabled = !trong || !chuyenHopLe;
         nut.classList.remove(
           'btn-primary', 'btn-outline-secondary',
           'btn-warning', 'btn-secondary'
@@ -90,27 +105,70 @@ if (khung) {
         }
       }
 
+      if (biBo.length) {
+        baoLoi(chuyenHopLe
+          ? `Ghế ${biBo.sort().join(', ')} không còn trống, đã bỏ khỏi lựa chọn. Vui lòng chọn lại.`
+          : 'Thông tin chuyến đã thay đổi, các ghế đã chọn được bỏ. Vui lòng tải lại trang.');
+      }
+
+      let noiDung;
       if (!sanSang) {
-        canhBao.textContent =
+        noiDung =
           'Trạng thái ghế đã được cập nhật từ PostgreSQL. ' +
           'Chức năng đặt vé sẽ mở khi thông tin chuyến xe thật được tích hợp.';
       } else if (!chuyenHopLe) {
-        canhBao.textContent =
-          'Thông tin chuyến hoặc giá vé chưa đồng bộ. Vui lòng thử lại.';
+        noiDung =
+          'Chuyến không còn nhận đặt vé hoặc thông tin giá/sơ đồ đã thay đổi. Vui lòng tải lại trang.';
       } else {
-        canhBao.textContent =
+        noiDung =
           `Còn ${data.soGheTrong} ghế trống. ` +
-          'Trạng thái ghế có thể thay đổi khi người khác đặt vé.';
+          'Tự cập nhật mỗi 5 giây.';
       }
-    } catch (err) {
-      chuyenHopLe = false;
-      baoLoi(err.message);
-      cacNut.forEach(nut => { nut.disabled = true; });
+      capNhatChu(canhBao, noiDung);
+    } catch {
+      if (!roiTrang) {
+        chuyenHopLe = false;
+        capNhatChu(canhBao, 'Không thể cập nhật ghế. Hệ thống sẽ tự thử lại khi có kết nối.');
+        cacNut.forEach(nut => { nut.disabled = true; });
+      }
     } finally {
+      clearTimeout(hetHan);
+      yeuCau = null;
       dangTai = false;
       capNhatTong();
     }
   }
+
+  function dungPolling() {
+    if (boDem !== null) clearInterval(boDem);
+    boDem = null;
+  }
+
+  function batDauPolling() {
+    if (roiTrang || document.hidden || boDem !== null) return;
+    void taiTrangThai();
+    boDem = setInterval(() => void taiTrangThai(), CHU_KY);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) dungPolling();
+    else batDauPolling();
+  });
+
+  window.addEventListener('pagehide', () => {
+    roiTrang = true;
+    dungPolling();
+    yeuCau?.abort();
+    chuyenHopLe = false;
+    cacNut.forEach(nut => { nut.disabled = true; });
+    capNhatTong();
+  });
+
+  // Quay lại bằng Back/Forward cache cũng phải lấy trạng thái mới.
+  window.addEventListener('pageshow', () => {
+    roiTrang = false;
+    batDauPolling();
+  });
 
   khung.addEventListener('click', event => {
     const nut = event.target.closest('button.k04-ghe');
@@ -180,12 +238,18 @@ if (khung) {
         throw new Error('Máy chủ trả về mã đặt chỗ không hợp lệ.');
       }
 
+      roiTrang = true;
+      dungPolling();
+      chuyenHopLe = false;
+      cacNut.forEach(nut => { nut.disabled = true; });
       window.location.assign(
         `/dat-ve/${encodeURIComponent(data.maDatCho)}/thong-tin`
       );
     } catch (err) {
       baoLoi(err.message);
-      await taiTrangThai();
+      chuyenHopLe = false;
+      cacNut.forEach(nut => { nut.disabled = true; });
+      await taiTrangThai({ sauGiuGhe: true });
     } finally {
       dangGui = false;
       capNhatTong();
@@ -193,5 +257,5 @@ if (khung) {
   });
 
   capNhatTong();
-  taiTrangThai();
+  batDauPolling();
 }
