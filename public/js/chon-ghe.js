@@ -30,13 +30,15 @@ if (khung) {
   const CHU_KY = 5000;
   const HAN_TAI = 10000;
 
+  function capNhatChu(phanTu, noiDung) {
+    if (phanTu.textContent !== noiDung) phanTu.textContent = noiDung;
+  }
+
   function capNhatTong() {
     const danhSach = [...dangChon].sort();
-    soGhe.textContent = String(danhSach.length);
-    danhSachGhe.textContent = danhSach.length
-      ? danhSach.join(', ')
-      : 'Chưa chọn ghế';
-    tongTien.textContent = tien.format(danhSach.length * giaVe);
+    capNhatChu(soGhe, String(danhSach.length));
+    capNhatChu(danhSachGhe, danhSach.length ? danhSach.join(', ') : 'Chưa chọn ghế');
+    capNhatChu(tongTien, tien.format(danhSach.length * giaVe));
 
     nutTiepTuc.disabled =
       !sanSang || !chuyenHopLe || dangTai ||
@@ -65,7 +67,8 @@ if (khung) {
 
       const data = await res.json();
 
-      if (roiTrang || controller.signal.aborted) return;
+      if (roiTrang) return;
+      if (controller.signal.aborted) throw new Error('Yêu cầu cập nhật đã bị hủy.');
       const trangThaiTheoMa = new Map(
         data.ghe.map(ghe => [ghe.maGhe, ghe.trangThai])
       );
@@ -121,11 +124,11 @@ if (khung) {
           `Còn ${data.soGheTrong} ghế trống. ` +
           'Tự cập nhật mỗi 5 giây.';
       }
-      if (canhBao.textContent !== noiDung) canhBao.textContent = noiDung;
+      capNhatChu(canhBao, noiDung);
     } catch {
       if (!roiTrang) {
         chuyenHopLe = false;
-        canhBao.textContent = 'Không thể cập nhật ghế. Hệ thống sẽ tự thử lại khi có kết nối.';
+        capNhatChu(canhBao, 'Không thể cập nhật ghế. Hệ thống sẽ tự thử lại khi có kết nối.');
         cacNut.forEach(nut => { nut.disabled = true; });
       }
     } finally {

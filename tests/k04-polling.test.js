@@ -233,3 +233,25 @@ test('K04 polling: dung trong luc giu ghe, HTTP 409 cap nhat ngay va cho chon la
   await h.tick(15000);
   assert.equal(h.count(), 2);
 });
+
+
+test('K04 polling: pagehide huy GET dang chay, trang tro lai doc moi', async () => {
+  const h = harness();
+  h.start(); await flush(); h.click(h.a);
+  h.queue.push(options => new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(new Error('left')), {once:true});
+  }));
+  await h.tick(5000);
+  assert.equal(h.count(), 2);
+  h.pagehide(); await flush();
+  assert.equal(h.requests[1].options.signal.aborted, true);
+  assert.equal(h.fields['tiep-tuc'].disabled, true);
+  await h.tick(15000);
+  assert.equal(h.count(), 2);
+  h.snapshot(dataGhe('da_ban'));
+  h.pageshow(); await flush();
+  assert.equal(h.count(), 3);
+  assert.equal(h.a.disabled, true);
+  assert.equal(h.fields['so-ghe'].textContent, '0');
+  assert.equal(h.fields['tiep-tuc'].disabled, true);
+});
