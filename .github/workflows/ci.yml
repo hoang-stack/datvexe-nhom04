@@ -8,7 +8,8 @@ on:
 
 jobs:
   lint-va-test:
-    runs-on: ubuntu-latest
+    # Pin runner only on this temporary branch for Playwright 1.51.1.
+    runs-on: ubuntu-24.04
     services:
       db:
         image: postgres:18-alpine
