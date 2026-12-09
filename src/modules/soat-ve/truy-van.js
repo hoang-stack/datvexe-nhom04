@@ -1,5 +1,18 @@
-// Module soat-ve (Thịnh): câu SQL cho bảng của module này: (dùng bảng dat_cho, ve của module dat-ve).
-// Luôn dùng tham số $1, $2; thao tác nhiều bảng dùng db.giaoDich(...).
-// Cần dữ liệu bảng của người khác thì gọi hàm trong dung-chung.js của module đó.
+const db = require('../../db');
 
-module.exports = {};
+// Vé đã soát vẫn là vé đã bán; không tính vé đang giữ, hết hạn hoặc đã hủy.
+async function demVeTheoChuyen(chuyenIds) {
+  if (!chuyenIds.length) return new Map();
+  const { rows } = await db.query(
+    `SELECT chuyen_id AS "chuyenId",
+            COUNT(*) FILTER (WHERE trang_thai IN ('paid', 'checked_in'))::int AS "daBan",
+            COUNT(*) FILTER (WHERE trang_thai = 'checked_in')::int AS "daSoat"
+     FROM ve
+     WHERE chuyen_id = ANY($1::int[])
+     GROUP BY chuyen_id`,
+    [chuyenIds],
+  );
+  return new Map(rows.map((r) => [r.chuyenId, { daBan: r.daBan, daSoat: r.daSoat }]));
+}
+
+module.exports = { demVeTheoChuyen };
