@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="/css/ung-dung.css" />
+    <link rel="stylesheet" href="/css/tro-ly.css" />
     {{#each css}}<link rel="stylesheet" href="{{this}}" />{{/each}}
   </head>
   <body class="d-flex flex-column min-vh-100">
@@ -32,7 +33,7 @@
           {{#if nguoiDung}}
             <div class="dropdown">
               <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-person-circle"></i> {{nguoiDung.hoTen}}
+                <i class="bi bi-person-circle"></i> <span id="ten-tai-khoan">{{nguoiDung.hoTen}}</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end">
                 {{#if (coVaiTro nguoiDung "quan_tri")}}<li><a class="dropdown-item" href="/quan-tri">Trang quản trị</a></li>{{/if}}
@@ -102,6 +103,7 @@
     {{> xac-nhan}}
     <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script type="module" src="/js/chung.js"></script>
+    <script type="module" src="/js/tro-ly.js"></script>
     {{#each js}}<script type="module" src="{{this}}"></script>{{/each}}
   </body>
 </html>

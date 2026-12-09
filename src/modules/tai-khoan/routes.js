@@ -1,12 +1,15 @@
 const { Router } = require('express');
 const { z } = require('zod');
-const { chuaLam } = require('../../lib/chua-lam');
 const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
 const { taoGioiHan } = require('./bao-mat');
 const xuLy = require('./xu-ly');
+const matKhau = require('./mat-khau');
+const hoSo = require('./ho-so');
+const lichSu = require('./lich-su-ve');
+const nguoiDung = require('./nguoi-dung');
+const { canDangNhap, canVaiTro } = require('./phan-quyen');
 
 // Module tai-khoan (Hoàng): T01-T06, Q11
-// Thay chuaLam(...) bằng handler thật trong xu-ly.js khi làm xong từng trang.
 
 const router = Router();
 
@@ -26,40 +29,38 @@ const oEmail = z
 
 // T01, theo quy tắc QT01–QT05 trong bản phân tích. Ô bỏ trống báo "Vui lòng nhập ..." trước.
 const MAT_KHAU_YEU = 'Mật khẩu phải có ít nhất 8 ký tự, gồm cả chữ và số';
-const schemaDangKy = z
-  .object({
-    hoTen: z
-      .string()
-      .trim()
-      .min(1, 'Vui lòng nhập họ tên')
-      .transform((ten) => ten.replace(/\s+/g, ' ')) // gộp nhiều khoảng trắng thành một
-      .pipe(
-        z
-          .string()
-          .min(2, 'Họ tên phải từ 2 đến 100 ký tự')
-          .max(100, 'Họ tên phải từ 2 đến 100 ký tự'),
-      ),
-    email: oEmail,
-    soDienThoai: z
-      .string()
-      .trim()
-      .min(1, 'Vui lòng nhập số điện thoại')
-      .regex(/^0[0-9]{9}$/, 'Số điện thoại gồm 10 số và bắt đầu bằng 0'),
-    // QT04: ít nhất 8 ký tự, có ít nhất một chữ cái (kể cả chữ có dấu) và một chữ số.
-    // bcrypt chỉ dùng 72 byte đầu, nên chặn mật khẩu dài hơn thay vì âm thầm cắt bớt.
-    matKhau: z
-      .string()
-      .min(1, 'Vui lòng nhập mật khẩu')
-      .regex(/^(?=.*\p{L})(?=.*[0-9]).{8,}$/su, MAT_KHAU_YEU)
-      .refine((mk) => Buffer.byteLength(mk) <= 72, 'Mật khẩu quá dài (tối đa 72 ký tự)'),
-    nhapLaiMatKhau: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
-  })
-  // QT05 (zod vẫn chạy bước so sánh này khi ô khác sai, nên người dùng thấy hết lỗi trong một lần gửi)
-  .refine((d) => d.matKhau === d.nhapLaiMatKhau, {
+const oHoTen = z
+  .string()
+  .trim()
+  .min(1, 'Vui lòng nhập họ tên')
+  .transform((ten) => ten.replace(/\s+/g, ' ')) // gộp nhiều khoảng trắng thành một
+  .pipe(
+    z.string().min(2, 'Họ tên phải từ 2 đến 100 ký tự').max(100, 'Họ tên phải từ 2 đến 100 ký tự'),
+  );
+const oSoDienThoai = z
+  .string()
+  .trim()
+  .min(1, 'Vui lòng nhập số điện thoại')
+  .regex(/^0[0-9]{9}$/, 'Số điện thoại gồm 10 số và bắt đầu bằng 0');
+const schemaMatKhau = z.object({
+  // QT04: ít nhất 8 ký tự, có ít nhất một chữ cái (kể cả chữ có dấu) và một chữ số.
+  // bcrypt chỉ dùng 72 byte đầu, nên chặn mật khẩu dài hơn thay vì âm thầm cắt bớt.
+  matKhau: z
+    .string()
+    .min(1, 'Vui lòng nhập mật khẩu')
+    .regex(/^(?=.*\p{L})(?=.*[0-9]).{8,}$/su, MAT_KHAU_YEU)
+    .refine((mk) => Buffer.byteLength(mk) <= 72, 'Mật khẩu quá dài (tối đa 72 byte)'),
+  nhapLaiMatKhau: z.string().min(1, 'Vui lòng nhập lại mật khẩu'),
+});
+// QT05 (zod vẫn chạy bước so sánh này khi ô khác sai, nên người dùng thấy hết lỗi trong một lần gửi)
+const matKhauKhop = (schema) =>
+  schema.refine((d) => d.matKhau === d.nhapLaiMatKhau, {
     message: 'Mật khẩu nhập lại không khớp',
     path: ['nhapLaiMatKhau'],
   });
 
+const schemaHoSo = z.object({ hoTen: oHoTen, soDienThoai: oSoDienThoai });
+const schemaDangKy = matKhauKhop(schemaHoSo.extend({ email: oEmail, ...schemaMatKhau.shape }));
 const schemaKiemTraEmail = z.object({ email: oEmail });
 
 // Giới hạn theo IP (số liệu trong bản phân tích): đăng nhập 10 lần / 15 phút.
@@ -115,10 +116,129 @@ router.post(
   xuLy.dangNhap,
 );
 router.post('/dang-xuat', xuLy.dangXuat);
-router.get('/quen-mat-khau', chuaLam('T04', '/quen-mat-khau'));
-router.get('/dat-lai-mat-khau/:token', chuaLam('T04', '/dat-lai-mat-khau/:token'));
-router.get('/tai-khoan', chuaLam('T05'));
-router.get('/tai-khoan/ve-cua-toi', chuaLam('T06'));
-router.get('/quan-tri/nguoi-dung', chuaLam('Q11'));
+const gioiHanQuen = taoGioiHan({
+  phut: 15,
+  soLan: 5,
+  thongBao: 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút',
+});
+const gioiHanDatLai = taoGioiHan({
+  phut: 15,
+  soLan: 10,
+  thongBao: 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút',
+});
+router.get('/quen-mat-khau', matKhau.khongLuuTrang, matKhau.formQuen);
+router.get('/quen-mat-khau/da-gui', matKhau.khongLuuTrang, matKhau.trangDaGui);
+router.post(
+  '/quen-mat-khau',
+  matKhau.khongLuuTrang,
+  gioiHanQuen,
+  kiemTraForm(schemaKiemTraEmail, matKhau.VIEW_QUEN, matKhau.duLieuQuen),
+  matKhau.quen,
+);
+router.get(
+  '/dat-lai-mat-khau/:token',
+  matKhau.khongLuuTrang,
+  matKhau.canMaConHan,
+  matKhau.formDatLai,
+);
+router.post(
+  '/dat-lai-mat-khau/:token',
+  matKhau.khongLuuTrang,
+  gioiHanDatLai,
+  matKhau.canMaConHan,
+  kiemTraForm(matKhauKhop(schemaMatKhau), matKhau.VIEW_DAT_LAI, matKhau.duLieuDatLai),
+  matKhau.datLai,
+);
+const schemaDoiMatKhau = matKhauKhop(
+  schemaMatKhau.extend({
+    matKhauCu: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại').max(200, 'Mật khẩu quá dài'),
+  }),
+);
+router.get('/tai-khoan', hoSo.trangHoSo);
+router.post('/api/tai-khoan/ho-so', canDangNhap, kiemTraJson(schemaHoSo), hoSo.luuHoSo);
+router.post(
+  '/api/tai-khoan/doi-mat-khau',
+  canDangNhap,
+  taoGioiHan({
+    phut: 15,
+    soLan: 10,
+    thongBao: 'Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút',
+  }),
+  kiemTraJson(schemaDoiMatKhau),
+  hoSo.doiMatKhau,
+);
+
+const schemaTab = z.object({ tab: z.enum(['sap-di', 'da-di', 'da-huy']).catch('sap-di') });
+const schemaHuyVe = z.object({
+  maDatCho: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{8}$/, 'Mã đặt chỗ không hợp lệ'),
+  lyDo: z.string().trim().min(1, 'Vui lòng nhập lý do hủy').max(500, 'Lý do tối đa 500 ký tự'),
+});
+router.get('/tai-khoan/ve-cua-toi', kiemTraJson(schemaTab, 'query'), lichSu.trangLichSu);
+router.post(
+  '/tai-khoan/ve-cua-toi/huy',
+  canVaiTro('khach_hang'),
+  kiemTraForm(schemaHuyVe, lichSu.VIEW, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return lichSu.duLieuLichSu(req);
+  }),
+  lichSu.huyVe,
+);
+const oVaiTro = z.enum(['khach_hang', 'nhan_vien', 'quan_tri'], {
+  error: 'Vui lòng chọn vai trò hợp lệ',
+});
+const oTrangThai = z.enum(['hoat_dong', 'khoa'], { error: 'Trạng thái không hợp lệ' });
+const oBenXe = z
+  .union([z.string().regex(/^\d+$/), z.number()], {
+    error: 'Vui lòng chọn bến xe',
+  })
+  .pipe(z.coerce.number().int().min(1).max(2147483647));
+const schemaLocNguoiDung = z.object({
+  q: z.string().trim().max(100, 'Từ khóa tối đa 100 ký tự').catch(''),
+  vaiTro: oVaiTro.catch(''),
+  trangThai: oTrangThai.catch(''),
+  trang: z.coerce.number().int().positive().catch(1),
+});
+const schemaNhanVien = schemaHoSo.extend({ email: oEmail, benXeId: oBenXe });
+const schemaVaiTro = z
+  .object({
+    vaiTro: oVaiTro,
+    benXeId: z.preprocess((id) => (id === '' ? null : id), oBenXe.nullish()),
+  })
+  .refine(({ vaiTro, benXeId }) => vaiTro !== 'nhan_vien' || Number.isInteger(benXeId), {
+    message: 'Vui lòng chọn bến xe cho nhân viên',
+    path: ['benXeId'],
+  })
+  .transform((data) => ({
+    ...data,
+    benXeId: data.vaiTro === 'nhan_vien' ? data.benXeId : null,
+  }));
+const chiQuanTri = canVaiTro('quan_tri');
+router.get(
+  '/quan-tri/nguoi-dung',
+  kiemTraJson(schemaLocNguoiDung, 'query'),
+  nguoiDung.trangDanhSach,
+);
+router.get('/quan-tri/nguoi-dung/them', nguoiDung.formThem);
+router.post(
+  '/quan-tri/nguoi-dung/them',
+  kiemTraForm(schemaNhanVien, nguoiDung.VIEW_THEM, nguoiDung.duLieuThem),
+  nguoiDung.them,
+);
+router.post(
+  '/api/quan-tri/nguoi-dung/:id/trang-thai',
+  chiQuanTri,
+  kiemTraJson(z.object({ trangThai: oTrangThai })),
+  nguoiDung.capNhat,
+);
+router.post(
+  '/api/quan-tri/nguoi-dung/:id/vai-tro',
+  chiQuanTri,
+  kiemTraJson(schemaVaiTro),
+  nguoiDung.capNhat,
+);
 
 module.exports = router;

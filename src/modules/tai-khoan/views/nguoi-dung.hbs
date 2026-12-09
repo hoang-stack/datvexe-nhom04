@@ -1,0 +1,66 @@
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <h1 class="h3 mb-0">Người dùng</h1>
+  <a class="btn btn-primary" href="/quan-tri/nguoi-dung/them">Tạo tài khoản nhân viên</a>
+</div>
+<form action="/quan-tri/nguoi-dung" class="row align-items-end gx-3 mb-3">
+  <div class="col-md-4">{{> form/o-nhap ten="q" nhan="Tên hoặc email"}}</div>
+  <div class="col-md-3">{{> form/o-chon ten="vaiTro" nhan="Vai trò" luaChon=cacVaiTro goiY="Tất cả vai trò"}}</div>
+  <div class="col-md-3">{{> form/o-chon ten="trangThai" nhan="Trạng thái" luaChon=cacTrangThai goiY="Tất cả trạng thái"}}</div>
+  <div class="col-md-2 mb-3"><button class="btn btn-outline-primary w-100" type="submit">Lọc</button></div>
+</form>
+{{#> bang phanTrang=phanTrang}}
+  <thead>
+    <tr><th scope="col">Người dùng</th><th scope="col">Vai trò</th><th scope="col">Bến xe</th>
+      <th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr>
+  </thead>
+  <tbody>
+    {{#each danhSach}}
+      <tr>
+        <td><strong>{{hoTen}}</strong><div class="small text-break">{{email}}</div></td>
+        <td>{{nhanVaiTro}}</td>
+        <td>{{#if benXe}}{{benXe}}{{else}}—{{/if}}</td>
+        <td>
+          {{#if dangKhoa}}<span class="badge text-bg-danger">Đã khóa</span>
+          {{else}}<span class="badge text-bg-success">Hoạt động</span>{{/if}}
+          {{#unless daXacThucEmail}}<div class="small text-body-secondary">Chưa xác thực email</div>{{/unless}}
+        </td>
+        <td>
+          {{#if laChinhMinh}}
+            <span class="small text-body-secondary">Tài khoản của bạn</span>
+          {{else}}
+            <form method="post" action="/api/quan-tri/nguoi-dung/{{id}}/trang-thai" data-sua-nguoi-dung
+              data-xac-nhan="{{#if dangKhoa}}Mở khóa{{else}}Khóa{{/if}} tài khoản của {{hoTen}}?">
+              {{> form/csrf csrfToken=../csrfToken}}
+              <input type="hidden" name="trangThai" value="{{#if dangKhoa}}hoat_dong{{else}}khoa{{/if}}">
+              <button class="btn btn-sm btn-outline-{{#if dangKhoa}}success{{else}}danger{{/if}}" type="submit">
+                {{#if dangKhoa}}Mở khóa{{else}}Khóa{{/if}}
+              </button>
+              <p class="text-danger small mb-0" data-thong-bao role="status"></p>
+            </form>
+            <details class="mt-2">
+              <summary class="small">Đổi vai trò hoặc bến</summary>
+              <form method="post" class="mt-2" action="/api/quan-tri/nguoi-dung/{{id}}/vai-tro" data-sua-nguoi-dung>
+                {{> form/csrf csrfToken=../csrfToken}}
+                <label class="form-label" for="vai-tro-{{id}}">Vai trò</label>
+                <select class="form-select form-select-sm mb-2" id="vai-tro-{{id}}" name="vaiTro">
+                  {{#each ../cacVaiTro}}<option value="{{giaTri}}" {{chon giaTri ../vaiTro}}>{{nhan}}</option>{{/each}}
+                </select>
+                <div data-chon-ben>
+                  <label class="form-label" for="ben-xe-{{id}}">Bến làm việc</label>
+                  <select class="form-select form-select-sm mb-2" id="ben-xe-{{id}}" name="benXeId">
+                    <option value="">Chọn bến xe</option>
+                    {{#each ../cacBen}}<option value="{{giaTri}}" {{chon giaTri ../benXeId}}>{{nhan}}</option>{{/each}}
+                  </select>
+                </div>
+                <button class="btn btn-sm btn-outline-primary" type="submit">Lưu vai trò</button>
+                <p class="text-danger small mb-0" data-thong-bao role="status"></p>
+              </form>
+            </details>
+          {{/if}}
+        </td>
+      </tr>
+    {{else}}
+      {{> dong-trong cot=5 noiDung="Không tìm thấy người dùng."}}
+    {{/each}}
+  </tbody>
+{{/bang}}

@@ -1,0 +1,167 @@
+.tro-ly-chat {
+  --tro-ly-xanh: #1749a4;
+  --tro-ly-vien: #d9e2f1;
+  position: fixed;
+  z-index: 1040;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: end;
+  gap: 0.75rem;
+  width: min(24rem, calc(100% - 2rem));
+  pointer-events: none;
+  color: #18283e;
+  font:
+    0.9375rem / 1.45 system-ui,
+    sans-serif;
+}
+
+.tro-ly-chat [hidden],
+.tro-ly-chat[hidden] {
+  display: none;
+}
+
+.tro-ly-chat button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.tro-ly-nut-mo,
+.tro-ly-khung {
+  pointer-events: auto;
+  box-shadow: 0 0.6rem 1.75rem #1c375333;
+}
+
+.tro-ly-nut-mo,
+.tro-ly-khung form button {
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--tro-ly-xanh);
+  color: white;
+  padding: 0.6rem 0.95rem;
+}
+
+.tro-ly-nut-mo {
+  border-radius: 2rem;
+}
+
+.tro-ly-khung {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(34rem, calc(100dvh - 6rem));
+  overflow: hidden;
+  border: 1px solid var(--tro-ly-vien);
+  border-radius: 1rem;
+  background: white;
+}
+
+.tro-ly-khung header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+  color: white;
+  background: var(--tro-ly-xanh);
+}
+
+.tro-ly-khung h2 {
+  margin: 0;
+  font:
+    650 1rem / 1.5 system-ui,
+    sans-serif;
+}
+
+.tro-ly-khung header button {
+  border: 0;
+  border-radius: 0.25rem;
+  padding: 0 0.4rem;
+  color: inherit;
+  background: transparent;
+  font-size: 1.4rem;
+}
+
+.tro-ly-tin-nhan {
+  display: grid;
+  justify-items: start;
+  gap: 0.65rem;
+  min-height: min(10rem, 25dvh);
+  overflow-y: auto;
+  padding: 0.85rem;
+}
+
+.tro-ly-tin-nhan > div {
+  max-width: 94%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.7rem;
+  background: #edf3fa;
+  overflow-wrap: anywhere;
+}
+
+.tro-ly-tin-nhan .tro-ly-tin-khach {
+  justify-self: end;
+  background: #dbe9fc;
+}
+
+.tro-ly-tin-nhan p {
+  margin: 0;
+}
+
+.tro-ly-tin-nhan a {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--tro-ly-xanh);
+  text-decoration: underline;
+}
+
+.tro-ly-tin-nhan button {
+  margin: 0.4rem 0.3rem 0 0;
+  border: 1px solid var(--tro-ly-vien);
+  border-radius: 0.5rem;
+  color: var(--tro-ly-xanh);
+  background: white;
+  padding: 0.25rem 0.5rem;
+}
+
+.tro-ly-khung form {
+  display: flex;
+  gap: 0.5rem;
+  border-top: 1px solid var(--tro-ly-vien);
+  padding: 0.75rem;
+}
+
+.tro-ly-khung input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid #aebdd1;
+  border-radius: 0.5rem;
+  background: white;
+  color: #18283e;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.tro-ly-khung button:disabled {
+  opacity: 0.65;
+}
+
+.tro-ly-loi {
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  color: #9c2424;
+}
+
+.tro-ly-an-nhan {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media print {
+  .tro-ly-chat {
+    display: none;
+  }
+}

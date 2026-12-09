@@ -1,0 +1,52 @@
+<div class="container py-4 py-lg-5">
+  <div class="row">
+    <aside class="col-lg-3">{{> tai-khoan/menu-tai-khoan}}</aside>
+    <section class="col-lg-9">
+      <h1 class="h3 mb-3">Vé của tôi</h1>
+      {{#if loi.maDatCho}}<p class="alert alert-danger" role="alert">{{loi.maDatCho}}</p>{{/if}}
+      <nav class="nav nav-tabs mb-3" aria-label="Trạng thái đặt vé">
+        {{#each cacTab}}
+          <a class="nav-link{{#if dangXem}} active{{/if}}" href="{{url}}"
+            {{#if dangXem}}aria-current="page"{{/if}}>{{nhan}}</a>
+        {{/each}}
+      </nav>
+      {{#each danhSach}}
+        <article class="card mb-3">
+          <div class="card-body">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+              <h2 class="h5 mb-0">{{tuyen}}</h2>
+              {{> trang-thai loai="dat_cho" ma=trangThai}}
+            </div>
+            <p class="text-body-secondary mb-2">{{ngayGio gioKhoiHanh}} · Mã {{maDatCho}}</p>
+            <p class="mb-3">Ghế {{danhSachGhe}} · <strong>{{tien tongTien}}</strong></p>
+            {{#if choXemVe}}
+              <a href="/ve/{{maDatCho}}" class="btn btn-outline-primary btn-sm">Xem vé điện tử</a>
+            {{/if}}
+            {{#if choHuy}}
+              <details{{#if (giong ../duLieu.maDatCho maDatCho)}} open{{/if}}>
+                <summary class="text-danger">Hủy đặt chỗ</summary>
+                <form class="mt-2" method="post" action="/tai-khoan/ve-cua-toi/huy"
+                  data-xac-nhan="Hủy đặt chỗ {{maDatCho}}?{{#if daThanhToan}} Vé được hoàn 90%, phí hủy 10%.{{/if}}">
+                  {{> form/csrf csrfToken=../csrfToken}}
+                  <input type="hidden" name="maDatCho" value="{{maDatCho}}">
+                  {{#if daThanhToan}}
+                    <p class="text-body-secondary small mb-2">Hủy trước giờ khởi hành ít nhất 24 giờ được hoàn 90%, phí hủy 10%.</p>
+                  {{/if}}
+                  <label class="form-label" for="ly-do-{{maDatCho}}">Lý do hủy</label>
+                  <input class="form-control mb-2" id="ly-do-{{maDatCho}}" name="lyDo" maxlength="500" required
+                    {{#if (giong ../duLieu.maDatCho maDatCho)}}value="{{../duLieu.lyDo}}"{{/if}}>
+                  {{#if (giong ../duLieu.maDatCho maDatCho)}}
+                    {{#if ../loi.lyDo}}<p class="text-danger small" role="alert">{{../loi.lyDo}}</p>{{/if}}
+                  {{/if}}
+                  <button class="btn btn-danger btn-sm" type="submit">Xác nhận hủy</button>
+                </form>
+              </details>
+            {{/if}}
+          </div>
+        </article>
+      {{else}}
+        <p class="border rounded p-4 text-body-secondary">Bạn chưa có đặt chỗ trong mục này.</p>
+      {{/each}}
+    </section>
+  </div>
+</div>

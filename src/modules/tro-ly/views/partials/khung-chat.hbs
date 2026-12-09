@@ -1,2 +1,18 @@
-{{!-- K11 Trợ lý ảo (Hoàng): khung chat nổi góc phải, layout khách tự chèn partial này vào mọi trang.
-      Gửi/nhận bằng AJAX: POST /tro-ly. Đang để trống, Hoàng thay bằng khung chat thật. --}}
+<div id="tro-ly-chat" class="tro-ly-chat" hidden>
+  <section id="tro-ly-khung" class="tro-ly-khung" aria-labelledby="tro-ly-tieu-de" hidden>
+    <header>
+      <h2 id="tro-ly-tieu-de">Trợ lý đặt vé</h2>
+      <button type="button" data-dong aria-label="Đóng trợ lý">×</button>
+    </header>
+    <div class="tro-ly-tin-nhan" role="log" aria-label="Tin nhắn" data-tin-nhan></div>
+    <p data-loi role="status" class="tro-ly-loi" hidden></p>
+    <form data-form>
+      <label for="tro-ly-cau-hoi" class="tro-ly-an-nhan">Câu hỏi</label>
+      <input id="tro-ly-cau-hoi" name="cauHoi" placeholder="Nhập câu hỏi" autocomplete="off" maxlength="300" required>
+      <button type="submit">Gửi</button>
+    </form>
+  </section>
+  <button class="tro-ly-nut-mo" type="button" aria-expanded="false" aria-controls="tro-ly-khung" data-mo>
+    Trợ lý đặt vé
+  </button>
+</div>

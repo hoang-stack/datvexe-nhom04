@@ -1,0 +1,16 @@
+<h1 class="h3 mb-4">Tạo tài khoản nhân viên</h1>
+<div class="row"><div class="col-lg-8 col-xl-6">
+  <form class="card card-body p-4" method="post" action="/quan-tri/nguoi-dung/them">
+    {{> form/csrf}}
+    {{> form/loi-chung}}
+    {{> form/o-nhap ten="hoTen" nhan="Họ và tên" batBuoc=true tuDong="name"}}
+    {{> form/o-nhap ten="email" nhan="Email" batBuoc=true kieu="email" tuDong="email"}}
+    {{> form/o-nhap ten="soDienThoai" nhan="Số điện thoại" batBuoc=true kieu="tel" tuDong="tel-national"}}
+    {{> form/o-chon ten="benXeId" nhan="Bến làm việc" batBuoc=true luaChon=cacBen goiY="Chọn bến xe"}}
+    <p class="small text-body-secondary">Nhân viên nhận email để tự đặt mật khẩu.</p>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" type="submit">Tạo tài khoản</button>
+      <a class="btn btn-outline-secondary" href="/quan-tri/nguoi-dung">Quay lại</a>
+    </div>
+  </form>
+</div></div>

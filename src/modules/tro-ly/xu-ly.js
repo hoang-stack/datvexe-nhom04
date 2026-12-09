@@ -1,6 +1,25 @@
-// Module tro-ly (Hoàng): handler cho từng trang.
-// Handler đọc yêu cầu, gọi hàm trong truy-van.js (hoặc dung-chung.js của module khác),
-// rồi res.render('tro-ly/views/<ten-view>', { ... }) hoặc res.json(...).
-// Express 5 tự bắt lỗi của hàm async, không cần try/catch chỉ để gọi next(loi).
+const { traLoi, anLienHe } = require('./hoi-dap');
 
-module.exports = {};
+const SO_TIN_NHAN = 20;
+const hoiThoai = (req) => req.session.troLy ?? { tinNhan: [] };
+
+function lichSu(req, res) {
+  return res.set('Cache-Control', 'no-store').json({ tinNhan: hoiThoai(req).tinNhan });
+}
+
+async function nhanCauHoi(req, res) {
+  const { cauHoi } = req.duLieu;
+  const { tinNhan, traCuu } = hoiThoai(req);
+  const { noiDung, lienKet, goiY, choTraCuu } = await traLoi(cauHoi, traCuu);
+  req.session.troLy = {
+    tinNhan: [
+      ...tinNhan,
+      { vai: 'khach', noiDung: anLienHe(cauHoi) },
+      { vai: 'tro-ly', noiDung, lienKet, goiY },
+    ].slice(-SO_TIN_NHAN),
+    traCuu: choTraCuu,
+  };
+  return lichSu(req, res);
+}
+
+module.exports = { lichSu, nhanCauHoi };

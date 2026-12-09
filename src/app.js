@@ -32,7 +32,12 @@ app.use('/vendor/bootstrap', tinh('node_modules/bootstrap/dist'));
 app.use('/vendor/bootstrap-icons', tinh('node_modules/bootstrap-icons/font'));
 app.use('/vendor/chart.js', tinh('node_modules/chart.js/dist'));
 
-if (!cauHinh.laTest) app.use(morgan('dev'));
+if (!cauHinh.laTest) {
+  // Chỉ ghi đường dẫn. Chuỗi truy vấn có thể chứa token của biểu mẫu tải ảnh.
+  morgan.token('url', (req) => req.path);
+  // Link đặt lại mật khẩu và xác thực chứa mã dùng một lần.
+  app.use(morgan('dev', { skip: (req) => /^\/(?:dat-lai-mat-khau|xac-thuc)\//i.test(req.path) }));
+}
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
