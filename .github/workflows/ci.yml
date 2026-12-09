@@ -46,6 +46,11 @@ jobs:
             sleep 1
           done
           node scripts/kiem-tra-k07-k08-mailpit.js
+      - name: Browser demo smoke test (temporary integration only)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/demo-browser" --no-save playwright@1.51.1 jsqr@1.4.0
+          "$RUNNER_TEMP/demo-browser/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/demo-browser/node_modules/playwright" JSQR_BROWSER="$RUNNER_TEMP/demo-browser/node_modules/jsqr/dist/jsQR.js" node scripts/kiem-tra-demo-browser.js
 
   docker:
     runs-on: ubuntu-latest
