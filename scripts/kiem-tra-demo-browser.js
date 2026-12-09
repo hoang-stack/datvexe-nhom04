@@ -1,3 +1,4 @@
+/* global window, document, navigator, Image */
 // Script CHI KIEM THU: Chromium headless, CSDL test va Mailpit cuc bo.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
