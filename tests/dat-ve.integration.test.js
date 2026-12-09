@@ -179,13 +179,17 @@ test('K08: chu don huy pending, nguoi khac bi chan', async () => {
   }
 });
 
-test('Q06/K08: huy ca chuyen trong transaction va rollback', async () => {
+test('Q06/K08: hủy cả chuyến, hoàn đủ tiền cho đơn đã soát và hỗ trợ rollback', async () => {
   const { huyMoiDatChoCuaChuyen } =
     require('../src/modules/dat-ve/dung-chung');
 
   const maPending = 'HP' + crypto.randomBytes(3)
     .toString('hex').toUpperCase();
   const maPaid = 'HD' + crypto.randomBytes(3)
+    .toString('hex').toUpperCase();
+  const maDaSoat = 'HS' + crypto.randomBytes(3)
+    .toString('hex').toUpperCase();
+  const maSoatMotPhan = 'HM' + crypto.randomBytes(3)
     .toString('hex').toUpperCase();
 
   const client = await db.pool.connect();
@@ -207,63 +211,72 @@ test('Q06/K08: huy ca chuyen trong transaction va rollback', async () => {
     );
     assert.equal(hienCo.rows[0].so, 0);
 
-    async function taoDon(ma, ghe, trangThai) {
+    async function taoDon(ma, trangThai, danhSachVe) {
       const { rows } = await client.query(
         `INSERT INTO dat_cho
           (ma_dat_cho, chuyen_id, nguoi_dung_id,
            ho_ten, email, tong_tien, trang_thai, giu_den)
          VALUES ($1, 2, 3, 'Khach test',
-                 'test@example.invalid', 300000,
+                 'test@example.invalid', $3,
                  $2, NOW() + INTERVAL '10 minutes')
          RETURNING id`,
-        [ma, trangThai]
+        [ma, trangThai, danhSachVe.length * 300000]
       );
 
-      await client.query(
-        `INSERT INTO ve
-          (dat_cho_id, chuyen_id, ma_ghe, gia, trang_thai)
-         VALUES ($1, 2, $2, 300000, $3)`,
-        [rows[0].id, ghe, trangThai]
-      );
+      for (const [ghe, trangThaiVe] of danhSachVe) {
+        await client.query(
+          `INSERT INTO ve
+            (dat_cho_id, chuyen_id, ma_ghe, gia, trang_thai, checkin_luc, checkin_boi)
+           VALUES ($1, 2, $2, 300000, $3,
+                   CASE WHEN $3 = 'checked_in' THEN NOW() END,
+                   CASE WHEN $3 = 'checked_in' THEN 2 END)`,
+          [rows[0].id, ghe, trangThaiVe]
+        );
+      }
     }
 
-    await taoDon(maPending, 'A04', 'pending');
-    await taoDon(maPaid, 'A05', 'paid');
+    await taoDon(maPending, 'pending', [['A04', 'pending']]);
+    await taoDon(maPaid, 'paid', [['A05', 'paid']]);
+    await taoDon(maDaSoat, 'checked_in', [['A06', 'checked_in']]);
+    await taoDon(maSoatMotPhan, 'paid', [['A07', 'checked_in'], ['A08', 'paid']]);
 
     const ketQua = await huyMoiDatChoCuaChuyen(
       2, { client }
     );
 
-    assert.equal(ketQua.length, 2);
-
-    const pending = ketQua.find(
-      x => x.maDatCho === maPending
-    );
-    const paid = ketQua.find(
-      x => x.maDatCho === maPaid
-    );
-
-    assert.ok(pending);
-    assert.ok(paid);
-    assert.equal(pending.soTienHoan, 0);
-    assert.equal(paid.soTienHoan, 300000);
+    const tienHoan = new Map([
+      [maPending, 0],
+      [maPaid, 300000],
+      [maDaSoat, 300000],
+      [maSoatMotPhan, 600000],
+    ]);
+    assert.deepEqual(new Map(ketQua.map((don) => [don.maDatCho, don.soTienHoan])), tienHoan);
 
     const { rows } = await client.query(
       `SELECT d.ma_dat_cho,
               d.trang_thai AS dat_cho,
-              v.trang_thai AS ve
+              d.so_tien_hoan,
+              v.trang_thai AS ve,
+              v.ma_ghe,
+              v.checkin_luc IS NOT NULL AS da_soat,
+              v.checkin_boi
        FROM dat_cho d
        JOIN ve v ON v.dat_cho_id = d.id
-       WHERE d.ma_dat_cho IN ($1, $2)`,
-      [maPending, maPaid]
+       WHERE d.ma_dat_cho = ANY($1::char(8)[])`,
+      [[...tienHoan.keys()]]
     );
 
-    assert.equal(rows.length, 2);
+    assert.equal(rows.length, 5);
 
     for (const row of rows) {
       assert.equal(row.dat_cho, 'cancelled');
       assert.equal(row.ve, 'cancelled');
+      assert.equal(Number(row.so_tien_hoan), tienHoan.get(row.ma_dat_cho));
+      const daSoat = ['A06', 'A07'].includes(row.ma_ghe);
+      assert.equal(row.da_soat, daSoat);
+      assert.equal(row.checkin_boi, daSoat ? 2 : null);
     }
+    assert.deepEqual(await huyMoiDatChoCuaChuyen(2, { client }), []);
 
     await client.query('ROLLBACK');
     dangGiaoDich = false;
@@ -271,8 +284,8 @@ test('Q06/K08: huy ca chuyen trong transaction va rollback', async () => {
     // Kiểm tra không còn đơn thử nghiệm sau rollback.
     const conLai = await db.query(
       `SELECT id FROM dat_cho
-       WHERE ma_dat_cho IN ($1, $2)`,
-      [maPending, maPaid]
+       WHERE ma_dat_cho = ANY($1::char(8)[])`,
+      [[...tienHoan.keys()]]
     );
     assert.equal(conLai.rows.length, 0);
   } finally {
