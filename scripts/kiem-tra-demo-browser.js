@@ -32,6 +32,15 @@ const goto = async (page, url) => {
   const r = await page.goto(base + url);
   assert.equal(r.status(), 200);
 };
+// Poll via Playwright locators from Node; no eval inside the page's strict CSP.
+async function waitUntil(check, label, timeout = 15000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) {
+    if (await check()) return;
+    await sleep(100);
+  }
+  throw new Error('Timeout: ' + label);
+}
 async function oneMail(subject) {
   for (let i = 0; i < 40; i++) {
     const r = await fetch('http://127.0.0.1:8025/api/v1/messages?limit=100');
@@ -78,12 +87,10 @@ async function guestFlow() {
     await goto(b,path); await goto(a,path);
     await a.bringToFront();
     const nut = ma => a.locator('button.k04-ghe[data-ma-ghe="'+ma+'"]');
-    const waitSeat = (ma, css) => a.waitForFunction(({ma,css})=>{
-      const n=document.querySelector('button.k04-ghe[data-ma-ghe="'+ma+'"]');
-      return n?.classList.contains(css);
-    },{ma,css},{timeout:12000});
+    const waitSeat = (ma, css) => waitUntil(async () =>
+      (await nut(ma).getAttribute('class')).split(/\s+/).includes(css), 'seat ' + ma + ' ' + css, 12000);
     // Polling init must complete before selecting.
-    await a.waitForFunction(ma=>!document.querySelector('button[data-ma-ghe="'+ma+'"]').disabled,ghe[0]);
+    await waitUntil(()=>nut(ghe[0]).isEnabled(),'initial free seat');
     await nut(ghe[0]).click(); await nut(ghe[1]).click();
     assert.equal(await a.locator('#k04-so-ghe').innerText(),'2');
     const csrf = await b.locator('meta[name=csrf-token]').getAttribute('content');
@@ -139,7 +146,7 @@ async function guestFlow() {
     try {
       const c=await ctxC.newPage();
       await goto(c,'/tra-cuu/xac-nhan-huy#'+match[1]+'.'+match[2]);
-      await c.waitForFunction(ma=>document.querySelector('#k08-ma').value===ma,ma);
+      await waitUntil(async()=>await c.locator('#k08-ma').inputValue()===ma,'confirmation form filled');
       assert.equal(await c.locator('#k08-token').inputValue(),match[2]);
       assert.equal(new URL(c.url()).hash,'');
       assert.equal((await db.query('SELECT trang_thai FROM dat_cho WHERE id=$1',[d.id])).rows[0].trang_thai,'paid');
@@ -148,7 +155,7 @@ async function guestFlow() {
       const {rows:[s]}=await db.query('SELECT trang_thai, so_tien_hoan FROM dat_cho WHERE id=$1',[d.id]);
       assert.equal(s.trang_thai,'cancelled');assert.equal(Number(s.so_tien_hoan),Math.round(Number(d.tong_tien)*0.9));
       await goto(b,path);
-      await b.waitForFunction(ma=>!document.querySelector('button[data-ma-ghe="'+ma+'"]').disabled,ghe[1]);
+      await waitUntil(()=>b.locator('button[data-ma-ghe="'+ghe[1]+'"]').isEnabled(),'released seat');
       console.log('BROWSER K08 PASS: fresh session, link fragment filled/removed, refund '+d.tong_tien+' -> '+s.so_tien_hoan+', seat free');
     } finally {await ctxC.close();}
   } finally {await ctxA.close();await ctxB.close();}
@@ -193,7 +200,7 @@ async function staffFlow() {
         const timer=setInterval(draw,100);
         window.__cameraTracks.forEach(track=>{
           const stop=track.stop.bind(track);
-          track.stop=()=>{clearInterval(timer);stop();};
+          track.stop=()=>{clearInterval(timer);stop();document.documentElement.dataset.cameraStopped='true';};
         });
         return stream;
       }});
@@ -216,16 +223,16 @@ async function staffFlow() {
     await page.waitForURL('**/nhan-vien/chuyen/'+c.id);
     await page.locator('#o-maVe').fill(String(manual));
     await page.locator('form[action$="/soat-ve"] button[type=submit]').click();
-    await page.waitForFunction(()=>document.body.innerText.includes('1 / 2'));
+    await waitUntil(async()=>(await page.locator('body').innerText()).includes('1 / 2'),'first check-in');
     assert.equal((await db.query('SELECT trang_thai FROM dat_cho WHERE id=$1',[d.id])).rows[0].trang_thai,'paid');
     await page.locator('#bat-camera').click();
-    await page.waitForFunction(value=>document.querySelector('#o-maVe').value===value,qr,{timeout:15000});
+    await waitUntil(async()=>await page.locator('#o-maVe').inputValue()===qr,'camera QR decoded');
     assert.equal(await page.locator('#camera-qr').isHidden(),true);
-    assert.equal(await page.evaluate(()=>window.__cameraTracks.length>0&&window.__cameraTracks.every(t=>t.readyState==='ended')),true);
+    assert.equal(await page.locator('html').getAttribute('data-camera-stopped'),'true');
     // Scan only fills input; it must not check in until submit.
     assert.equal((await db.query('SELECT trang_thai FROM ve WHERE id=$1',[camera])).rows[0].trang_thai,'paid');
     await page.locator('form[action$="/soat-ve"] button[type=submit]').click();
-    await page.waitForFunction(()=>document.body.innerText.includes('2 / 2'));
+    await waitUntil(async()=>(await page.locator('body').innerText()).includes('2 / 2'),'second check-in');
     assert.equal((await db.query('SELECT trang_thai FROM dat_cho WHERE id=$1',[d.id])).rows[0].trang_thai,'checked_in');
     const {rows:checked}=await db.query('SELECT checkin_boi,checkin_luc FROM ve WHERE dat_cho_id=$1',[d.id]);
     assert.ok(checked.every(v=>v.checkin_boi===nv.id&&v.checkin_luc));
