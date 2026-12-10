@@ -21,8 +21,9 @@ const thuDaGui = [];
  * guiMail({ den: 'khach@vd.com', tieuDe: 'Vé điện tử ABCD1234', html: '<p>...</p>' })
  * Lỗi gửi mail sẽ ném ra; nơi gọi tự quyết định có chặn thao tác chính hay chỉ ghi log.
  */
-async function guiMail({ den, tieuDe, html, text }) {
+async function guiMail({ den, tieuDe, html, text, attachments }) {
   const thu = { from: cauHinh.mail.tu, to: den, subject: tieuDe, html, text };
+  if (attachments?.length) thu.attachments = attachments;
   const ketQua = await transporter.sendMail(thu);
   if (cauHinh.laTest) thuDaGui.push(thu);
   return ketQua;
@@ -37,7 +38,7 @@ async function guiMail({ den, tieuDe, html, text }) {
  *     duLieu: { datCho, linkVe: `${cauHinh.urlTrang}/ve/${datCho.maDatCho}` },
  *   });
  */
-async function guiMailTheoMau({ den, tieuDe, mau, duLieu = {} }) {
+async function guiMailTheoMau({ den, tieuDe, mau, duLieu = {}, attachments }) {
   const { hbs } = require('../giao-dien'); // nạp muộn để tránh vòng lặp require
   const duongDan = path.isAbsolute(mau) ? mau : path.join(__dirname, '..', 'modules', mau);
   const html = await hbs.renderView(`${duongDan}.hbs`, {
@@ -46,7 +47,7 @@ async function guiMailTheoMau({ den, tieuDe, mau, duLieu = {} }) {
     tenUngDung: cauHinh.tenUngDung,
     layout: 'email',
   });
-  return guiMail({ den, tieuDe, html });
+  return guiMail({ den, tieuDe, html, attachments });
 }
 
 module.exports = { guiMail, guiMailTheoMau, thuDaGui };
