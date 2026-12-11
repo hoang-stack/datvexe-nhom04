@@ -6,7 +6,7 @@ WHERE nhom = 'Hủy vé'
   AND tra_loi = 'Vé đã thanh toán hủy được khi còn từ 24 giờ trở lên trước giờ chạy, tiền hoàn theo chính sách hủy vé (bản nháp, nhóm chưa chốt).';
 
 UPDATE cau_hoi
-SET tra_loi = 'Đăng nhập tài khoản đã đặt vé, vào Vé của tôi hoặc Tra cứu và hủy vé, rồi chọn Hủy vé nếu đơn còn đủ điều kiện. Khách đặt vé không cần tài khoản vui lòng liên hệ hỗ trợ để được hướng dẫn.'
+SET tra_loi = 'Nếu có tài khoản, đăng nhập rồi vào Vé của tôi và chọn Hủy vé. Nếu đặt vé không cần tài khoản, vào Tra cứu và hủy vé, nhập mã đặt chỗ và số điện thoại hoặc email đã dùng khi đặt vé. Sau khi tra cứu, nhập lại số điện thoại hoặc email, nhập lý do hủy rồi bấm Gửi email xác nhận hủy. Mở liên kết trong email trong vòng 15 phút và bấm Xác nhận hủy vé trên website. Vé chỉ hủy được khi còn đủ điều kiện theo chính sách hủy vé.'
 WHERE nhom = 'Hủy vé'
   AND cau_hoi = 'Làm sao để hủy vé đã đặt?'
   AND tra_loi = 'Vào Tra cứu đặt chỗ, nhập mã đặt chỗ và số điện thoại, rồi bấm Hủy vé.';
