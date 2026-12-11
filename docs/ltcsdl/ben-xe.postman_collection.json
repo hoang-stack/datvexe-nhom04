@@ -1,0 +1,606 @@
+{
+  "info": {
+    "name": "Nhóm 04 · API bến xe (Phúc)",
+    "description": "5 API bến xe, mỗi API 1 ca thành công và 1 ca lỗi (BX01–BX10). Chạy cả bộ bằng Run collection theo đúng thứ tự. Tài liệu: docs/ltcsdl/ben-xe.md. Tài khoản là tài khoản mẫu, dữ liệu giả.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "emailQuanTri",
+      "value": "quantri@datvexe.test"
+    },
+    {
+      "key": "matKhau",
+      "value": "Matkhau123"
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "idMienDong",
+      "value": ""
+    },
+    {
+      "key": "tenBenMoi",
+      "value": ""
+    },
+    {
+      "key": "idBenMoi",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Chuẩn bị: đăng nhập quản trị",
+      "description": "POST, PUT, DELETE cần phiên quản trị và header x-csrf-token. Token gắn với phiên, nên lấy lại sau khi đăng nhập.",
+      "item": [
+        {
+          "name": "0.1 Lấy token CSRF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const m = pm.response.text().match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Có token CSRF trong trang', () => pm.expect(m).to.not.equal(null));",
+                  "pm.collectionVariables.set('csrf', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dang-nhap",
+              "host": ["{{baseUrl}}"],
+              "path": ["dang-nhap"]
+            }
+          }
+        },
+        {
+          "name": "0.2 Đăng nhập quản trị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Đăng nhập thành công: 302 về trang quản trị', () => {",
+                  "  pm.response.to.have.status(302);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/quan-tri');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dang-nhap",
+              "host": ["{{baseUrl}}"],
+              "path": ["dang-nhap"]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailQuanTri}}"
+                },
+                {
+                  "key": "matKhau",
+                  "value": "{{matKhau}}"
+                },
+                {
+                  "key": "_csrf",
+                  "value": "{{csrf}}"
+                }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "0.3 Lấy token CSRF của phiên mới",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const m = pm.response.text().match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Có token CSRF trong trang', () => pm.expect(m).to.not.equal(null));",
+                  "pm.collectionVariables.set('csrf', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/quan-tri",
+              "host": ["{{baseUrl}}"],
+              "path": ["quan-tri"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Danh sách bến",
+      "item": [
+        {
+          "name": "BX01 Danh sách: tìm không dấu \"mien dong\" (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, đúng 1 bến Miền Đông mới, có phân trang', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu.length).to.equal(1);",
+                  "  pm.expect(kq.duLieu[0].ten).to.equal('Bến xe Miền Đông mới');",
+                  "  pm.expect(kq.phanTrang.tong).to.equal(1);",
+                  "  pm.collectionVariables.set('idMienDong', kq.duLieu[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe?q=mien dong&sapXep=ten&trang=1&moiTrang=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "mien dong"
+                },
+                {
+                  "key": "sapXep",
+                  "value": "ten"
+                },
+                {
+                  "key": "trang",
+                  "value": "1"
+                },
+                {
+                  "key": "moiTrang",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "BX02 Danh sách: trang=abc (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở trường trang', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(kq.loi.truong).to.have.property('trang');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe?trang=abc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe"],
+              "query": [
+                {
+                  "key": "trang",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Chi tiết bến",
+      "item": [
+        {
+          "name": "BX03 Chi tiết bến Miền Đông mới (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, có số tuyến đi và điểm đón/trả tại bến', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json().duLieu;",
+                  "  pm.expect(b.ten).to.equal('Bến xe Miền Đông mới');",
+                  "  pm.expect(b.soTuyenDi).to.be.above(0);",
+                  "  pm.expect(b.diemDonTra).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe/{{idMienDong}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe", "{{idMienDong}}"]
+            }
+          }
+        },
+        {
+          "name": "BX04 Chi tiết id không có (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 KHONG_TIM_THAY', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('KHONG_TIM_THAY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe", "999999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Thêm bến",
+      "item": [
+        {
+          "name": "BX05 Thêm bến mới (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Tên có thời điểm chạy để chạy lại bộ test nhiều lần không bị trùng",
+                  "pm.collectionVariables.set('tenBenMoi', 'Bến xe Thử Postman ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201, có Location, tạo kèm 1 điểm đón/trả cùng tỉnh', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const b = pm.response.json().duLieu;",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/ben-xe/' + b.id);",
+                  "  pm.expect(b.diemDonTra.length).to.equal(1);",
+                  "  pm.expect(b.diemDonTra[0].tinhThanh).to.equal('Bình Dương');",
+                  "  pm.collectionVariables.set('idBenMoi', b.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Bình Dương\",\n  \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n  \"soDienThoai\": \"0274000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "BX06 Thêm trùng tên trong cùng tỉnh (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 DU_LIEU_TRUNG từ ràng buộc ben_xe_ten_tinh_key', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.ma).to.equal('DU_LIEU_TRUNG');",
+                  "  pm.expect(loi.thongBao).to.equal('Tỉnh/thành này đã có bến cùng tên');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Bình Dương\",\n  \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n  \"soDienThoai\": \"0274000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Sửa bến",
+      "item": [
+        {
+          "name": "BX07 Sửa bến: đổi tỉnh (200, trigger đồng bộ tỉnh của điểm)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, bến và điểm đón/trả tại bến cùng đổi sang Đồng Nai', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json().duLieu;",
+                  "  pm.expect(b.tinhThanh).to.equal('Đồng Nai');",
+                  "  pm.expect(b.soDienThoai).to.equal(null);",
+                  "  pm.expect(b.diemDonTra[0].tinhThanh).to.equal('Đồng Nai');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe/{{idBenMoi}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Đồng Nai\",\n  \"diaChi\": \"Quốc lộ 1A, TP. Biên Hòa\",\n  \"soDienThoai\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "BX08 Sửa bến: dữ liệu sai (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở diaChi và soDienThoai', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.truong).to.have.property('diaChi');",
+                  "  pm.expect(loi.truong).to.have.property('soDienThoai');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe/{{idBenMoi}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Đồng Nai\",\n  \"diaChi\": \"QL1\",\n  \"soDienThoai\": \"12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Xóa bến",
+      "item": [
+        {
+          "name": "BX09 Xóa bến còn tuyến (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 DANG_DUOC_DUNG, bến vẫn còn', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('DANG_DUOC_DUNG');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe/{{idMienDong}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe", "{{idMienDong}}"]
+            }
+          }
+        },
+        {
+          "name": "BX10 Xóa bến vừa thêm (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204, không có nội dung', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe/{{idBenMoi}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Ca thêm (không tính vào 10 ca)",
+      "item": [
+        {
+          "name": "BX11 Thêm bến không gửi token CSRF (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 CSRF', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('CSRF');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ben-xe",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ben-xe"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"ten\": \"Bến không token\", \"tinhThanh\": \"Bình Dương\", \"diaChi\": \"Đường số 1, Thủ Dầu Một\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

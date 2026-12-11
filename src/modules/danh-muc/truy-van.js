@@ -12,6 +12,8 @@ dangKyThongBaoLoi({
   diem_don_tra_ben_xe_fkey: 'Bến còn điểm đón/trả, không xóa được',
   tuyen_ben_di_fkey: 'Bến đang là bến đi của một tuyến, không xóa được',
   tuyen_ben_den_fkey: 'Bến đang là bến đến của một tuyến, không xóa được',
+  // Khóa ngoại của bảng nguoi_dung (Hoàng) trỏ về ben_xe: nhân viên được gán cho bến
+  nguoi_dung_ben_xe_id_fkey: 'Bến đang có nhân viên được gán, không xóa được',
   tuyen_diem_dung_diem_fkey: 'Điểm đón/trả đang nằm trong một tuyến, không xóa được',
 });
 
@@ -43,16 +45,23 @@ async function demBenXe(loc) {
   return tong;
 }
 
+// Cách sắp xếp cho phép (API môn CSDL truyền sapXep); không truyền thì theo tỉnh rồi tên như Q02
+const THU_TU_BEN_XE = {
+  tinh: 'b.tinh_thanh, b.ten',
+  ten: 'b.ten, b.tinh_thanh',
+};
+
 /** Một trang danh sách bến, kèm số điểm đón/trả và số tuyến đang dùng bến */
 async function danhSachBenXe(loc, { limit, offset }) {
   const { where, thamSo } = dieuKienBenXe(loc);
+  const thuTu = THU_TU_BEN_XE[loc.sapXep] ?? THU_TU_BEN_XE.tinh;
   const n = thamSo.length;
   const { rows } = await db.query(
     `SELECT ${COT_BEN_XE},
        (SELECT count(*) FROM diem_don_tra d WHERE d.ben_xe_id = b.id) AS "soDiem",
        (SELECT count(*) FROM tuyen t WHERE b.id IN (t.ben_di_id, t.ben_den_id)) AS "soTuyen"
      FROM ben_xe b ${where}
-     ORDER BY b.tinh_thanh, b.ten
+     ORDER BY ${thuTu}, b.id
      LIMIT $${n + 1} OFFSET $${n + 2}`,
     [...thamSo, limit, offset],
   );
@@ -64,6 +73,29 @@ async function layBenXe(id) {
     rows: [benXe],
   } = await db.query(`SELECT ${COT_BEN_XE} FROM ben_xe b WHERE b.id = $1`, [id]);
   return benXe ?? null;
+}
+
+/**
+ * Chi tiết một bến cho API: thông tin bến, số tuyến đi, số tuyến đến và các điểm đón/trả tại bến.
+ * Trả null nếu không có bến này.
+ */
+async function chiTietBenXe(id) {
+  const {
+    rows: [benXe],
+  } = await db.query(
+    `SELECT ${COT_BEN_XE},
+       (SELECT count(*)::int FROM tuyen t WHERE t.ben_di_id = b.id) AS "soTuyenDi",
+       (SELECT count(*)::int FROM tuyen t WHERE t.ben_den_id = b.id) AS "soTuyenDen"
+     FROM ben_xe b WHERE b.id = $1`,
+    [id],
+  );
+  if (!benXe) return null;
+  const { rows: diem } = await db.query(
+    `SELECT d.id, d.ten, d.dia_chi AS "diaChi", d.tinh_thanh AS "tinhThanh", d.loai
+     FROM diem_don_tra d WHERE d.ben_xe_id = $1 ORDER BY d.id`,
+    [id],
+  );
+  return { ...benXe, diemDonTra: diem };
 }
 
 /** Danh sách tỉnh/thành đang có bến, cho ô lọc */
@@ -501,6 +533,7 @@ module.exports = {
   demBenXe,
   danhSachBenXe,
   layBenXe,
+  chiTietBenXe,
   dsTinhCoBen,
   themBenXe,
   suaBenXe,
