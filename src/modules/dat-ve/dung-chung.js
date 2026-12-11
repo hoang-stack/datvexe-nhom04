@@ -24,6 +24,7 @@ function layChiTietDatCho(...args) {
   return require('./q07').layChiTietDatCho(...args);
 }
 
+const crypto = require('node:crypto');
 const db = require('../../db');
 
 const { laySoDoGheCuaXe } = require('../danh-muc/dung-chung');
@@ -101,9 +102,18 @@ async function demGheConTrong(chuyenId) {
  * @returns {Promise<{maDatCho:string, trangThai:'cancelled', soTienHoan:number}>}
  */
 
+// Mã chỉ có hiệu lực với đúng đơn, email, trạng thái và số tiền lúc yêu cầu.
+function bamMaHuyVangLai(ma, token, email, trangThai, tongTien) {
+  return crypto.createHash('sha256')
+    .update(JSON.stringify([ma, token, email, trangThai, Number(tongTien)]))
+    .digest('hex');
+}
+
 async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
   const ma = String(maDatCho || '').trim().toUpperCase();
-  const lyDoHopLe = String(lyDo || '').trim();
+  let lyDoHopLe = String(lyDo || '').trim();
+  const maXacNhan = tuyChon.maXacNhan;
+  const laKhachVangLai = typeof maXacNhan === 'string' && /^[A-Za-z0-9_-]{43}$/.test(maXacNhan);
 
   if (!/^[A-Z0-9]{8}$/.test(ma)) {
     throw new AppError(
@@ -113,7 +123,7 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
     );
   }
 
-  if (!lyDoHopLe) {
+  if (!laKhachVangLai && !lyDoHopLe) {
     throw new AppError(
       400,
       'THIEU_LY_DO_HUY',
@@ -125,9 +135,8 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
   const laNguoiDungHopLe =
     Number.isSafeInteger(nguoiDungId) && nguoiDungId > 0;
 
-  // Chỉ nhận danh tính từ middleware xác thực đáng tin cậy.
-  // Khách vãng lai cần một luồng xác minh riêng.
-  if (!laNguoiDungHopLe) {
+  // Tài khoản lấy từ phiên; khách vãng lai phải có mã email được kiểm tra dưới khóa đơn.
+  if (!laNguoiDungHopLe && !laKhachVangLai) {
     throw new AppError(
       403,
       'CHUA_XAC_MINH_NGUOI_HUY',
@@ -175,7 +184,11 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
         nguoi_dung_id AS "nguoiDungId",
         trang_thai AS "trangThai",
         giu_den AS "giuDen",
-        tong_tien AS "tongTien"
+        tong_tien AS "tongTien",
+        email,
+        ma_huy_vang_lai_bam AS "maHuyBam",
+        ma_huy_vang_lai_het_han AS "maHuyHetHan",
+        ma_huy_vang_lai_ly_do AS "maHuyLyDo"
       FROM dat_cho
       WHERE ma_dat_cho = $1
       FOR UPDATE
@@ -193,12 +206,20 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
       );
     }
 
-    const laQuanTri = nguoiHuy.vaiTro === 'quan_tri';
+    const laQuanTri = laNguoiDungHopLe && nguoiHuy?.vaiTro === 'quan_tri';
     const laChuDon =
       datCho.nguoiDungId !== null &&
       datCho.nguoiDungId === nguoiDungId;
 
-    if (!laQuanTri && !laChuDon) {
+    if (laKhachVangLai) {
+      const bam = bamMaHuyVangLai(ma, maXacNhan, datCho.email, datCho.trangThai, datCho.tongTien);
+      if (datCho.nguoiDungId !== null || !datCho.maHuyBam ||
+          new Date(datCho.maHuyHetHan).getTime() <= Date.now() ||
+          datCho.maHuyBam !== bam || !datCho.maHuyLyDo) {
+        throw new AppError(403, 'MA_HUY_KHONG_HOP_LE', 'Mã xác nhận hủy không hợp lệ hoặc đã hết hạn.');
+      }
+      lyDoHopLe = datCho.maHuyLyDo;
+    } else if (!laQuanTri && !laChuDon) {
       throw new AppError(
         403,
         'KHONG_CO_QUYEN_HUY',
@@ -256,7 +277,10 @@ async function huyDatCho(maDatCho, nguoiHuy, lyDo, tuyChon = {}) {
         trang_thai = 'cancelled',
         huy_luc = NOW(),
         ly_do_huy = $2,
-        so_tien_hoan = $3
+        so_tien_hoan = $3,
+        ma_huy_vang_lai_bam = NULL,
+        ma_huy_vang_lai_het_han = NULL,
+        ma_huy_vang_lai_ly_do = NULL
       WHERE id = $1
       `,
       [datCho.id, lyDoHopLe, soTienHoan]
@@ -500,6 +524,7 @@ module.exports = {
   tinhTienHoanKhiHuy,
   demGheConTrong,
   huyDatCho,
+  bamMaHuyVangLai,
   huyMoiDatChoCuaChuyen,
   traCuuDatCho,
   layDatChoCuaNguoiDung,

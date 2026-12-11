@@ -1,0 +1,7 @@
+<form method="post" action="/tra-cuu/yeu-cau-huy">
+  {{> form/csrf}}
+  <input type="hidden" name="maDatCho" value="{{maDatCho}}" />
+  {{> form/o-nhap ten="lienHeHuy" nhan="Nhập lại số điện thoại hoặc email đặt vé" batBuoc=true tuDong="off"}}
+  {{> form/o-van-ban ten="lyDo" nhan="Lý do hủy" batBuoc=true}}
+  <button type="submit" class="btn btn-outline-danger">Gửi email xác nhận hủy</button>
+</form>
