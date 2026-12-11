@@ -235,4 +235,7 @@ router.get('/quan-tri/xe/:id/sua', xuLy.formSuaXe);
 router.post('/quan-tri/xe/:id', kiemTraXe, xuLy.suaXe);
 router.post('/quan-tri/xe/:id/trang-thai', xuLy.doiTrangThaiXe);
 
+// ---------- API REST bến xe (môn Cơ sở dữ liệu) ----------
+router.use(require('./api-ben-xe'));
+
 module.exports = router;
