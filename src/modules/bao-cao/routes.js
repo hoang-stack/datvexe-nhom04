@@ -77,4 +77,7 @@ router.get(
   xuLy.apiBaoCao,
 );
 
+// ---------- API REST báo cáo (môn Cơ sở dữ liệu) ----------
+router.use(require('./api-bao-cao'));
+
 module.exports = router;

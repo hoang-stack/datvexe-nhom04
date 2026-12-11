@@ -13,6 +13,7 @@ dangKyThongBaoLoi({
   chuyen_ly_do_huy_check: 'Vui lòng nhập lý do hủy chuyến',
   chuyen_tuyen_fkey: 'Tuyến không tồn tại',
   chuyen_xe_fkey: 'Xe không tồn tại',
+  dat_cho_chuyen_id_fkey: 'Chuyến đã có đặt chỗ nên không xóa được',
 });
 
 const MUI_GIO_SQL = `'Asia/Ho_Chi_Minh'`;
@@ -50,13 +51,21 @@ async function demChuyen(loc) {
   return tong;
 }
 
-/** Một trang danh sách chuyến, mới nhất lên đầu */
+const SAP_XEP_SQL = {
+  gio_moi: 'c.gio_khoi_hanh DESC, c.id DESC',
+  gio_cu: 'c.gio_khoi_hanh ASC, c.id ASC',
+  gia_tang: 'c.gia_ve ASC, c.gio_khoi_hanh DESC, c.id DESC',
+  gia_giam: 'c.gia_ve DESC, c.gio_khoi_hanh DESC, c.id DESC',
+};
+
+/** Một trang danh sách chuyến, mặc định mới nhất lên đầu */
 async function danhSachChuyen(loc, { limit, offset }) {
   const { where, thamSo } = dieuKien(loc);
   const n = thamSo.length;
+  const sapXep = SAP_XEP_SQL[loc.sapXep] ?? SAP_XEP_SQL.gio_moi;
   const { rows } = await db.query(
     `SELECT ${COT_CHUYEN} FROM chuyen c ${where}
-     ORDER BY c.gio_khoi_hanh DESC, c.id DESC LIMIT $${n + 1} OFFSET $${n + 2}`,
+     ORDER BY ${sapXep} LIMIT $${n + 1} OFFSET $${n + 2}`,
     [...thamSo, limit, offset],
   );
   return rows;
@@ -181,6 +190,21 @@ function suaChuyenNhap(id, { xeId, gioKhoiHanhNhap, giaVe, thoiGianPhut, diemDun
   });
 }
 
+/**
+ * Xóa chuyến ở trạng thái draft (điểm dừng tự xóa theo ON DELETE CASCADE).
+ * Khóa dòng bằng FOR UPDATE để tránh tranh chấp với mở bán/sửa cùng lúc.
+ * @returns {Promise<'DA_XOA' | 'KHONG_TIM_THAY' | 'KHONG_PHAI_NHAP'>}
+ */
+function xoaChuyenNhap(id) {
+  return db.giaoDich(async (client) => {
+    const chuyen = await khoaChuyen(client, id);
+    if (!chuyen) return 'KHONG_TIM_THAY';
+    if (chuyen.trangThai !== 'draft') return 'KHONG_PHAI_NHAP';
+    await client.query('DELETE FROM chuyen WHERE id = $1', [id]);
+    return 'DA_XOA';
+  });
+}
+
 /** Chép lại điểm dừng mặc định của tuyến vào chuyến draft (xóa điểm dừng đang có) */
 function datLaiDiemDung(id, diemDung) {
   return db.giaoDich(async (client) => {
@@ -296,6 +320,7 @@ module.exports = {
   themChuyen,
   themChuyenHangLoat,
   suaChuyenNhap,
+  xoaChuyenNhap,
   datLaiDiemDung,
   moBan,
   danhDauDenNoi,
