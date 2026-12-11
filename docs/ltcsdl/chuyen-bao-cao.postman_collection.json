@@ -1,0 +1,715 @@
+{
+  "info": {
+    "name": "Nhóm 04 · API chuyến & báo cáo (Trúc Đào)",
+    "description": "8 API (5 CRUD chuyến + 3 báo cáo), mỗi API 1 ca thành công và 1 ca lỗi (CH01–CH10, BC01–BC06 = 16 ca). Chạy cả bộ bằng Run collection theo đúng thứ tự. Tài liệu: docs/ltcsdl/chuyen-bao-cao.md. Tài khoản là tài khoản mẫu, dữ liệu giả.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "emailQuanTri", "value": "quantri@datvexe.test" },
+    { "key": "matKhau", "value": "Matkhau123" },
+    { "key": "csrf", "value": "" },
+    { "key": "idChuyenActive", "value": "" },
+    { "key": "idTuyenMau", "value": "" },
+    { "key": "idXeMau", "value": "" },
+    { "key": "idChuyenMoi", "value": "" },
+    { "key": "gioKhoiHanhMoi", "value": "" },
+    { "key": "gioKhoiHanhSua", "value": "" },
+    { "key": "tuNgayBaoCao", "value": "" },
+    { "key": "denNgayBaoCao", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Chuẩn bị: đăng nhập quản trị",
+      "description": "Cả 8 API cần phiên quản trị; POST, PUT, DELETE cần thêm header x-csrf-token. Bước 0.3 tự tính sẵn mốc ngày tương lai và khoảng 30 ngày báo cáo.",
+      "item": [
+        {
+          "name": "0.1 Lấy token CSRF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const m = pm.response.text().match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Có token CSRF trong trang', () => pm.expect(m).to.not.equal(null));",
+                  "pm.collectionVariables.set('csrf', m[1]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dang-nhap",
+              "host": ["{{baseUrl}}"],
+              "path": ["dang-nhap"]
+            }
+          }
+        },
+        {
+          "name": "0.2 Đăng nhập quản trị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Đăng nhập thành công: 302 về trang quản trị', () => {",
+                  "  pm.response.to.have.status(302);",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/quan-tri');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dang-nhap",
+              "host": ["{{baseUrl}}"],
+              "path": ["dang-nhap"]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "email", "value": "{{emailQuanTri}}" },
+                { "key": "matKhau", "value": "{{matKhau}}" },
+                { "key": "_csrf", "value": "{{csrf}}" }
+              ]
+            }
+          },
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "0.3 Lấy token CSRF của phiên mới",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const m = pm.response.text().match(/<meta name=\"csrf-token\" content=\"([^\"]+)\"/);",
+                  "pm.test('Có token CSRF trong trang', () => pm.expect(m).to.not.equal(null));",
+                  "pm.collectionVariables.set('csrf', m[1]);",
+                  "const ngay = (lech) => {",
+                  "  const d = new Date(Date.now() + lech * 86400000 + 7 * 3600000);",
+                  "  return d.toISOString().slice(0, 10);",
+                  "};",
+                  "pm.collectionVariables.set('gioKhoiHanhMoi', ngay(45) + 'T08:30');",
+                  "pm.collectionVariables.set('gioKhoiHanhSua', ngay(46) + 'T10:00');",
+                  "pm.collectionVariables.set('tuNgayBaoCao', ngay(-29));",
+                  "pm.collectionVariables.set('denNgayBaoCao', ngay(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/quan-tri",
+              "host": ["{{baseUrl}}"],
+              "path": ["quan-tri"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Danh sách chuyến (CH-1)",
+      "item": [
+        {
+          "name": "CH01 Danh sách chuyến đang mở bán, phân trang (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, có danh sách chuyến active và phân trang', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu).to.be.an('array').and.not.be.empty;",
+                  "  pm.expect(kq.duLieu.every((c) => c.trangThai === 'active')).to.equal(true);",
+                  "  pm.expect(kq.phanTrang.tong).to.be.above(0);",
+                  "  pm.collectionVariables.set('idChuyenActive', kq.duLieu[0].id);",
+                  "  pm.collectionVariables.set('idTuyenMau', kq.duLieu[0].tuyenId);",
+                  "  pm.collectionVariables.set('idXeMau', kq.duLieu[0].xeId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen?trangThai=active&sapXep=gio_moi&trang=1&moiTrang=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen"],
+              "query": [
+                { "key": "trangThai", "value": "active" },
+                { "key": "sapXep", "value": "gio_moi" },
+                { "key": "trang", "value": "1" },
+                { "key": "moiTrang", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CH02 Danh sách chuyến: trang=abc, trangThai=sai (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở trang và trangThai', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(loi.truong).to.have.property('trang');",
+                  "  pm.expect(loi.truong).to.have.property('trangThai');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen?trang=abc&trangThai=sai",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen"],
+              "query": [
+                { "key": "trang", "value": "abc" },
+                { "key": "trangThai", "value": "sai" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Chi tiết chuyến (CH-2)",
+      "item": [
+        {
+          "name": "CH03 Chi tiết chuyến đang mở bán (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, có tuyến, xe và danh sách điểm dừng', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const c = pm.response.json().duLieu;",
+                  "  pm.expect(c.id).to.equal(Number(pm.collectionVariables.get('idChuyenActive')));",
+                  "  pm.expect(c.tuyen).to.be.an('object');",
+                  "  pm.expect(c.diemDung).to.be.an('array');",
+                  "  pm.expect(c.diemDung.length).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenActive}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
+            }
+          }
+        },
+        {
+          "name": "CH04 Chi tiết chuyến id không có (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 KHONG_TIM_THAY', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('KHONG_TIM_THAY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen", "999999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Thêm chuyến (CH-3)",
+      "item": [
+        {
+          "name": "CH05 Thêm chuyến nháp mới, chép điểm dừng từ tuyến (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201, có Location, trạng thái draft và có điểm dừng', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const c = pm.response.json().duLieu;",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/chuyen/' + c.id);",
+                  "  pm.expect(c.trangThai).to.equal('draft');",
+                  "  pm.expect(c.diemDung.length).to.be.at.least(2);",
+                  "  pm.collectionVariables.set('idChuyenMoi', c.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-csrf-token", "value": "{{csrf}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tuyenId\": {{idTuyenMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhMoi}}\",\n  \"giaVe\": 290000\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "CH06 Thêm chuyến: giờ quá khứ và giá vé sai (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở gioKhoiHanh và giaVe', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(loi.truong).to.have.property('gioKhoiHanh');",
+                  "  pm.expect(loi.truong).to.have.property('giaVe');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-csrf-token", "value": "{{csrf}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tuyenId\": {{idTuyenMau}},\n  \"gioKhoiHanh\": \"2020-01-01T08:00\",\n  \"giaVe\": 500\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Sửa chuyến (CH-4)",
+      "item": [
+        {
+          "name": "CH07 Sửa chuyến nháp vừa tạo: gán xe và đổi giá vé (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, cập nhật xe, giá vé và tính lại điểm dừng', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const c = pm.response.json().duLieu;",
+                  "  pm.expect(c.xeId).to.equal(Number(pm.collectionVariables.get('idXeMau')));",
+                  "  pm.expect(c.giaVe).to.equal(320000);",
+                  "  pm.expect(c.diemDung.length).to.be.at.least(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "x-csrf-token", "value": "{{csrf}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenMoi}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen", "{{idChuyenMoi}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"xeId\": {{idXeMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhSua}}\",\n  \"giaVe\": 320000\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "CH08 Sửa chuyến đang mở bán (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 CHUYEN_KHONG_SUA_DUOC', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('CHUYEN_KHONG_SUA_DUOC');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "x-csrf-token", "value": "{{csrf}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenActive}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"xeId\": {{idXeMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhSua}}\",\n  \"giaVe\": 320000\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Xóa chuyến (CH-5)",
+      "item": [
+        {
+          "name": "CH09 Xóa chuyến đang mở bán (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 CHUYEN_KHONG_XOA_DUOC', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('CHUYEN_KHONG_XOA_DUOC');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "x-csrf-token", "value": "{{csrf}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenActive}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
+            }
+          }
+        },
+        {
+          "name": "CH10 Xóa chuyến nháp vừa thêm (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204, đã xóa chuyến nháp cùng điểm dừng', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "x-csrf-token", "value": "{{csrf}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenMoi}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen", "{{idChuyenMoi}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Doanh thu theo tuyến (BC-1)",
+      "item": [
+        {
+          "name": "BC01 Doanh thu theo tuyến 30 ngày gần nhất (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, có doanh thu từng tuyến và tổng khớp', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu).to.be.an('array').and.not.be.empty;",
+                  "  pm.expect(kq.duLieu[0]).to.have.keys('tuyenId', 'maTuyen', 'tenTuyen', 'benDi', 'benDen', 'doanhThu', 'soVe', 'soGiaoDich');",
+                  "  const tong = kq.duLieu.reduce((s, d) => s + d.doanhThu, 0);",
+                  "  pm.expect(kq.tong.doanhThu).to.equal(tong);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bao-cao/doanh-thu-theo-tuyen?tuNgay={{tuNgayBaoCao}}&denNgay={{denNgayBaoCao}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bao-cao", "doanh-thu-theo-tuyen"],
+              "query": [
+                { "key": "tuNgay", "value": "{{tuNgayBaoCao}}" },
+                { "key": "denNgay", "value": "{{denNgayBaoCao}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "BC02 Doanh thu theo tuyến: denNgay < tuNgay (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở denNgay', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(loi.truong).to.have.property('denNgay');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bao-cao/doanh-thu-theo-tuyen?tuNgay=2026-12-10&denNgay=2026-12-01",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bao-cao", "doanh-thu-theo-tuyen"],
+              "query": [
+                { "key": "tuNgay", "value": "2026-12-10" },
+                { "key": "denNgay", "value": "2026-12-01" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Vé bán theo ngày (BC-2)",
+      "item": [
+        {
+          "name": "BC03 Vé bán theo ngày 30 ngày gần nhất (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, đủ 30 ngày liên tục và tổng số vé khớp', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu).to.be.an('array').with.lengthOf(30);",
+                  "  const tongVe = kq.duLieu.reduce((s, d) => s + d.soVe, 0);",
+                  "  pm.expect(kq.tong.soVe).to.equal(tongVe);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bao-cao/ve-ban-theo-ngay?tuNgay={{tuNgayBaoCao}}&denNgay={{denNgayBaoCao}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bao-cao", "ve-ban-theo-ngay"],
+              "query": [
+                { "key": "tuNgay", "value": "{{tuNgayBaoCao}}" },
+                { "key": "denNgay", "value": "{{denNgayBaoCao}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "BC04 Vé bán theo ngày: ngày không hợp lệ 2026-02-30 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở tuNgay', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(loi.truong).to.have.property('tuNgay');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bao-cao/ve-ban-theo-ngay?tuNgay=2026-02-30",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bao-cao", "ve-ban-theo-ngay"],
+              "query": [{ "key": "tuNgay", "value": "2026-02-30" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Tỷ lệ lấp đầy theo tuyến (BC-3)",
+      "item": [
+        {
+          "name": "BC05 Tỷ lệ lấp đầy theo tuyến 30 ngày gần nhất (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, có tỷ lệ lấp đầy từng tuyến trong [0, 100]', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu).to.be.an('array').and.not.be.empty;",
+                  "  pm.expect(kq.duLieu[0].soChuyen).to.be.above(0);",
+                  "  pm.expect(kq.duLieu[0].tyLeLapDay).to.be.within(0, 100);",
+                  "  pm.expect(kq.tong.tyLeLapDay).to.be.within(0, 100);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bao-cao/lap-day-theo-tuyen?tuNgay={{tuNgayBaoCao}}&denNgay={{denNgayBaoCao}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bao-cao", "lap-day-theo-tuyen"],
+              "query": [
+                { "key": "tuNgay", "value": "{{tuNgayBaoCao}}" },
+                { "key": "denNgay", "value": "{{denNgayBaoCao}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "BC06 Tỷ lệ lấp đầy theo tuyến: sapXep=sai (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400, báo lỗi ở sapXep', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const loi = pm.response.json().loi;",
+                  "  pm.expect(loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(loi.truong).to.have.property('sapXep');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bao-cao/lap-day-theo-tuyen?sapXep=sai",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bao-cao", "lap-day-theo-tuyen"],
+              "query": [{ "key": "sapXep", "value": "sai" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Ca thêm (không tính vào 16 ca)",
+      "item": [
+        {
+          "name": "CH11 Thêm chuyến không gửi token CSRF (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 CSRF', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json().loi.ma).to.equal('CSRF');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chuyen",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "chuyen"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"tuyenId\": 1, \"gioKhoiHanh\": \"2027-01-15T08:00\" }",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
