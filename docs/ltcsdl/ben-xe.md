@@ -14,21 +14,25 @@
 
 | Mã   | Phương thức, đường dẫn      | Việc                                                               | Ai gọi được | Mã trạng thái                |
 | ---- | --------------------------- | ------------------------------------------------------------------ | ----------- | ---------------------------- |
-| BX-1 | `GET /api/v1/ben-xe`        | Danh sách, tìm, lọc, sắp xếp, phân trang                           | Mọi người   | 200, 400                     |
-| BX-2 | `GET /api/v1/ben-xe/:id`    | Chi tiết bến, số tuyến đi và đến, điểm đón/trả tại bến             | Mọi người   | 200, 400, 404                |
+| BX-1 | `GET /api/v1/ben-xe`        | Danh sách, tìm, lọc, sắp xếp, phân trang                           | Quản trị    | 200, 400, 401, 403           |
+| BX-2 | `GET /api/v1/ben-xe/:id`    | Chi tiết bến, số tuyến đi và đến, điểm đón/trả tại bến             | Quản trị    | 200, 400, 401, 403, 404      |
 | BX-3 | `POST /api/v1/ben-xe`       | Thêm bến, tạo kèm một điểm đón/trả tại bến trong **một giao dịch** | Quản trị    | 201, 400, 401, 403, 409      |
 | BX-4 | `PUT /api/v1/ben-xe/:id`    | Sửa bến; trigger tự đổi tỉnh của điểm đón/trả tại bến              | Quản trị    | 200, 400, 401, 403, 404, 409 |
 | BX-5 | `DELETE /api/v1/ben-xe/:id` | Xóa bến cùng điểm đón/trả tại bến (một giao dịch)                  | Quản trị    | 204, 401, 403, 404, 409      |
 
+Cả 5 API chỉ dành cho quản trị: chưa đăng nhập trả 401, tài khoản khách hoặc nhân viên trả 403.
+
+`:id` là số nguyên từ 1 đến 2147483647 (miền `integer` của PostgreSQL). Ngoài khoảng này, hoặc không phải số, thì trả 400 ngay, không gửi xuống CSDL.
+
 ### Tham số của BX-1
 
-| Tham số     | Kiểu                    | Mặc định | Ghi chú                                                                                                         |
-| ----------- | ----------------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
-| `q`         | chuỗi, tối đa 100 ký tự |          | Tìm theo tên, **không dấu** ("mien dong" ra "Miền Đông"), nhờ hàm `bo_dau()` và chỉ mục `ben_xe_ten_bo_dau_idx` |
-| `tinhThanh` | chuỗi, tối đa 60 ký tự  |          | Đúng tên tỉnh, ví dụ `Hà Nội`                                                                                   |
-| `sapXep`    | `tinh` hoặc `ten`       | `tinh`   | `tinh`: theo tỉnh rồi tên; `ten`: theo tên rồi tỉnh                                                             |
-| `trang`     | số nguyên từ 1          | 1        |                                                                                                                 |
-| `moiTrang`  | số nguyên 1–100         | 20       |                                                                                                                 |
+| Tham số     | Kiểu                    | Mặc định | Ghi chú                                                                                                                      |
+| ----------- | ----------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `q`         | chuỗi, tối đa 100 ký tự |          | Tìm theo tên, **không dấu** ("mien dong" ra "Miền Đông"), nhờ hàm `bo_dau()` và chỉ mục `ben_xe_ten_bo_dau_idx`              |
+| `tinhThanh` | chuỗi, tối đa 60 ký tự  |          | Đúng tên tỉnh, ví dụ `Hà Nội`                                                                                                |
+| `sapXep`    | `tinh` hoặc `ten`       | `tinh`   | `tinh`: theo tỉnh rồi tên; `ten`: theo tên rồi tỉnh                                                                          |
+| `trang`     | số nguyên từ 1          | 1        | Lớn hơn `tongTrang` thì trả **trang cuối** (quy ước chung, helper `phanTrang`); `phanTrang.trang` cho biết trang thật đã trả |
+| `moiTrang`  | số nguyên 1–100         | 20       |                                                                                                                              |
 
 ### Thân yêu cầu của BX-3 và BX-4 (JSON)
 
@@ -86,10 +90,10 @@ GET /api/v1/ben-xe?trang=0&sapXep=gia   → 400
 
 | HTTP | `ma`                   | Khi nào                                                                                                                    |
 | ---- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 400  | `DU_LIEU_KHONG_HOP_LE` | Tham số, id hoặc thân yêu cầu sai kiểu, sai độ dài                                                                         |
+| 400  | `DU_LIEU_KHONG_HOP_LE` | Tham số, id hoặc thân yêu cầu sai kiểu, sai độ dài; id vượt 2147483647                                                     |
 | 400  | `JSON_KHONG_HOP_LE`    | Thân yêu cầu không phải JSON hợp lệ                                                                                        |
-| 401  | `CHUA_DANG_NHAP`       | POST, PUT, DELETE khi chưa đăng nhập                                                                                       |
-| 403  | `KHONG_CO_QUYEN`       | Đăng nhập nhưng không phải quản trị                                                                                        |
+| 401  | `CHUA_DANG_NHAP`       | Gọi bất kỳ API nào khi chưa đăng nhập                                                                                      |
+| 403  | `KHONG_CO_QUYEN`       | Đăng nhập nhưng không phải quản trị (khách, nhân viên)                                                                     |
 | 403  | `CSRF`                 | POST, PUT, DELETE thiếu hoặc sai header `x-csrf-token`                                                                     |
 | 404  | `KHONG_TIM_THAY`       | Không có bến với id này                                                                                                    |
 | 409  | `DU_LIEU_TRUNG`        | Trùng tên bến trong cùng tỉnh                                                                                              |
@@ -141,6 +145,7 @@ Kết quả chạy ngày 11/12/2026 trên nhánh `ltcsdl`: **14/14 bước đạ
 - Cột này được giữ vì điểm dọc đường (không thuộc bến) vẫn cần tỉnh, và ràng buộc trùng tên điểm trong tỉnh cần tỉnh nằm trên cùng bảng.
 - Trước đây sửa tỉnh của bến thì tỉnh của điểm tại bến không đổi theo. Đây là **dị thường cập nhật**.
 - Trigger `AFTER UPDATE OF tinh_thanh ON ben_xe` cập nhật tỉnh các điểm thuộc bến trong **cùng giao dịch**, chỉ chạy khi tỉnh thật sự đổi (`WHEN OLD.tinh_thanh IS DISTINCT FROM NEW.tinh_thanh`). Ca BX07 chứng minh trigger hoạt động.
+- Migration còn có **bước đồng bộ một lần**: chạy trên CSDL web cũ thì sửa luôn các điểm tại bến đã lệch tỉnh từ trước (trigger chỉ bắt các lần đổi tỉnh về sau). Đã thử trên CSDL có 1 điểm lệch: sau migration còn 0.
 
 **Giao dịch:**
 
@@ -164,4 +169,12 @@ Cả hai chạy trong `db.giaoDich`: một bước lỗi thì cả giao dịch h
 npm test
 ```
 
-`tests/api-ben-xe.test.js` có 7 nhóm test, phủ cả 10 ca trên. Thêm vào đó là 401 (chưa đăng nhập), 403 (khách gọi POST, PUT, DELETE), 400 cho id sai, và lỗi gom cả id lẫn thân yêu cầu của PUT. Kết quả ngày 11/12/2026: toàn bộ **182/182 test đạt**.
+`tests/api-ben-xe.test.js` có 9 nhóm test, phủ cả 10 ca trên. Ngoài ra còn kiểm tra:
+
+- 401 khi chưa đăng nhập, 403 khi khách hoặc nhân viên gọi, ở cả 5 API.
+- id vượt miền integer (2147483648) trả 400.
+- Trang vượt `tongTrang` thì về trang cuối.
+- Lỗi của PUT gom cả id lẫn thân yêu cầu.
+- Bước đồng bộ một lần của migration 110 trên dữ liệu đã lệch.
+
+Kết quả ngày 11/12/2026: toàn bộ **184/184 test đạt**.

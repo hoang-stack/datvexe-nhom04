@@ -1,18 +1,21 @@
 // Module danh-muc (Phúc): 5 API REST cho bến xe, phần của Phúc trong đồ án môn Cơ sở dữ liệu (nhánh ltcsdl).
 //
-//   GET    /api/v1/ben-xe        danh sách: q (tìm không dấu theo tên), tinhThanh, sapXep=tinh|ten, trang, moiTrang
-//   GET    /api/v1/ben-xe/:id    chi tiết: số tuyến đi, số tuyến đến, các điểm đón/trả tại bến
+//   GET    /api/v1/ben-xe        danh sách (quản trị): q (tìm không dấu theo tên), tinhThanh, sapXep=tinh|ten,
+//                                trang (vượt quá thì về trang cuối, như helper phanTrang), moiTrang
+//   GET    /api/v1/ben-xe/:id    chi tiết (quản trị): số tuyến đi, số tuyến đến, các điểm đón/trả tại bến
 //   POST   /api/v1/ben-xe        thêm (quản trị): tạo kèm điểm đón/trả tại bến, một giao dịch
 //   PUT    /api/v1/ben-xe/:id    sửa (quản trị): trigger ben_xe_dong_bo_tinh_diem đồng bộ tỉnh của điểm
 //   DELETE /api/v1/ben-xe/:id    xóa (quản trị): bến còn tuyến hoặc còn nhân viên thì 409
 //
 // Thành công: { duLieu, phanTrang? }. Lỗi: { loi: { ma, thongBao, truong? } } (xu-ly-loi.js, kiem-tra.js).
-// POST, PUT, DELETE cần phiên quản trị và header x-csrf-token (chongCsrf trong src/app.js).
+// Cả 5 API cần phiên quản trị (chưa đăng nhập 401, vai trò khác 403); POST, PUT, DELETE cần thêm
+// header x-csrf-token (chongCsrf trong src/app.js).
 // Câu SQL dùng lại hàm của trang Q02 trong truy-van.js, nên web và API cùng một quy tắc.
 
 const { Router } = require('express');
 const { z } = require('zod');
 const AppError = require('../../lib/AppError');
+const phanTrang = require('../../lib/phan-trang');
 const { kiemTraJson, gomLoi } = require('../../middlewares/kiem-tra');
 const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const truyVan = require('./truy-van');
@@ -37,11 +40,14 @@ const schemaLoc = z.object({
     .default(20),
 });
 
+// Cột id là integer của PostgreSQL: lớn hơn 2147483647 thì CSDL báo lỗi tràn số, nên chặn từ đây (400)
+const ID_TOI_DA = 2147483647;
 const schemaId = z.object({
   id: z.coerce
     .number({ error: 'id phải là số nguyên dương' })
     .int('id phải là số nguyên dương')
-    .positive('id phải là số nguyên dương'),
+    .positive('id phải là số nguyên dương')
+    .max(ID_TOI_DA, `id tối đa ${ID_TOI_DA}`),
 });
 
 // Cùng giới hạn với form Q02 (routes.js); JSON nên số điện thoại được bỏ hẳn hoặc gửi null
@@ -81,13 +87,13 @@ const khongCoBen = (id) => new AppError(404, 'KHONG_TIM_THAY', `Không có bến
 async function danhSach(req, res) {
   const { q, tinhThanh, sapXep, trang, moiTrang } = req.duLieu;
   const loc = { q, tinh: tinhThanh, sapXep };
-  const tong = Number(await truyVan.demBenXe(loc));
-  const tongTrang = Math.max(1, Math.ceil(tong / moiTrang));
-  const rows = await truyVan.danhSachBenXe(loc, {
-    limit: moiTrang,
-    offset: (trang - 1) * moiTrang,
+  // phanTrang (quy ước chung của nhóm) đưa trang vượt quá tongTrang về trang cuối
+  const pt = phanTrang({ tong: await truyVan.demBenXe(loc), trang, moiTrang });
+  const rows = await truyVan.danhSachBenXe(loc, pt);
+  res.json({
+    duLieu: rows.map(gonBen),
+    phanTrang: { trang: pt.trang, moiTrang, tong: pt.tong, tongTrang: pt.tongTrang },
   });
-  res.json({ duLieu: rows.map(gonBen), phanTrang: { trang, moiTrang, tong, tongTrang } });
 }
 
 async function chiTiet(req, res) {
@@ -137,8 +143,8 @@ async function kiemTraSua(req, res, next) {
 
 const quanTri = canVaiTro('quan_tri');
 
-router.get(GOC, kiemTraJson(schemaLoc, 'query'), danhSach);
-router.get(`${GOC}/:id`, kiemTraJson(schemaId, 'params'), chiTiet);
+router.get(GOC, quanTri, kiemTraJson(schemaLoc, 'query'), danhSach);
+router.get(`${GOC}/:id`, quanTri, kiemTraJson(schemaId, 'params'), chiTiet);
 router.post(GOC, quanTri, kiemTraJson(schemaBenXe), them);
 router.put(`${GOC}/:id`, quanTri, kiemTraSua, sua);
 router.delete(`${GOC}/:id`, quanTri, kiemTraJson(schemaId, 'params'), xoa);
