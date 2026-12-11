@@ -21,7 +21,7 @@ const schemaHuy = z.object({
     .max(500, 'Lý do hủy tối đa 500 ký tự.'),
 });
 
-const schemaYeuCauHuyVangLai = schemaTraCuu.extend({ lyDo: schemaHuy.shape.lyDo });
+const schemaYeuCauHuyVangLai = schemaHuy.extend({ lienHeHuy: schemaTraCuu.shape.lienHe });
 const schemaXacNhanHuyVangLai = z.object({
   maDatCho,
   maXacNhan: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Mã xác nhận không hợp lệ.'),
@@ -37,14 +37,21 @@ function trangTraCuu(req, res) {
 
 async function traCuu(req, res) {
   const { maDatCho: ma, lienHe } = req.duLieu;
-  const don = await traCuuDatCho(ma, lienHe);
-  if (!don) {
+  const ketQua = await layKetQuaTraCuu(req, ma, lienHe);
+  if (!ketQua) {
     return res.status(404).render(view, {
       ...duLieuForm,
       duLieu: { maDatCho: ma },
       loi: { _chung: 'Không tìm thấy đặt chỗ hoặc thông tin liên hệ không khớp.' },
     });
   }
+
+  return res.render(view, { ...duLieuForm, duLieu: { maDatCho: ma }, ...ketQua });
+}
+
+async function layKetQuaTraCuu(req, ma, lienHe) {
+  const don = await traCuuDatCho(ma, lienHe);
+  if (!don) return null;
 
   // Tra cứu không cấp thêm quyền xem QR hoặc hủy đơn.
   const { rows } = await db.query(
@@ -74,9 +81,7 @@ async function traCuu(req, res) {
   );
   const tienHoanDuKien = daThanhToan ? tinhTienHoanKhiHuy(don.tongTien) : 0;
 
-  return res.render(view, {
-    ...duLieuForm,
-    duLieu: { maDatCho: ma },
+  return {
     don: { ...don, maDatCho: ma, danhSachGhe: don.ghe.join(', ') },
     coTheXemVe,
     coTheHuy,
@@ -86,7 +91,17 @@ async function traCuu(req, res) {
     phiHuy: don.tongTien - tienHoanDuKien,
     daHuy: hienTai?.trangThai === 'cancelled',
     soTienHoan: hienTai?.soTienHoan,
-  });
+  };
+}
+
+// Giữ form để khách sửa dữ liệu. Chỉ hiện thông tin đơn nếu liên hệ xác minh được.
+async function duLieuLoiYeuCauHuyVangLai(req) {
+  const ma = maDatCho.safeParse(req.body?.maDatCho);
+  if (!ma.success) return duLieuForm;
+
+  const lienHe = schemaYeuCauHuyVangLai.shape.lienHeHuy.safeParse(req.body.lienHeHuy);
+  const ketQua = lienHe.success ? await layKetQuaTraCuu(req, ma.data, lienHe.data) : null;
+  return { ...duLieuForm, ...ketQua, maDatChoHuyVangLai: ma.data };
 }
 
 async function huy(req, res) {
@@ -98,9 +113,16 @@ async function huy(req, res) {
   return res.redirect(303, '/tra-cuu');
 }
 
+function chuanHoaLienHeHuyVangLai(req, res, next) {
+  if (req.body?.lienHeHuy === undefined && req.body?.lienHe !== undefined) {
+    req.body.lienHeHuy = req.body.lienHe;
+  }
+  next();
+}
+
 // Chỉ gửi vào email đã lưu trên đơn. Không cấp quyền hủy chỉ bằng kết quả tra cứu.
 async function yeuCauHuyVangLai(req, res) {
-  const { maDatCho: ma, lienHe, lyDo } = req.duLieu;
+  const { maDatCho: ma, lienHeHuy: lienHe, lyDo } = req.duLieu;
   const token = crypto.randomBytes(32).toString('base64url');
   const { rows: [don] } = await db.query(
     `SELECT d.id, d.email, d.trang_thai AS "trangThai", d.tong_tien AS "tongTien"
@@ -179,5 +201,6 @@ async function xacNhanHuyVangLai(req, res) {
 module.exports = {
   view, duLieuForm, schemaTraCuu, schemaHuy, trangTraCuu, traCuu, huy,
   schemaYeuCauHuyVangLai, schemaXacNhanHuyVangLai, viewXacNhan, duLieuXacNhan,
-  yeuCauHuyVangLai, baoMatXacNhan, trangXacNhanHuyVangLai, xacNhanHuyVangLai,
+  chuanHoaLienHeHuyVangLai, duLieuLoiYeuCauHuyVangLai, yeuCauHuyVangLai,
+  baoMatXacNhan, trangXacNhanHuyVangLai, xacNhanHuyVangLai,
 };

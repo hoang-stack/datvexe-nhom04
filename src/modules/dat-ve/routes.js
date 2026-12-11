@@ -36,8 +36,9 @@ const gioiHanXacNhanHuy = taoGioiHan({
 router.get('/tra-cuu/xac-nhan-huy', k08.baoMatXacNhan, k08.trangXacNhanHuyVangLai);
 router.post('/tra-cuu/xac-nhan-huy', k08.baoMatXacNhan, gioiHanXacNhanHuy,
   kiemTraForm(k08.schemaXacNhanHuyVangLai, k08.viewXacNhan, k08.duLieuXacNhan), k08.xacNhanHuyVangLai);
-router.post('/tra-cuu/yeu-cau-huy', gioiHanYeuCauHuy,
-  kiemTraForm(k08.schemaYeuCauHuyVangLai, k08.view, k08.duLieuForm), k08.yeuCauHuyVangLai);
+router.post('/tra-cuu/yeu-cau-huy', gioiHanYeuCauHuy, k08.chuanHoaLienHeHuyVangLai,
+  kiemTraForm(k08.schemaYeuCauHuyVangLai, k08.view, k08.duLieuLoiYeuCauHuyVangLai),
+  k08.yeuCauHuyVangLai);
 router.get('/tra-cuu', k08.trangTraCuu);
 router.post('/tra-cuu', gioiHanTraCuu,
   kiemTraForm(k08.schemaTraCuu, k08.view, k08.duLieuForm), k08.traCuu);

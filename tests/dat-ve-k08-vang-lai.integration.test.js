@@ -83,6 +83,40 @@ async function nhanMa(ma, lienHe = phone) {
 const huy = (ma, token) => api.post(xacNhan).type('form')
   .send({ maDatCho: ma, maXacNhan: token, lyDo: 'Ly do bi sua' });
 
+test('K08 vang lai: nhan lien he rieng, loi form giu ly do va cho sua lai', async () => {
+  await voiDon({}, async ({ ma }) => {
+    const tra = await api.post('/tra-cuu').type('form').send({ maDatCho: ma, lienHe: phone });
+    assert.equal(tra.status, 200);
+    assert.equal((tra.text.match(/id="o-lienHe"/g) || []).length, 1);
+    assert.match(tra.text, /<label for="o-lienHeHuy"[^>]*>Nhập lại số điện thoại hoặc email đặt vé/);
+    assert.match(tra.text, /id="o-lienHeHuy"\s+name="lienHeHuy"/);
+
+    const truoc = mail.thuDaGui.length;
+    const lyDoDai = 'a'.repeat(501);
+    const saiLyDo = await api.post(yeuCau).type('form')
+      .send({ maDatCho: ma, lienHeHuy: phone, lyDo: lyDoDai });
+    assert.equal(saiLyDo.status, 400);
+    assert.match(saiLyDo.text, new RegExp(`Đặt chỗ ${ma}`));
+    assert.match(saiLyDo.text, /action="\/tra-cuu\/yeu-cau-huy"/);
+    assert.match(saiLyDo.text, /name="lienHeHuy"\s+value="0900000430"/);
+    assert.match(saiLyDo.text, /Lý do hủy tối đa 500 ký tự/);
+    assert.ok(saiLyDo.text.includes(`${lyDoDai}</textarea>`));
+
+    const saiLienHe = await api.post(yeuCau).type('form')
+      .send({ maDatCho: ma, lienHeHuy: '090', lyDo });
+    assert.equal(saiLienHe.status, 400);
+    assert.match(saiLienHe.text, /action="\/tra-cuu\/yeu-cau-huy"/);
+    assert.match(saiLienHe.text, /name="lienHeHuy"\s+value="090"/);
+    assert.match(saiLienHe.text, /id="loi-lienHeHuy">Vui lòng nhập số điện thoại 10 số hoặc email hợp lệ/);
+    assert.doesNotMatch(saiLienHe.text, new RegExp(`Đặt chỗ ${ma}`));
+    assert.equal(mail.thuDaGui.length, truoc);
+
+    const guiLai = await api.post(yeuCau).type('form').send({ maDatCho: ma, lienHeHuy: phone, lyDo });
+    assert.equal(guiLai.status, 303);
+    assert.equal(mail.thuDaGui.length, truoc + 1);
+  });
+});
+
 test('K08 vang lai: email, GET an toan, CSRF, huy dong thoi, hoan 90% va giai phong ghe', async () => {
   await voiDon({}, async ({ ma, id, chuyenId }) => {
     const tra = await api.post('/tra-cuu').type('form').send({ maDatCho: ma, lienHe: phone });
