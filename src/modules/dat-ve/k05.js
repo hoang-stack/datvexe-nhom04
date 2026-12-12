@@ -176,40 +176,7 @@ async function luuThongTinK05(ma, phien, body) {
     kiemTraQuyen(datCho, phien);
     kiemTraConHan(datCho);
 
-    const diemRows = await layDiemDungCuaChuyen(datCho.chuyenId);
-
-    const don = diemRows.find(x => x.id === duLieu.diemDonId);
-    const tra = diemRows.find(x => x.id === duLieu.diemTraId);
-
-    if (
-      !don || !tra ||
-      !['don', 'ca_hai'].includes(don.loai) ||
-      !['tra', 'ca_hai'].includes(tra.loai) ||
-      don.thuTu >= tra.thuTu
-    ) {
-      throw new AppError(
-        400, 'DIEM_DUNG_KHONG_HOP_LE',
-        'Điểm đón/trả phải thuộc chuyến và đúng thứ tự.'
-      );
-    }
-
-    await client.query(
-      `UPDATE dat_cho
-       SET ho_ten = $2,
-           so_dien_thoai = $3,
-           email = $4,
-           diem_don_id = $5,
-           diem_tra_id = $6
-       WHERE id = $1`,
-      [
-        datCho.id,
-        duLieu.hoTen,
-        duLieu.soDienThoai,
-        duLieu.email,
-        duLieu.diemDonId,
-        duLieu.diemTraId,
-      ]
-    );
+    await capNhatThongTinK05(client, datCho, duLieu);
 
     return {
       maDatCho: ma,
@@ -220,4 +187,43 @@ async function luuThongTinK05(ma, phien, body) {
   });
 }
 
-module.exports = { layThongTinK05, luuThongTinK05 };
+// Caller phải kiểm tra quyền, khóa chuyến/đơn và kiểm tra còn hạn trước khi gọi.
+async function capNhatThongTinK05(client, datCho, duLieu) {
+  const diemRows = await layDiemDungCuaChuyen(datCho.chuyenId);
+
+  const don = diemRows.find(x => x.id === duLieu.diemDonId);
+  const tra = diemRows.find(x => x.id === duLieu.diemTraId);
+
+  if (
+    !don || !tra ||
+    !['don', 'ca_hai'].includes(don.loai) ||
+    !['tra', 'ca_hai'].includes(tra.loai) ||
+    don.thuTu >= tra.thuTu
+  ) {
+    throw new AppError(
+      400, 'DIEM_DUNG_KHONG_HOP_LE',
+      'Điểm đón/trả phải thuộc chuyến và đúng thứ tự.'
+    );
+  }
+
+  await client.query(
+    `UPDATE dat_cho
+     SET ho_ten = $2,
+         so_dien_thoai = $3,
+         email = $4,
+         diem_don_id = $5,
+         diem_tra_id = $6
+     WHERE id = $1`,
+    [
+      datCho.id,
+      duLieu.hoTen,
+      duLieu.soDienThoai,
+      duLieu.email,
+      duLieu.diemDonId,
+      duLieu.diemTraId,
+    ]
+  );
+
+}
+
+module.exports = { layThongTinK05, luuThongTinK05, capNhatThongTinK05 };

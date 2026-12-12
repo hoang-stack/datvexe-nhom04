@@ -8,6 +8,7 @@ const xuLy = require('./xu-ly');
 // Module dat-ve (Thịnh): K04-K08
 
 const router = Router();
+router.use(require('./api-dat-cho'));
 
 router.get('/dat-ve/:chuyenId/chon-ghe', xuLy.trangChonGhe);
 router.get('/api/chuyen/:id/ghe', xuLy.apiTrangThaiGhe);
