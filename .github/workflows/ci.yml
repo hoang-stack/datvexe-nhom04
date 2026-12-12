@@ -38,6 +38,11 @@ jobs:
       - run: npm run ai:dong-bo -- --kiem-tra
       - run: npm test
       - run: npm run build:css
+      - name: DBP SQL example and Postman real session (temporary integration)
+        run: |
+          docker exec -i ${{ job.services.db.id }} psql -U datvexe -d datvexe_test -v ON_ERROR_STOP=1 < docs/ltcsdl/dat-cho-minh-hoa.sql
+          npm install --prefix "$RUNNER_TEMP/dbp-newman" --no-save newman@6.2.1
+          NEWMAN_MODULE="$RUNNER_TEMP/dbp-newman/node_modules/newman" node scripts/kiem-tra-dbp-dat-cho-postman.js
 
   docker:
     runs-on: ubuntu-latest
