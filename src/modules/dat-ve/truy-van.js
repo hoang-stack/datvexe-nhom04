@@ -75,6 +75,11 @@ async function layTrangThaiGhe(chuyenId) {
 }
 
 async function giuGhe(chuyenId, danhSachGhe, nguoiDungId = null) {
+  return db.giaoDich(client => giuGheTrongGiaoDich(client, chuyenId, danhSachGhe, nguoiDungId));
+}
+
+// Dùng trong một giao dịch do caller sở hữu, để REST tạo đơn kèm thông tin nguyên tử.
+async function giuGheTrongGiaoDich(client, chuyenId, danhSachGhe, nguoiDungId = null) {
   const id = kiemTraChuyenId(chuyenId);
 
   if (!Array.isArray(danhSachGhe) ||
@@ -107,115 +112,113 @@ async function giuGhe(chuyenId, danhSachGhe, nguoiDungId = null) {
   }
 
   try {
-    return await db.giaoDich(async client => {
-      // Mọi yêu cầu giữ ghế của cùng chuyến phải chờ khóa này.
-      const chuyen = await khoaChuyen(client, id);
-      if (!chuyen) {
-        throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN',
-          'Không tìm thấy chuyến xe.');
-      }
+    // Mọi yêu cầu giữ ghế của cùng chuyến phải chờ khóa này.
+    const chuyen = await khoaChuyen(client, id);
+    if (!chuyen) {
+      throw new AppError(404, 'KHONG_TIM_THAY_CHUYEN',
+        'Không tìm thấy chuyến xe.');
+    }
 
-      if (
-        chuyen.trangThai !== 'active' ||
-        new Date(chuyen.gioKhoiHanh).getTime() <= Date.now()) {
-        throw new AppError(
-          409,
-          'CHUYEN_KHONG_NHAN_DAT',
-          'Chuyến xe hiện không nhận đặt vé.');
-      }
+    if (
+      chuyen.trangThai !== 'active' ||
+      new Date(chuyen.gioKhoiHanh).getTime() <= Date.now()) {
+      throw new AppError(
+        409,
+        'CHUYEN_KHONG_NHAN_DAT',
+        'Chuyến xe hiện không nhận đặt vé.');
+    }
 
-      const giaVe = Number(chuyen.giaVe);
-      if (!Number.isSafeInteger(giaVe) || giaVe <= 0) {
-        throw new AppError(503, 'GIA_VE_KHONG_HOP_LE',
-          'Giá vé chưa hợp lệ.');
-      }
+    const giaVe = Number(chuyen.giaVe);
+    if (!Number.isSafeInteger(giaVe) || giaVe <= 0) {
+      throw new AppError(503, 'GIA_VE_KHONG_HOP_LE',
+        'Giá vé chưa hợp lệ.');
+    }
 
-      const soDo = await laySoDoGheCuaXe(chuyen.xeId);
-      if (!soDo) {
-        throw new AppError(503, 'CHUA_CO_SO_DO_GHE',
-          'Chuyến chưa có sơ đồ ghế.');
-      }
+    const soDo = await laySoDoGheCuaXe(chuyen.xeId);
+    if (!soDo) {
+      throw new AppError(503, 'CHUA_CO_SO_DO_GHE',
+        'Chuyến chưa có sơ đồ ghế.');
+    }
 
-      const gheHopLe = new Set(
-        soDo.viTri.map(x => x.maGhe)
-      );
+    const gheHopLe = new Set(
+      soDo.viTri.map(x => x.maGhe)
+    );
 
-      if (ghe.some(x => !gheHopLe.has(x))) {
-        throw new AppError(400, 'GHE_KHONG_TON_TAI',
-          'Có ghế không thuộc sơ đồ xe.');
-      }
+    if (ghe.some(x => !gheHopLe.has(x))) {
+      throw new AppError(400, 'GHE_KHONG_TON_TAI',
+        'Có ghế không thuộc sơ đồ xe.');
+    }
 
-      // Giải phóng các vé pending đã quá thời hạn.
-      // Phải cập nhật VE trước để giải phóng unique index.
+    // Giải phóng các vé pending đã quá thời hạn.
+    // Phải cập nhật VE trước để giải phóng unique index.
+    await client.query(
+      `UPDATE ve v
+       SET trang_thai = 'expired'
+       FROM dat_cho d
+       WHERE v.dat_cho_id = d.id
+         AND d.chuyen_id = $1
+         AND d.trang_thai = 'pending'
+         AND d.giu_den <= NOW()
+         AND v.trang_thai = 'pending'`,
+      [id]
+    );
+
+    await client.query(
+      `UPDATE dat_cho
+       SET trang_thai = 'expired'
+       WHERE chuyen_id = $1
+         AND trang_thai = 'pending'
+         AND giu_den <= NOW()`,
+      [id]
+    );
+
+    const { rows: daChiem } = await client.query(
+      `SELECT ma_ghe FROM ve
+       WHERE chuyen_id = $1
+         AND ma_ghe = ANY($2::text[])
+         AND trang_thai IN ('pending', 'paid', 'checked_in')`,
+      [id, ghe]
+    );
+
+    if (daChiem.length > 0) {
+      throw new AppError(409, 'GHE_DA_DUOC_GIU',
+        'Một hoặc nhiều ghế đã được giữ hoặc bán.');
+    }
+
+    const maDatCho = crypto.randomBytes(4)
+      .toString('hex').toUpperCase();
+
+    const { rows: datChoRows } = await client.query(
+      `INSERT INTO dat_cho
+       (ma_dat_cho, chuyen_id, nguoi_dung_id,
+        tong_tien, trang_thai, giu_den)
+       VALUES
+       ($1, $2, $3, $4, 'pending',
+        NOW() + INTERVAL '10 minutes')
+       RETURNING id, giu_den`,
+      [maDatCho, id, userId, giaVe * ghe.length]
+    );
+
+    const datCho = datChoRows[0];
+
+    for (const maGhe of ghe) {
       await client.query(
-        `UPDATE ve v
-         SET trang_thai = 'expired'
-         FROM dat_cho d
-         WHERE v.dat_cho_id = d.id
-           AND d.chuyen_id = $1
-           AND d.trang_thai = 'pending'
-           AND d.giu_den <= NOW()
-           AND v.trang_thai = 'pending'`,
-        [id]
+        `INSERT INTO ve
+         (dat_cho_id, chuyen_id, ma_ghe, gia, trang_thai)
+         VALUES ($1, $2, $3, $4, 'pending')`,
+        [datCho.id, id, maGhe, giaVe]
       );
+    }
 
-      await client.query(
-        `UPDATE dat_cho
-         SET trang_thai = 'expired'
-         WHERE chuyen_id = $1
-           AND trang_thai = 'pending'
-           AND giu_den <= NOW()`,
-        [id]
-      );
-
-      const { rows: daChiem } = await client.query(
-        `SELECT ma_ghe FROM ve
-         WHERE chuyen_id = $1
-           AND ma_ghe = ANY($2::text[])
-           AND trang_thai IN ('pending', 'paid', 'checked_in')`,
-        [id, ghe]
-      );
-
-      if (daChiem.length > 0) {
-        throw new AppError(409, 'GHE_DA_DUOC_GIU',
-          'Một hoặc nhiều ghế đã được giữ hoặc bán.');
-      }
-
-      const maDatCho = crypto.randomBytes(4)
-        .toString('hex').toUpperCase();
-
-      const { rows: datChoRows } = await client.query(
-        `INSERT INTO dat_cho
-         (ma_dat_cho, chuyen_id, nguoi_dung_id,
-          tong_tien, trang_thai, giu_den)
-         VALUES
-         ($1, $2, $3, $4, 'pending',
-          NOW() + INTERVAL '10 minutes')
-         RETURNING id, giu_den`,
-        [maDatCho, id, userId, giaVe * ghe.length]
-      );
-
-      const datCho = datChoRows[0];
-
-      for (const maGhe of ghe) {
-        await client.query(
-          `INSERT INTO ve
-           (dat_cho_id, chuyen_id, ma_ghe, gia, trang_thai)
-           VALUES ($1, $2, $3, $4, 'pending')`,
-          [datCho.id, id, maGhe, giaVe]
-        );
-      }
-
-      return {
-        maDatCho,
-        chuyenId: id,
-        ghe,
-        tongTien: giaVe * ghe.length,
-        trangThai: 'pending',
-        giuDen: datCho.giu_den,
-        soPhutGiu: PHUT_GIU_GHE,
-      };
-    });
+    return {
+      maDatCho,
+      chuyenId: id,
+      ghe,
+      tongTien: giaVe * ghe.length,
+      trangThai: 'pending',
+      giuDen: datCho.giu_den,
+      soPhutGiu: PHUT_GIU_GHE,
+    };
   } catch (err) {
     // PostgreSQL: unique_violation.
     // Bao gồm xung đột ghế và va chạm mã đặt chỗ.
@@ -227,4 +230,4 @@ async function giuGhe(chuyenId, danhSachGhe, nguoiDungId = null) {
   }
 }
 
-module.exports = { layTrangThaiGhe, giuGhe };
+module.exports = { layTrangThaiGhe, giuGhe, giuGheTrongGiaoDich };
