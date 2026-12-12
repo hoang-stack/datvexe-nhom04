@@ -18,6 +18,8 @@ const ngay = z.string().regex(/^(?!0000)\d{4}-\d{2}-\d{2}$/).refine(v => {
 }, 'Ngày không hợp lệ.');
 const schemaLoc = z.object({
   ma: z.string().trim().max(8).optional(),
+  q: z.string().trim().max(8).optional(),
+  sapXep: z.enum(['moi-nhat', 'cu-nhat']).default('moi-nhat'),
   chuyenId: idQuery.optional(),
   ngay: ngay.optional(),
   trangThai: z.enum(['pending','paid','cancelled','expired','checked_in']).optional(),
@@ -55,7 +57,8 @@ function kiemTraMaVaBody(schema) {
 }
 
 router.get(GOC, quanTri, kiemTraJson(schemaLoc, 'query'), async (req,res) => {
-  const { trang, moiTrang, ...loc } = req.duLieu;
+  const { trang, moiTrang, q, ma, ...loc } = req.duLieu;
+  loc.ma = q ?? ma;
   const { tong } = await danhSachDatCho(loc, { limit: 0 });
   const pt = phanTrang({ tong, trang, moiTrang });
   const { ds } = await danhSachDatCho(loc, { limit: pt.limit, offset: pt.offset });
