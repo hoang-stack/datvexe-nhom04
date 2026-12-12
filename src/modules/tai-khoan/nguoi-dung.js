@@ -60,28 +60,49 @@ async function duLieuThem() {
 
 const formThem = async (req, res) => res.render(VIEW_THEM, await duLieuThem());
 
-async function them(req, res) {
-  const { email, hoTen } = req.duLieu;
+const loiMoiNhanVien = {
+  nguoi_dung_email_key: {
+    status: 409,
+    ma: 'EMAIL_DA_DUNG',
+    truong: 'email',
+    thongBao: 'Email này đã được sử dụng',
+  },
+  nguoi_dung_ben_xe_id_fkey: {
+    status: 400,
+    ma: 'BEN_XE_KHONG_HOP_LE',
+    truong: 'benXeId',
+    thongBao: 'Bến xe không tồn tại',
+  },
+};
+
+async function moiNhanVien(duLieu, quanTriId) {
+  const { email, hoTen } = duLieu;
   const matKhauBam = await bcrypt.hash(randomBytes(32).toString('base64url'), 10);
-  let thuMoi;
+  const { hoSo, token } = await truyVan.taoNhanVien({ ...duLieu, matKhauBam }, quanTriId);
   try {
-    thuMoi = await truyVan.taoNhanVien({ ...req.duLieu, matKhauBam });
+    await guiLinkDatLai({ email, hoTen, token }, true);
+    return { hoSo, daGuiThu: true };
+  } catch {
+    return { hoSo, daGuiThu: false };
+  }
+}
+
+async function them(req, res) {
+  let ketQua;
+  try {
+    ketQua = await moiNhanVien(req.duLieu);
   } catch (loi) {
-    const loiForm = {
-      nguoi_dung_email_key: { email: 'Email này đã được sử dụng' },
-      nguoi_dung_ben_xe_id_fkey: { benXeId: 'Bến xe không tồn tại' },
-    }[loi.constraint];
+    const loiForm = loiMoiNhanVien[loi.constraint];
     if (!loiForm) throw loi;
-    return res.status(loi.code === '23505' ? 409 : 400).render(VIEW_THEM, {
+    return res.status(loiForm.status).render(VIEW_THEM, {
       ...(await duLieuThem()),
       duLieu: req.body,
-      loi: loiForm,
+      loi: { [loiForm.truong]: loiForm.thongBao },
     });
   }
-  try {
-    await guiLinkDatLai({ email, hoTen, token: thuMoi.token }, true);
+  if (ketQua.daGuiThu) {
     req.thongBao('thanh-cong', 'Đã tạo tài khoản và gửi email mời nhân viên đặt mật khẩu');
-  } catch {
+  } else {
     req.thongBao(
       'canh-bao',
       'Đã tạo tài khoản. Gửi thư chưa thành công, nhân viên có thể dùng chức năng Quên mật khẩu',
@@ -108,4 +129,13 @@ async function capNhat(req, res) {
   return res.json({ thanhCong: true });
 }
 
-module.exports = { VIEW_THEM, trangDanhSach, duLieuThem, formThem, them, capNhat };
+module.exports = {
+  VIEW_THEM,
+  trangDanhSach,
+  duLieuThem,
+  formThem,
+  them,
+  capNhat,
+  moiNhanVien,
+  loiMoiNhanVien,
+};

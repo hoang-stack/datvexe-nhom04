@@ -6,6 +6,7 @@
 const bcrypt = require('bcryptjs');
 const cauHinh = require('../../cau-hinh');
 const { guiMailTheoMau } = require('../../lib/mail');
+const AppError = require('../../lib/AppError');
 const truyVan = require('./truy-van');
 const { taoPhienMoi, thongTinPhien, THONG_BAO_BI_KHOA } = require('./phan-quyen');
 
@@ -59,46 +60,87 @@ const baoLoi = (req, res, status, them) =>
     .status(status)
     .render(VIEW_DANG_NHAP, duLieuTrang(req, { duLieu: { email: req.body.email }, ...them }));
 
-/** T03: POST /dang-nhap */
-async function dangNhap(req, res) {
-  const { email, matKhau } = req.duLieu;
+const loiKhoaTam = (phut) => ({
+  status: 429,
+  ma: 'TAI_KHOAN_TAM_KHOA',
+  thongBao: `Tài khoản tạm khóa. Vui lòng thử lại sau ${phut} phút`,
+  phut,
+});
+
+/** Kiểm tra thông tin đăng nhập dùng chung cho Web và API. */
+async function kiemTraDangNhap({ email, matKhau }) {
   const taiKhoan = await truyVan.timTheoEmail(email);
 
-  // QT09: đang khóa tạm thì không thử mật khẩu (kể cả đúng), không đếm thêm
-  if (taiKhoan?.phutKhoaConLai) {
-    return baoLoi(req, res, 429, { khoaTam: { phut: taiKhoan.phutKhoaConLai } });
-  }
+  // QT09: đang khóa tạm thì không thử mật khẩu (kể cả đúng), không đếm thêm.
+  if (taiKhoan?.phutKhoaConLai) return { loi: loiKhoaTam(taiKhoan.phutKhoaConLai) };
 
   const dungMatKhau = await bcrypt.compare(matKhau, taiKhoan?.matKhauBam ?? BAM_GIA);
   if (!taiKhoan || !dungMatKhau) {
     if (taiKhoan) {
       const { phutKhoaConLai } = await truyVan.ghiSaiMatKhau(taiKhoan.id);
-      if (phutKhoaConLai) return baoLoi(req, res, 429, { khoaTam: { phut: phutKhoaConLai } });
+      if (phutKhoaConLai) return { loi: loiKhoaTam(phutKhoaConLai) };
     }
-    return baoLoi(req, res, 400, { loi: { _chung: SAI_EMAIL_HOAC_MAT_KHAU } });
+    return {
+      loi: { status: 401, ma: 'SAI_THONG_TIN_DANG_NHAP', thongBao: SAI_EMAIL_HOAC_MAT_KHAU },
+    };
   }
 
-  // Đúng mật khẩu: số lần sai về 0 trước, rồi mới xét khóa và xác thực email
+  // Đúng mật khẩu: số lần sai về 0 trước, rồi mới xét khóa và xác thực email.
   await truyVan.xoaDemSai(taiKhoan.id);
 
-  // QT11: chỉ báo "bị khóa" khi đã nhập đúng mật khẩu, để người lạ không dò được tài khoản nào bị khóa
+  // QT11: chỉ báo khóa hoặc chưa xác thực sau khi kiểm tra đúng mật khẩu.
   if (taiKhoan.trangThai !== 'hoat_dong') {
-    return baoLoi(req, res, 403, { loi: { _chung: THONG_BAO_BI_KHOA } });
+    return { loi: { status: 403, ma: 'TAI_KHOAN_BI_KHOA', thongBao: THONG_BAO_BI_KHOA } };
   }
-  // QT08 (cách B, theo đề): khách hàng phải xác thực email rồi mới đăng nhập được.
-  // Đã nhập đúng mật khẩu nên ghi nhớ tài khoản trong phiên, để nút "Gửi lại email xác thực" biết gửi cho ai.
   if (!taiKhoan.daXacThucEmail) {
-    req.session.choXacThuc = { id: taiKhoan.id, email: taiKhoan.email };
-    return baoLoi(req, res, 403, { chuaXacThuc: CHUA_XAC_THUC });
+    return {
+      loi: { status: 403, ma: 'EMAIL_CHUA_XAC_THUC', thongBao: CHUA_XAC_THUC },
+      choXacThuc: { id: taiKhoan.id, email: taiKhoan.email },
+    };
   }
+  return { taiKhoan };
+}
 
-  // QT13: tạo phiên mới (đổi mã phiên) để chống chiếm phiên, rồi mới gắn người dùng
-  const tiep = duongDanNoiBo(req.body.tiep);
+/** QT13: đổi mã phiên trước khi gắn người dùng. */
+async function moPhienDangNhap(req, taiKhoan) {
   await taoPhienMoi(req);
   req.session.nguoiDung = thongTinPhien(taiKhoan);
   req.session.phienBanMatKhau = taiKhoan.phienBanMatKhau;
+}
+
+/** T03: POST /dang-nhap */
+async function dangNhap(req, res) {
+  const { loi, taiKhoan, choXacThuc } = await kiemTraDangNhap(req.duLieu);
+  if (choXacThuc) {
+    // Phiên Web cần tài khoản này cho nút "Gửi lại email xác thực".
+    req.session.choXacThuc = choXacThuc;
+    return baoLoi(req, res, loi.status, { chuaXacThuc: loi.thongBao });
+  }
+  if (loi?.phut) return baoLoi(req, res, loi.status, { khoaTam: { phut: loi.phut } });
+  if (loi) {
+    return baoLoi(req, res, loi.status === 401 ? 400 : loi.status, {
+      loi: { _chung: loi.thongBao },
+    });
+  }
+
+  const tiep = duongDanNoiBo(req.body.tiep);
+  await moPhienDangNhap(req, taiKhoan);
   req.thongBao('thanh-cong', `Xin chào ${taiKhoan.hoTen}`);
   return res.redirect(tiep ?? trangMacDinh(taiKhoan.vaiTro));
+}
+
+async function dangNhapApi(req, res) {
+  const { loi, taiKhoan } = await kiemTraDangNhap(req.duLieu);
+  if (loi) throw new AppError(loi.status, loi.ma, loi.thongBao);
+
+  await moPhienDangNhap(req, taiKhoan);
+  const { id, hoTen, vaiTro, benXeId } = req.session.nguoiDung;
+  return res.json({ duLieu: { id, hoTen, vaiTro, benXeId } });
+}
+
+async function dangXuatApi(req, res) {
+  await taoPhienMoi(req);
+  return res.status(204).end();
 }
 
 /** T03: POST /dang-xuat (form trong menu của layout khách và layout quản trị) */
@@ -251,7 +293,9 @@ async function xacThucEmail(req, res) {
 module.exports = {
   formDangNhap,
   dangNhap,
+  dangNhapApi,
   dangXuat,
+  dangXuatApi,
   duLieuForm,
   duongDanNoiBo,
   trangMacDinh,

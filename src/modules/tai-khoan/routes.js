@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const { z } = require('zod');
+const AppError = require('../../lib/AppError');
 const { kiemTraForm, kiemTraJson } = require('../../middlewares/kiem-tra');
 const { taoGioiHan } = require('./bao-mat');
 const xuLy = require('./xu-ly');
@@ -12,6 +13,8 @@ const { canDangNhap, canVaiTro } = require('./phan-quyen');
 // Module tai-khoan (Hoàng): T01-T06, Q11
 
 const router = Router();
+
+const API_XAC_THUC = '/api/xac-thuc';
 
 const schemaDangNhap = z.object({
   email: z.string().trim().min(1, 'Vui lòng nhập email').pipe(z.email('Email không hợp lệ')),
@@ -63,18 +66,21 @@ const schemaHoSo = z.object({ hoTen: oHoTen, soDienThoai: oSoDienThoai });
 const schemaDangKy = matKhauKhop(schemaHoSo.extend({ email: oEmail, ...schemaMatKhau.shape }));
 const schemaKiemTraEmail = z.object({ email: oEmail });
 
-// Giới hạn theo IP (số liệu trong bản phân tích): đăng nhập 10 lần / 15 phút.
-// Chỉ đếm lần gửi form, không đếm lần mở trang.
+// Dùng chung giới hạn theo IP cho form Web và API: 10 lần gửi / 15 phút.
+const QUA_NHIEU_LAN_THU = 'Bạn thử đăng nhập quá nhiều lần, vui lòng đợi 15 phút rồi thử lại';
 const gioiHanDangNhap = taoGioiHan({
   phut: 15,
   soLan: 10,
-  thongBao: 'Bạn thử đăng nhập quá nhiều lần, vui lòng đợi 15 phút rồi thử lại',
-  khiVuot: (req, res) =>
-    res.status(429).render('tai-khoan/views/dang-nhap', {
+  khiVuot: (req, res, next) => {
+    if (req.route.path !== '/dang-nhap') {
+      return next(new AppError(429, 'QUA_NHIEU_YEU_CAU', QUA_NHIEU_LAN_THU));
+    }
+    return res.status(429).render('tai-khoan/views/dang-nhap', {
       ...xuLy.duLieuForm(req),
       duLieu: { email: req.body?.email },
-      loi: { _chung: 'Bạn thử đăng nhập quá nhiều lần, vui lòng đợi 15 phút rồi thử lại' },
-    }),
+      loi: { _chung: QUA_NHIEU_LAN_THU },
+    });
+  },
 });
 
 // Đăng ký và gửi lại email xác thực đều gửi thư, nên chung một bộ đếm 10 lần / giờ / IP, để không ai
@@ -116,6 +122,21 @@ router.post(
   xuLy.dangNhap,
 );
 router.post('/dang-xuat', xuLy.dangXuat);
+router.use(API_XAC_THUC, (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+router.get(`${API_XAC_THUC}/csrf`, (req, res) =>
+  res.json({ duLieu: { csrfToken: res.locals.csrfToken } }),
+);
+router.post(
+  `${API_XAC_THUC}/dang-nhap`,
+  gioiHanDangNhap,
+  kiemTraJson(schemaDangNhap),
+  xuLy.dangNhapApi,
+);
+router.post(`${API_XAC_THUC}/dang-xuat`, canDangNhap, xuLy.dangXuatApi);
+
 const gioiHanQuen = taoGioiHan({
   phut: 15,
   soLan: 5,
@@ -203,19 +224,30 @@ const schemaLocNguoiDung = z.object({
   trang: z.coerce.number().int().positive().catch(1),
 });
 const schemaNhanVien = schemaHoSo.extend({ email: oEmail, benXeId: oBenXe });
-const schemaVaiTro = z
-  .object({
-    vaiTro: oVaiTro,
-    benXeId: z.preprocess((id) => (id === '' ? null : id), oBenXe.nullish()),
-  })
-  .refine(({ vaiTro, benXeId }) => vaiTro !== 'nhan_vien' || Number.isInteger(benXeId), {
-    message: 'Vui lòng chọn bến xe cho nhân viên',
-    path: ['benXeId'],
-  })
-  .transform((data) => ({
-    ...data,
-    benXeId: data.vaiTro === 'nhan_vien' ? data.benXeId : null,
-  }));
+const truongVaiTro = {
+  vaiTro: oVaiTro,
+  benXeId: z.preprocess((id) => (id === '' ? null : id), oBenXe.nullish()),
+};
+const kiemTraVaiTro = (schema) =>
+  schema
+    .refine(({ vaiTro, benXeId }) => vaiTro !== 'nhan_vien' || Number.isInteger(benXeId), {
+      message: 'Vui lòng chọn bến xe cho nhân viên',
+      path: ['benXeId'],
+    })
+    .transform((data) => ({
+      ...data,
+      benXeId: data.vaiTro === 'nhan_vien' ? data.benXeId : null,
+    }));
+const schemaVaiTro = kiemTraVaiTro(z.object(truongVaiTro));
+const apiNguoiDung = require('./api-nguoi-dung');
+router.use(
+  apiNguoiDung({
+    oVaiTro,
+    oTrangThai,
+    schemaNhanVien,
+    schemaVaiTro: kiemTraVaiTro(z.object({ ...truongVaiTro, trangThai: oTrangThai })),
+  }),
+);
 const chiQuanTri = canVaiTro('quan_tri');
 router.get(
   '/quan-tri/nguoi-dung',
