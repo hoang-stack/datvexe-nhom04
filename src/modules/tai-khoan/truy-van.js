@@ -318,38 +318,59 @@ async function demNguoiDung({ q, vaiTro, trangThai }) {
   return tong;
 }
 
-async function danhSachNguoiDung({ q, vaiTro, trangThai }, { limit, offset }) {
+const COT_HO_SO_QUAN_TRI = `${COT_PHIEN}, so_dien_thoai AS "soDienThoai",
+  trang_thai AS "trangThai", da_xac_thuc_email AS "daXacThucEmail"`;
+
+async function danhSachNguoiDung({ q, vaiTro, trangThai, sapXep }, { limit, offset }) {
+  const thuTu = sapXep === 'cu-nhat' ? 'ASC' : 'DESC';
   const { rows } = await db.query(
-    `SELECT ${COT_PHIEN}, trang_thai AS "trangThai", da_xac_thuc_email AS "daXacThucEmail"
-       FROM nguoi_dung ${DIEU_KIEN_NGUOI_DUNG} ORDER BY tao_luc DESC, id DESC LIMIT $4 OFFSET $5`,
+    `SELECT ${COT_HO_SO_QUAN_TRI}
+       FROM nguoi_dung ${DIEU_KIEN_NGUOI_DUNG}
+       ORDER BY tao_luc ${thuTu}, id ${thuTu} LIMIT $4 OFFSET $5`,
     [q, vaiTro, trangThai, limit, offset],
   );
   return rows;
 }
 
-const taoNhanVien = ({ hoTen, email, soDienThoai, benXeId, matKhauBam }) =>
+async function chiTietNguoiDung(id) {
+  const {
+    rows: [hoSo],
+  } = await db.query(`SELECT ${COT_HO_SO_QUAN_TRI} FROM nguoi_dung WHERE id = $1`, [id]);
+  if (!hoSo) throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy người dùng');
+  return hoSo;
+}
+
+const taoNhanVien = ({ hoTen, email, soDienThoai, benXeId, matKhauBam }, quanTriId) =>
   db.giaoDich(async (client) => {
+    if (quanTriId !== undefined) await khoaNguoiDungQuanTri(client, quanTriId, quanTriId);
     const {
-      rows: [{ id }],
+      rows: [hoSo],
     } = await client.query(
       `INSERT INTO nguoi_dung (ho_ten, email, so_dien_thoai, ben_xe_id, mat_khau_bam, vai_tro)
-       VALUES ($1, $2, $3, $4, $5, 'nhan_vien') RETURNING id`,
+       VALUES ($1, $2, $3, $4, $5, 'nhan_vien') RETURNING ${COT_HO_SO_QUAN_TRI}`,
       [hoTen, email, soDienThoai, benXeId, matKhauBam],
     );
-    return { token: await taoMaDatLai(client, id) };
+    return { hoSo, token: await taoMaDatLai(client, hoSo.id) };
   });
+
+async function khoaNguoiDungQuanTri(client, quanTriId, id) {
+  const { rows } = await client.query(
+    `SELECT id, vai_tro AS "vaiTro", trang_thai AS "trangThai"
+       FROM nguoi_dung WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`,
+    [quanTriId, id],
+  );
+  const quanTri = rows.find((taiKhoan) => taiKhoan.id === quanTriId);
+  if (quanTri?.vaiTro !== 'quan_tri' || quanTri.trangThai !== 'hoat_dong') {
+    throw new AppError(403, 'KHONG_CO_QUYEN', 'Bạn không có quyền quản lý người dùng');
+  }
+  if (!rows.some((taiKhoan) => taiKhoan.id === id)) {
+    throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy người dùng');
+  }
+}
 
 const capNhatNguoiDung = (quanTriId, id, { trangThai, vaiTro, benXeId }) =>
   db.giaoDich(async (client) => {
-    const { rows } = await client.query(
-      `SELECT id, vai_tro AS "vaiTro", trang_thai AS "trangThai"
-         FROM nguoi_dung WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`,
-      [quanTriId, id],
-    );
-    const quanTri = rows.find((taiKhoan) => taiKhoan.id === quanTriId);
-    if (quanTri?.vaiTro !== 'quan_tri' || quanTri.trangThai !== 'hoat_dong') {
-      throw new AppError(403, 'KHONG_CO_QUYEN', 'Bạn không có quyền quản lý người dùng');
-    }
+    await khoaNguoiDungQuanTri(client, quanTriId, id);
     if (quanTriId === id) {
       throw new AppError(
         403,
@@ -357,24 +378,28 @@ const capNhatNguoiDung = (quanTriId, id, { trangThai, vaiTro, benXeId }) =>
         'Bạn không thể tự khóa hoặc đổi vai trò của mình',
       );
     }
-    if (!rows.some((taiKhoan) => taiKhoan.id === id)) {
-      throw new AppError(404, 'KHONG_TIM_THAY', 'Không tìm thấy người dùng');
+    const {
+      rows: [hoSo],
+    } = await client.query(
+      `UPDATE nguoi_dung SET
+         trang_thai = COALESCE($2::varchar, trang_thai),
+         vai_tro = COALESCE($3::varchar, vai_tro),
+         ben_xe_id = CASE WHEN $3::varchar IS NULL THEN ben_xe_id ELSE $4::integer END,
+         phien_ban_mat_khau = phien_ban_mat_khau + CASE
+           WHEN $2::varchar = 'khoa' AND trang_thai <> 'khoa' THEN 1 ELSE 0 END
+       WHERE id = $1 RETURNING ${COT_HO_SO_QUAN_TRI}`,
+      [id, trangThai, vaiTro, benXeId],
+    );
+    return hoSo;
+  });
+
+const xoaNguoiDung = (quanTriId, id) =>
+  db.giaoDich(async (client) => {
+    await khoaNguoiDungQuanTri(client, quanTriId, id);
+    if (quanTriId === id) {
+      throw new AppError(403, 'KHONG_THE_TU_XOA', 'Bạn không thể tự xóa tài khoản của mình');
     }
-    if (trangThai) {
-      await client.query(
-        `UPDATE nguoi_dung SET trang_thai = $2::varchar,
-           phien_ban_mat_khau = phien_ban_mat_khau + CASE
-             WHEN $2::varchar = 'khoa' AND trang_thai <> 'khoa' THEN 1 ELSE 0 END
-         WHERE id = $1`,
-        [id, trangThai],
-      );
-    } else {
-      await client.query('UPDATE nguoi_dung SET vai_tro = $2, ben_xe_id = $3 WHERE id = $1', [
-        id,
-        vaiTro,
-        benXeId,
-      ]);
-    }
+    await client.query('DELETE FROM nguoi_dung WHERE id = $1', [id]);
   });
 
 module.exports = {
@@ -401,6 +426,8 @@ module.exports = {
   doiMatKhau,
   demNguoiDung,
   danhSachNguoiDung,
+  chiTietNguoiDung,
   taoNhanVien,
   capNhatNguoiDung,
+  xoaNguoiDung,
 };

@@ -224,19 +224,30 @@ const schemaLocNguoiDung = z.object({
   trang: z.coerce.number().int().positive().catch(1),
 });
 const schemaNhanVien = schemaHoSo.extend({ email: oEmail, benXeId: oBenXe });
-const schemaVaiTro = z
-  .object({
-    vaiTro: oVaiTro,
-    benXeId: z.preprocess((id) => (id === '' ? null : id), oBenXe.nullish()),
-  })
-  .refine(({ vaiTro, benXeId }) => vaiTro !== 'nhan_vien' || Number.isInteger(benXeId), {
-    message: 'Vui lòng chọn bến xe cho nhân viên',
-    path: ['benXeId'],
-  })
-  .transform((data) => ({
-    ...data,
-    benXeId: data.vaiTro === 'nhan_vien' ? data.benXeId : null,
-  }));
+const truongVaiTro = {
+  vaiTro: oVaiTro,
+  benXeId: z.preprocess((id) => (id === '' ? null : id), oBenXe.nullish()),
+};
+const kiemTraVaiTro = (schema) =>
+  schema
+    .refine(({ vaiTro, benXeId }) => vaiTro !== 'nhan_vien' || Number.isInteger(benXeId), {
+      message: 'Vui lòng chọn bến xe cho nhân viên',
+      path: ['benXeId'],
+    })
+    .transform((data) => ({
+      ...data,
+      benXeId: data.vaiTro === 'nhan_vien' ? data.benXeId : null,
+    }));
+const schemaVaiTro = kiemTraVaiTro(z.object(truongVaiTro));
+const apiNguoiDung = require('./api-nguoi-dung');
+router.use(
+  apiNguoiDung({
+    oVaiTro,
+    oTrangThai,
+    schemaNhanVien,
+    schemaVaiTro: kiemTraVaiTro(z.object({ ...truongVaiTro, trangThai: oTrangThai })),
+  }),
+);
 const chiQuanTri = canVaiTro('quan_tri');
 router.get(
   '/quan-tri/nguoi-dung',
