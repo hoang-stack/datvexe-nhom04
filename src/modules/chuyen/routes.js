@@ -135,4 +135,7 @@ router.post(
 router.post('/api/quan-tri/chuyen/:id/mo-ban', canVaiTro('quan_tri'), xuLy.apiMoBan);
 router.post('/api/quan-tri/chuyen/:id/den-noi', canVaiTro('quan_tri'), xuLy.apiDenNoi);
 
+// ---------- API REST chuyến xe (môn Cơ sở dữ liệu) ----------
+router.use(require('./api-chuyen'));
+
 module.exports = router;
