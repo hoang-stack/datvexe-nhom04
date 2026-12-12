@@ -127,3 +127,19 @@ test('GET lap-day-theo-tuyen: trả tỷ lệ lấp đầy từng tuyến và t�
   assert.equal(res.status, 400);
   assert.ok(res.body.loi.truong.sapXep);
 });
+
+test('Ngày năm 0000 (0000-01-01) bị chặn trả 400 DU_LIEU_KHONG_HOP_LE ở cả 3 API báo cáo', async () => {
+  const qt = await dangNhap('quan_tri');
+  for (const url of [URL_DOANH_THU, URL_VE_BAN, URL_LAP_DAY]) {
+    let res = await qt.get(url).query({ tuNgay: '0000-01-01', denNgay: '0000-01-10' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+    assert.ok(res.body.loi.truong.tuNgay);
+    assert.ok(res.body.loi.truong.denNgay);
+
+    res = await qt.get(url).query({ tuNgay: '0000-01-01' });
+    assert.equal(res.status, 400);
+    assert.equal(res.body.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+    assert.ok(res.body.loi.truong.tuNgay);
+  }
+});

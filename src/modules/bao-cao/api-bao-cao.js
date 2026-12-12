@@ -26,9 +26,10 @@ const ngayVietNam = (lechNgay = 0) =>
     new Date(Date.now() + lechNgay * 24 * 60 * 60 * 1000),
   );
 
-/** Kiểm tra chuỗi YYYY-MM-DD có phải ngày lịch thật không (loại 2026-02-30) */
+/** Kiểm tra chuỗi YYYY-MM-DD có phải ngày lịch thật không (loại năm 0000 và 2026-02-30) */
 function laNgayHopLe(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  if (Number(s.slice(0, 4)) < 1) return false;
   const d = new Date(`${s}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }

@@ -57,6 +57,12 @@ test('GET danh sách: lọc, sắp xếp, phân trang; tham số sai thì 400', 
   assert.ok(res.body.loi.truong.trang);
   assert.ok(res.body.loi.truong.trangThai);
   assert.ok(res.body.loi.truong.ngay);
+
+  // Năm 0000 không tồn tại trong PostgreSQL -> chặn từ bước kiểm tra (400, không phải 500)
+  res = await qt.get(GOC).query({ ngay: '0000-01-01' });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+  assert.ok(res.body.loi.truong.ngay);
 });
 
 test('GET chi tiết: có tuyến, xe và điểm dừng; id không có thì 404, id sai thì 400', async () => {
