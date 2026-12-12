@@ -683,7 +683,7 @@ test('T01 AJAX: kiểm tra email đã được dùng khi rời ô (không phân 
 });
 
 // Đặt cuối file: bộ đếm giới hạn dùng chung cả tiến trình test
-test('Giới hạn số lần gọi: gửi form đăng nhập quá 10 lần trong 15 phút thì báo 429', async () => {
+test('Giới hạn số lần gọi: form và API đăng nhập dùng chung 10 lượt trong 15 phút', async () => {
   const phien = taoPhien();
   const token = layCsrf((await phien.get('/dang-nhap')).text);
   const gui = () =>
@@ -699,6 +699,14 @@ test('Giới hạn số lần gọi: gửi form đăng nhập quá 10 lần tron
   assert.equal(res.status, 429);
   assert.match(res.text, /Bạn thử đăng nhập quá nhiều lần/);
   assert.ok(res.headers.ratelimit, 'có header RateLimit');
+
+  const resApi = await phien
+    .post('/api/xac-thuc/dang-nhap')
+    .set(...BAT_BAO_MAT)
+    .set('x-csrf-token', token)
+    .send({ email: 'khong-co-ai@datvexe.test', matKhau: 'SaiMatKhau1' });
+  assert.equal(resApi.status, 429);
+  assert.equal(resApi.body.loi.ma, 'QUA_NHIEU_YEU_CAU');
 });
 
 test('Giới hạn số lần gọi: AJAX kiểm tra email cần token CSRF và tối đa 30 lần trong 15 phút', async () => {

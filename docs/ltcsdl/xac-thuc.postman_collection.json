@@ -1,0 +1,785 @@
+{
+  "info": {
+    "name": "LTCSDL · Xác thực (Hoàng)",
+    "description": "Chạy theo thứ tự với Cookie Jar bật và CSDL demo đã seed. Đặt matKhauMau trong Postman trước khi chạy. Các URL dùng cùng một baseUrl.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "emailQuanTri",
+      "value": "quantri@datvexe.test"
+    },
+    {
+      "key": "matKhauMau",
+      "value": ""
+    },
+    {
+      "key": "csrfKhach",
+      "value": ""
+    },
+    {
+      "key": "csrfQuanTri",
+      "value": ""
+    },
+    {
+      "key": "csrfKhachMoi",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Lấy CSRF phiên khách",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const { csrfToken } = pm.response.json().duLieu;",
+              "pm.test(\"CSRF có giá trị\", () => pm.expect(csrfToken).to.be.a(\"string\").and.not.empty);",
+              "pm.test(\"Không cache token\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"csrfKhach\", csrfToken);"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/csrf"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"duLieu\": {\n    \"csrfToken\": \"token-cua-phien\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "02. Đăng nhập thiếu CSRF",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailQuanTri}}\",\n  \"matKhau\": \"{{matKhauMau}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Mã CSRF\", () => pm.expect(pm.response.json().loi.ma).to.eql(\"CSRF\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 403",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailQuanTri}}\",\n  \"matKhau\": \"{{matKhauMau}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"loi\": {\n    \"ma\": \"CSRF\",\n    \"thongBao\": \"Phiên làm việc đã hết hạn, vui lòng tải lại trang\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "03. Đăng nhập sai mật khẩu",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfKhach}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailQuanTri}}\",\n  \"matKhau\": \"mat-khau-sai-dung-test\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Mã SAI_THONG_TIN_DANG_NHAP\", () => pm.expect(pm.response.json().loi.ma).to.eql(\"SAI_THONG_TIN_DANG_NHAP\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 401",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfKhach}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailQuanTri}}\",\n  \"matKhau\": \"mat-khau-sai-dung-test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"loi\": {\n    \"ma\": \"SAI_THONG_TIN_DANG_NHAP\",\n    \"thongBao\": \"Email hoặc mật khẩu không đúng\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "04. Đăng nhập thiếu mật khẩu",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfKhach}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailQuanTri}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Mã DU_LIEU_KHONG_HOP_LE\", () => pm.expect(pm.response.json().loi.ma).to.eql(\"DU_LIEU_KHONG_HOP_LE\"));",
+              "pm.test(\"Báo lỗi trường mật khẩu\", () => pm.expect(pm.response.json().loi.truong.matKhau).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 400",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfKhach}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailQuanTri}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"Không hợp lệ: cần chuỗi, nhận undefined\",\n    \"truong\": {\n      \"matKhau\": \"Không hợp lệ: cần chuỗi, nhận undefined\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "05. Đăng nhập quản trị",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfKhach}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailQuanTri}}\",\n  \"matKhau\": \"{{matKhauMau}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const nguoiDung = pm.response.json().duLieu;",
+              "pm.test(\"Tài khoản quản trị\", () => pm.expect(nguoiDung.vaiTro).to.eql(\"quan_tri\"));",
+              "pm.test(\"Đúng các trường JSON của frontend\", () => pm.expect(nguoiDung).to.have.all.keys(\"id\", \"hoTen\", \"vaiTro\", \"benXeId\"));",
+              "pm.test(\"Cookie phiên HttpOnly\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/^datvexe\\.sid=.*; HttpOnly/));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfKhach}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailQuanTri}}\",\n  \"matKhau\": \"{{matKhauMau}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"duLieu\": {\n    \"id\": 1,\n    \"hoTen\": \"Quản trị viên\",\n    \"vaiTro\": \"quan_tri\",\n    \"benXeId\": null\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "06. Phiên quản trị gọi danh sách bến xe",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/ben-xe?tinhThanh=H%C3%A0%20N%E1%BB%99i&sapXep=ten"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Đọc được dữ liệu mẫu\", () => pm.expect(pm.response.json().duLieu).to.be.an(\"array\").and.not.empty);"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/ben-xe?tinhThanh=H%C3%A0%20N%E1%BB%99i&sapXep=ten"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"duLieu\": [],\n  \"phanTrang\": {\n    \"trang\": 1,\n    \"moiTrang\": 20,\n    \"tong\": 0,\n    \"tongTrang\": 1\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "07. Đăng xuất với CSRF của phiên trước đăng nhập",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfKhach}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-xuat"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"Mã CSRF\", () => pm.expect(pm.response.json().loi.ma).to.eql(\"CSRF\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 403",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfKhach}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-xuat"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"loi\": {\n    \"ma\": \"CSRF\",\n    \"thongBao\": \"Phiên làm việc đã hết hạn, vui lòng tải lại trang\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "08. Lấy CSRF sau đăng nhập",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const { csrfToken } = pm.response.json().duLieu;",
+              "pm.test(\"CSRF có giá trị\", () => pm.expect(csrfToken).to.be.a(\"string\").and.not.empty);",
+              "pm.test(\"Không cache token\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+              "pm.test(\"Token đã đổi\", () => pm.expect(csrfToken).not.to.eql(pm.collectionVariables.get(\"csrfKhach\")));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"csrfQuanTri\", csrfToken);"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/csrf"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"duLieu\": {\n    \"csrfToken\": \"token-cua-phien\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "09. Đăng xuất quản trị",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfQuanTri}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-xuat"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Body rỗng\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 204",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfQuanTri}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-xuat"
+          },
+          "status": "No Content",
+          "code": 204,
+          "header": [],
+          "body": ""
+        }
+      ]
+    },
+    {
+      "name": "10. Phiên đã đăng xuất gọi danh sách bến xe",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/ben-xe?tinhThanh=H%C3%A0%20N%E1%BB%99i&sapXep=ten"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Mã CHUA_DANG_NHAP\", () => pm.expect(pm.response.json().loi.ma).to.eql(\"CHUA_DANG_NHAP\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 401",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/ben-xe?tinhThanh=H%C3%A0%20N%E1%BB%99i&sapXep=ten"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"loi\": {\n    \"ma\": \"CHUA_DANG_NHAP\",\n    \"thongBao\": \"Bạn cần đăng nhập để tiếp tục\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "11. Lấy CSRF của phiên khách sau đăng xuất",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/csrf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const { csrfToken } = pm.response.json().duLieu;",
+              "pm.test(\"CSRF có giá trị\", () => pm.expect(csrfToken).to.be.a(\"string\").and.not.empty);",
+              "pm.test(\"Không cache token\", () => pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"));",
+              "pm.test(\"Token đã đổi\", () => pm.expect(csrfToken).not.to.eql(pm.collectionVariables.get(\"csrfQuanTri\")));",
+              "if (pm.response.code === 200) pm.collectionVariables.set(\"csrfKhachMoi\", csrfToken);"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/csrf"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"duLieu\": {\n    \"csrfToken\": \"token-cua-phien\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "12. Phiên khách đăng xuất với CSRF hợp lệ",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfKhachMoi}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/xac-thuc/dang-xuat"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Mã CHUA_DANG_NHAP\", () => pm.expect(pm.response.json().loi.ma).to.eql(\"CHUA_DANG_NHAP\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "Ví dụ 401",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfKhachMoi}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-xuat"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"loi\": {\n    \"ma\": \"CHUA_DANG_NHAP\",\n    \"thongBao\": \"Bạn cần đăng nhập để tiếp tục\"\n  }\n}"
+        }
+      ]
+    }
+  ]
+}
