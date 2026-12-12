@@ -1,0 +1,606 @@
+{
+  "info": {
+    "name": "Nhóm 04 · DBP API đặt chỗ (Thịnh)",
+    "description": "10 ca DC01–DC10, 5 API. Chạy trên CSDL demo/test có seed và API xác thực #43. Điền chuyenId, diemDonId, diemTraId theo SQL trong dat-cho.md; giữ Cookie Jar bật. Ca DC09 hủy đơn thử, giữ lịch sử, không xóa vật lý.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "emailQuanTri",
+      "value": "quantri@datvexe.test"
+    },
+    {
+      "key": "matKhauMau",
+      "value": ""
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "chuyenId",
+      "value": ""
+    },
+    {
+      "key": "diemDonId",
+      "value": ""
+    },
+    {
+      "key": "diemTraId",
+      "value": ""
+    },
+    {
+      "key": "maGhe",
+      "value": ""
+    },
+    {
+      "key": "giaVe",
+      "value": ""
+    },
+    {
+      "key": "maDatCho",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Chuẩn bị (không tính 10 ca)",
+      "item": [
+        {
+          "name": "0.1 GET CSRF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: token', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu.csrfToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('csrf',kq.duLieu.csrfToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/csrf"
+          }
+        },
+        {
+          "name": "0.2 Đăng nhập quản trị",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: quan_tri', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu.vaiTro).to.equal('quan_tri');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/dang-nhap",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{emailQuanTri}}\",\"matKhau\":\"{{matKhauMau}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "0.3 GET CSRF phiên mới",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: token moi', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu.csrfToken).to.be.a('string');",
+                  "  pm.collectionVariables.set('csrf',kq.duLieu.csrfToken);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/xac-thuc/csrf"
+          }
+        },
+        {
+          "name": "0.4 Chọn ghế trống của chuyến mẫu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: ghe trong', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.trangThaiChuyen).to.equal('active');",
+                  "  const g=kq.ghe.find(x=>x.trangThai==='trong');",
+                  "  pm.expect(g).to.be.an('object');",
+                  "  pm.collectionVariables.set('maGhe',g.maGhe);",
+                  "  pm.collectionVariables.set('giaVe',kq.giaVe);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chuyen/{{chuyenId}}/ghe"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. 10 ca nghiệp vụ",
+      "item": [
+        {
+          "name": "DC01 Danh sách (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: loc va phan trang', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.duLieu).to.have.length(1);",
+                  "  pm.expect(kq.duLieu[0].maDatCho).to.equal('DEMO4001');",
+                  "  pm.expect(kq.phanTrang.tong).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho?ma=DEMO4001&trang=1&moiTrang=20"
+          }
+        },
+        {
+          "name": "DC02 Danh sách năm 0000 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400: DU_LIEU_KHONG_HOP_LE', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(kq.loi.thongBao).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho?ngay=0000-01-01"
+          }
+        },
+        {
+          "name": "DC03 Chi tiết (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: ve, thanh toan, lich su', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  const d=kq.duLieu;",
+                  "  pm.expect(d.maDatCho).to.equal('DEMO4001');",
+                  "  pm.expect(d.tongTienVe).to.equal(d.tongTien);",
+                  "  pm.expect(d.ghe.length).to.be.above(0);",
+                  "  pm.expect(d.thanhToan.length).to.be.above(0);",
+                  "  pm.expect(d.lichSu).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho/DEMO4001"
+          }
+        },
+        {
+          "name": "DC04 Không tìm thấy (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404: KHONG_TIM_THAY_DAT_CHO', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.loi.ma).to.equal('KHONG_TIM_THAY_DAT_CHO');",
+                  "  pm.expect(kq.loi.thongBao).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho/ZZZZZZZZ"
+          }
+        },
+        {
+          "name": "DC05 Tạo đơn giữ ghế (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201: tao va trigger', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const kq = pm.response.json();",
+                  "  const d=kq.duLieu;",
+                  "  pm.expect(d.trangThai).to.equal('pending');",
+                  "  pm.expect(d.tongTien).to.equal(Number(pm.collectionVariables.get('giaVe')));",
+                  "  pm.expect(d.tongTienVe).to.equal(d.tongTien);",
+                  "  pm.expect(d.ghe[0].maGhe).to.equal(pm.collectionVariables.get('maGhe'));",
+                  "  pm.expect(d.lichSu[0].trangThai).to.equal('pending');",
+                  "  pm.expect(pm.response.headers.get('Location')).to.equal('/api/v1/dat-cho/'+d.maDatCho);",
+                  "  pm.collectionVariables.set('maDatCho',d.maDatCho);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"chuyenId\":{{chuyenId}},\"ghe\":[\"{{maGhe}}\"],\"hoTen\":\"Khach DBP Postman\",\"soDienThoai\":\"0900000441\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DC06 Tạo trùng ghế (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409: GHE_DA_DUOC_GIU', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.loi.ma).to.equal('GHE_DA_DUOC_GIU');",
+                  "  pm.expect(kq.loi.thongBao).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"chuyenId\":{{chuyenId}},\"ghe\":[\"{{maGhe}}\"],\"hoTen\":\"Khach DBP Postman\",\"soDienThoai\":\"0900000441\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DC07 Sửa liên hệ (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: sua, giu gia', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  const d=kq.duLieu;",
+                  "  pm.expect(d.maDatCho).to.equal(pm.collectionVariables.get('maDatCho'));",
+                  "  pm.expect(d.hoTen).to.equal('Khach DBP da sua');",
+                  "  pm.expect(d.tongTien).to.equal(Number(pm.collectionVariables.get('giaVe')));",
+                  "  pm.expect(d.trangThai).to.equal('pending');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"hoTen\":\"Khach DBP da sua\",\"soDienThoai\":\"0900000441\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DC08 Sửa số điện thoại sai (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400: DU_LIEU_KHONG_HOP_LE', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.loi.ma).to.equal('DU_LIEU_KHONG_HOP_LE');",
+                  "  pm.expect(kq.loi.thongBao).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"hoTen\":\"Khach DBP da sua\",\"soDienThoai\":\"abc\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DC09 Hủy đơn (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200: huy, hoan 0 va trigger', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const kq = pm.response.json();",
+                  "  const d=kq.duLieu;",
+                  "  pm.expect(d.trangThai).to.equal('cancelled');",
+                  "  pm.expect(d.soTienHoan).to.equal(0);",
+                  "  pm.expect(d.ghe[0].trangThai).to.equal('cancelled');",
+                  "  pm.expect(d.lichSu[0].trangThaiCu).to.equal('pending');",
+                  "  pm.expect(d.lichSu[0].trangThai).to.equal('cancelled');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}/huy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"lyDo\":\"DBP Postman demo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DC10 Hủy lại (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409: DAT_CHO_KHONG_THE_HUY', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  const kq = pm.response.json();",
+                  "  pm.expect(kq.loi.ma).to.equal('DAT_CHO_KHONG_THE_HUY');",
+                  "  pm.expect(kq.loi.thongBao).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}/huy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"lyDo\":\"DBP Postman demo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
