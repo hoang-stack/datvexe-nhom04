@@ -107,6 +107,7 @@ async function danhSachDatCho(loc = {}, { limit = 15, offset = 0 } = {}) {
   const tong = Number(count?.tong ?? 0);
   if (!tong || soDong === 0) return { tong, ds: [] };
 
+  const thuTu = loc.sapXep === 'cu-nhat' ? 'ASC' : 'DESC';
   const listParams = [...values, soDong, batDau];
   const { rows } = await db.query(
     `SELECT d.ma_dat_cho AS "maDatCho", d.ho_ten AS "hoTen",
@@ -118,7 +119,7 @@ async function danhSachDatCho(loc = {}, { limit = 15, offset = 0 } = {}) {
        SELECT dat_cho_id, COUNT(*) AS so_ghe FROM ve GROUP BY dat_cho_id
      ) v ON v.dat_cho_id = d.id
      ${whereDay}
-     ORDER BY d.tao_luc DESC, d.id DESC
+     ORDER BY d.tao_luc ${thuTu}, d.id ${thuTu}
      LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
     listParams,
   );

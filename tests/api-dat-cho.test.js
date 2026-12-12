@@ -54,8 +54,20 @@ test('DBP DC01/DC02: danh sach, loc, phan trang va du lieu sai', async () => {
   assert.equal(r.body.duLieu.length,1);
   assert.equal(r.body.duLieu[0].maDatCho,'DEMO4001');
   assert.deepEqual(r.body.phanTrang,{trang:1,moiTrang:1,tong:1,tongTrang:1});
+  const q = await a.get(GOC).query({ q: 'DEMO4001', sapXep: 'cu-nhat' }).expect(200);
+  assert.deepEqual(q.body.duLieu, r.body.duLieu);
+  const cu = await a.get(GOC).query({ moiTrang: 1, sapXep: 'cu-nhat' }).expect(200);
+  const moi = await a.get(GOC).query({ moiTrang: 1 }).expect(200);
+  const { rows: [thuTu] } = await db.query(`
+    SELECT
+      (SELECT ma_dat_cho FROM dat_cho ORDER BY tao_luc, id LIMIT 1) AS cu,
+      (SELECT ma_dat_cho FROM dat_cho ORDER BY tao_luc DESC, id DESC LIMIT 1) AS moi
+  `);
+  assert.notEqual(thuTu.cu, thuTu.moi);
+  assert.equal(cu.body.duLieu[0].maDatCho, thuTu.cu);
+  assert.equal(moi.body.duLieu[0].maDatCho, thuTu.moi);
   const def=await a.get(GOC);assert.equal(def.status,200);assert.equal(def.body.phanTrang.moiTrang,20);
-  for (const q of ['trang=abc','moiTrang=101','chuyenId=2147483648','ngay=0000-01-01','ngay=2026-02-30','trangThai=bad']) {
+  for (const q of ['trang=abc','moiTrang=101','chuyenId=2147483648','ngay=0000-01-01','ngay=2026-02-30','trangThai=bad','sapXep=bad']) {
     loi(await a.get(GOC+'?'+q),400,'DU_LIEU_KHONG_HOP_LE');
   }
 });
