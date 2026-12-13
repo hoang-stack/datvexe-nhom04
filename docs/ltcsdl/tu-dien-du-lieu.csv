@@ -1,0 +1,135 @@
+﻿bang,cot,kieu,khoa,bat_buoc,mac_dinh,y_nghia
+ben_xe,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã bến xe.
+ben_xe,ten,text,,NOT NULL,,"Tên bến, ví dụ Bến xe Miền Đông."
+ben_xe,tinh_thanh,text,,NOT NULL,,Tỉnh/thành phố của bến.
+ben_xe,dia_chi,text,,NOT NULL,,Địa chỉ bến.
+ben_xe,so_dien_thoai,text,,,,"Số điện thoại của bến, 10 chữ số bắt đầu bằng 0. Không bắt buộc."
+ben_xe,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+ben_xe,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+diem_don_tra,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã điểm đón/trả.
+diem_don_tra,ten,text,,NOT NULL,,Tên điểm.
+diem_don_tra,dia_chi,text,,NOT NULL,,Địa chỉ điểm.
+diem_don_tra,tinh_thanh,text,,NOT NULL,,Tỉnh/thành của điểm. Điểm thuộc bến thì trùng tỉnh của bến.
+diem_don_tra,ben_xe_id,integer,FK,,,Bến chứa điểm này. Trống với điểm dọc đường.
+diem_don_tra,loai,text,,NOT NULL,'ca_hai',"Điểm dùng để đón (don), trả (tra) hay cả hai (ca_hai)."
+diem_don_tra,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+diem_don_tra,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+tuyen,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã tuyến.
+tuyen,ma_tuyen,text,,NOT NULL,,"Mã tuyến do quản trị đặt, ví dụ SG-DL."
+tuyen,ben_di_id,integer,FK,NOT NULL,,Bến đi.
+tuyen,ben_den_id,integer,FK,NOT NULL,,"Bến đến, khác bến đi."
+tuyen,quang_duong_km,integer,,NOT NULL,,Quãng đường (km).
+tuyen,thoi_gian_du_kien_phut,integer,,NOT NULL,,"Thời gian chạy dự kiến (phút), dùng tính giờ đến khi tạo chuyến."
+tuyen,gia_co_ban,"numeric(12,0)",,NOT NULL,,Giá vé gợi ý (đồng). Mỗi chuyến có thể đặt giá riêng.
+tuyen,trang_thai,text,,NOT NULL,'hoat_dong',hoat_dong hoặc ngung.
+tuyen,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+tuyen,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+tuyen_diem_dung,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã dòng điểm dừng.
+tuyen_diem_dung,tuyen_id,integer,FK,NOT NULL,,Tuyến. Xóa tuyến thì xóa luôn các điểm dừng.
+tuyen_diem_dung,diem_id,integer,FK,NOT NULL,,Điểm đón/trả.
+tuyen_diem_dung,thu_tu,integer,,NOT NULL,,"Thứ tự điểm trên tuyến, bắt đầu từ 1."
+tuyen_diem_dung,phut_tu_luc_di,integer,,NOT NULL,0,Số phút từ lúc xe khởi hành đến điểm này.
+tuyen_diem_dung,loai,text,,NOT NULL,'ca_hai',"Tại điểm này của tuyến: đón (don), trả (tra) hay cả hai (ca_hai)."
+so_do_ghe,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã sơ đồ.
+so_do_ghe,ten,text,,NOT NULL,,"Tên sơ đồ, ví dụ Giường nằm 36 chỗ."
+so_do_ghe,so_tang,integer,,NOT NULL,1,"Số tầng, 1 hoặc 2."
+so_do_ghe,so_hang,integer,,NOT NULL,,"Số hàng của lưới, 1 đến 20."
+so_do_ghe,so_cot,integer,,NOT NULL,,"Số cột của lưới, 1 đến 6."
+so_do_ghe,tong_ghe,integer,,NOT NULL,0,Tổng số ghế. Phải bằng số dòng so_do_ghe_vi_tri của sơ đồ; lưu cùng một giao dịch.
+so_do_ghe,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+so_do_ghe,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+so_do_ghe_vi_tri,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã vị trí.
+so_do_ghe_vi_tri,so_do_id,integer,FK,NOT NULL,,Sơ đồ chứa ghế. Xóa sơ đồ thì xóa luôn các ghế.
+so_do_ghe_vi_tri,ma_ghe,text,,NOT NULL,,"Mã ghế in trên vé: A01 ở tầng dưới, B01 ở tầng trên."
+so_do_ghe_vi_tri,tang,integer,,NOT NULL,1,"Tầng, 1 hoặc 2."
+so_do_ghe_vi_tri,hang,integer,,NOT NULL,,"Hàng trên lưới, từ 1."
+so_do_ghe_vi_tri,cot,integer,,NOT NULL,,"Cột trên lưới, từ 1."
+so_do_ghe_vi_tri,loai_ghe,text,,NOT NULL,'ghe_ngoi',ghe_ngoi hoặc giuong_nam.
+xe,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã xe.
+xe,bien_so,text,,NOT NULL,,"Biển số xe, không trùng."
+xe,so_do_ghe_id,integer,FK,NOT NULL,,Sơ đồ ghế của xe.
+xe,loai_xe,text,,NOT NULL,,"Tên loại xe hiện cho khách, ví dụ Giường nằm."
+xe,tien_ich,text[],,NOT NULL,'{}',"Danh sách tiện ích (mảng), ví dụ Wifi, Nước uống."
+xe,trang_thai,text,,NOT NULL,'hoat_dong',hoat_dong hoặc bao_tri.
+xe,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+xe,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+nguoi_dung,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã người dùng.
+nguoi_dung,ho_ten,varchar(100),,NOT NULL,,"Họ tên, 2 đến 100 ký tự."
+nguoi_dung,email,varchar(254),,NOT NULL,,"Email đăng nhập. Không trùng, không phân biệt hoa thường."
+nguoi_dung,so_dien_thoai,varchar(10),,NOT NULL,,"Số điện thoại, 10 chữ số bắt đầu bằng 0."
+nguoi_dung,mat_khau_bam,varchar(60),,NOT NULL,,Mật khẩu đã băm bằng bcrypt. Không lưu mật khẩu gốc.
+nguoi_dung,vai_tro,varchar(20),,NOT NULL,'khach_hang',"khach_hang, nhan_vien hoặc quan_tri."
+nguoi_dung,ben_xe_id,integer,FK,,,Bến làm việc. Bắt buộc với nhân viên.
+nguoi_dung,da_xac_thuc_email,boolean,,NOT NULL,false,Đã bấm link xác thực email chưa.
+nguoi_dung,trang_thai,varchar(20),,NOT NULL,'hoat_dong',hoat_dong hoặc khoa (quản trị khóa ở trang Q11).
+nguoi_dung,so_lan_sai,smallint,,NOT NULL,0,Số lần nhập sai mật khẩu liên tiếp.
+nguoi_dung,khoa_den,timestamptz,,,,Khóa đăng nhập tạm đến thời điểm này (15 phút sau 5 lần sai).
+nguoi_dung,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+nguoi_dung,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+nguoi_dung,phien_ban_mat_khau,integer,,NOT NULL,0,"Tăng lên mỗi lần đổi mật khẩu, để các phiên đăng nhập cũ bị từ chối."
+ma_xac_thuc,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã dòng.
+ma_xac_thuc,nguoi_dung_id,integer,FK,NOT NULL,,Người được cấp mã. Xóa người dùng thì xóa luôn mã.
+ma_xac_thuc,loai,varchar(30),,NOT NULL,,xac_thuc_email hoặc dat_lai_mat_khau.
+ma_xac_thuc,token_bam,char(64),,NOT NULL,,Băm SHA-256 (64 ký tự hex) của mã gửi trong email. CSDL không lưu mã gốc.
+ma_xac_thuc,het_han,timestamptz,,NOT NULL,,"Hạn dùng: 24 giờ với xác thực email, 30 phút với đặt lại mật khẩu."
+ma_xac_thuc,dung_luc,timestamptz,,,,Thời điểm đã dùng mã. Trống là chưa dùng.
+ma_xac_thuc,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+chuyen,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã chuyến.
+chuyen,tuyen_id,integer,FK,NOT NULL,,Tuyến của chuyến.
+chuyen,xe_id,integer,FK,,,Xe chạy chuyến. Chỉ được trống khi chuyến ở draft hoặc cancelled.
+chuyen,gio_khoi_hanh,timestamptz,,NOT NULL,,Giờ khởi hành.
+chuyen,gio_den_du_kien,timestamptz,,NOT NULL,,"Giờ đến dự kiến, bằng giờ khởi hành cộng thời gian dự kiến của tuyến, chốt khi tạo chuyến."
+chuyen,gia_ve,"numeric(12,0)",,NOT NULL,,"Giá vé của chuyến (đồng), lớn hơn 0."
+chuyen,trang_thai,text,,NOT NULL,'draft',"draft, active, cancelled, departed hoặc completed."
+chuyen,ly_do_huy,text,,,,Lý do hủy. Bắt buộc khi chuyến bị hủy.
+chuyen,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+chuyen,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+chuyen_diem_dung,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã điểm dừng của chuyến. Đặt chỗ trỏ vào cột này làm điểm đón/trả.
+chuyen_diem_dung,chuyen_id,integer,FK,NOT NULL,,Chuyến. Xóa chuyến thì xóa luôn các điểm dừng.
+chuyen_diem_dung,diem_id,integer,FK,NOT NULL,,Điểm đón/trả.
+chuyen_diem_dung,thu_tu,integer,,NOT NULL,,"Thứ tự điểm trên chuyến, từ 1."
+chuyen_diem_dung,gio_du_kien,timestamptz,,NOT NULL,,"Giờ xe dự kiến tới điểm, tính từ giờ khởi hành và phut_tu_luc_di của tuyến."
+chuyen_diem_dung,loai,text,,NOT NULL,'ca_hai',"Tại điểm này: đón (don), trả (tra) hay cả hai (ca_hai)."
+dat_cho,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã đặt chỗ (nội bộ).
+dat_cho,ma_dat_cho,char(8),,NOT NULL,,"Mã đặt chỗ đưa cho khách để tra cứu: 8 ký tự A–Z, 0–9."
+dat_cho,chuyen_id,integer,FK,NOT NULL,,Chuyến được đặt.
+dat_cho,nguoi_dung_id,integer,FK,,,Người đặt nếu đã đăng nhập. Trống với khách không đăng nhập.
+dat_cho,ho_ten,text,,,,Họ tên người liên hệ của lần đặt.
+dat_cho,so_dien_thoai,text,,,,Số điện thoại liên hệ của lần đặt.
+dat_cho,email,text,,,,Email nhận vé của lần đặt.
+dat_cho,diem_don_id,integer,FK,,,"Điểm đón, là một điểm dừng của chính chuyến này."
+dat_cho,diem_tra_id,integer,FK,,,"Điểm trả, khác điểm đón."
+dat_cho,tong_tien,"numeric(12,0)",,NOT NULL,0,"Tổng tiền (đồng), bằng tổng giá các vé."
+dat_cho,trang_thai,text,,NOT NULL,'pending',"pending, paid, cancelled, expired hoặc checked_in."
+dat_cho,giu_den,timestamptz,,,,"Hạn giữ ghế, 10 phút sau khi giữ. Bắt buộc khi pending."
+dat_cho,huy_luc,timestamptz,,,,Thời điểm hủy.
+dat_cho,ly_do_huy,text,,,,Lý do hủy.
+dat_cho,so_tien_hoan,"numeric(12,0)",,NOT NULL,0,"Số tiền hoàn khi hủy, từ 0 đến tong_tien."
+dat_cho,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+dat_cho,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+dat_cho,ma_huy_vang_lai_bam,char(64),,,,Băm SHA-256 của mã xác nhận hủy gửi qua email cho khách không đăng nhập. CSDL không lưu mã gốc.
+dat_cho,ma_huy_vang_lai_het_han,timestamptz,,,,Hạn dùng của mã xác nhận hủy.
+dat_cho,ma_huy_vang_lai_ly_do,text,,,,"Lý do hủy khách đã nhập, chờ xác nhận."
+ve,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã vé.
+ve,dat_cho_id,integer,FK,NOT NULL,,Đặt chỗ chứa vé.
+ve,chuyen_id,integer,FK,NOT NULL,,"Chuyến của vé, luôn trùng chuyến của đặt chỗ (khóa ngoại kép)."
+ve,ma_ghe,text,,NOT NULL,,Mã ghế trong sơ đồ của xe chạy chuyến.
+ve,gia,"numeric(12,0)",,NOT NULL,,Giá vé tại lúc đặt (đồng).
+ve,trang_thai,text,,NOT NULL,'pending',"pending, paid, cancelled, expired hoặc checked_in."
+ve,checkin_luc,timestamptz,,,,Thời điểm soát vé.
+ve,checkin_boi,integer,FK,,,Người soát vé.
+ve,tao_luc,timestamptz,,NOT NULL,now(),Thời điểm tạo dòng.
+ve,cap_nhat_luc,timestamptz,,NOT NULL,now(),"Thời điểm sửa gần nhất, trigger tự cập nhật trước mỗi UPDATE."
+thanh_toan,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã lần thanh toán.
+thanh_toan,dat_cho_id,integer,FK,NOT NULL,,Đặt chỗ được thanh toán.
+thanh_toan,so_tien,"numeric(12,0)",,NOT NULL,,"Số tiền (đồng), lớn hơn 0."
+thanh_toan,phuong_thuc,text,,NOT NULL,,Phương thức thanh toán. Cổng giả lập ghi gia_lap.
+thanh_toan,ma_giao_dich,text,,,,"Mã giao dịch của cổng thanh toán, không trùng."
+thanh_toan,ket_qua,text,,NOT NULL,,thanh_cong hoặc that_bai.
+thanh_toan,luc,timestamptz,,NOT NULL,now(),Thời điểm thanh toán.
+dat_cho_lich_su,id,integer,PK,NOT NULL,tự tăng (IDENTITY),Mã dòng lịch sử.
+dat_cho_lich_su,dat_cho_id,integer,FK,NOT NULL,,Đặt chỗ. Xóa đặt chỗ thì xóa luôn lịch sử.
+dat_cho_lich_su,trang_thai,text,,NOT NULL,,Trạng thái mới.
+dat_cho_lich_su,trang_thai_cu,text,,,,Trạng thái trước đó. Trống ở dòng tạo đặt chỗ.
+dat_cho_lich_su,ghi_chu,text,,NOT NULL,'',"Mô tả do trigger ghi, ví dụ Đã thanh toán, Hết hạn giữ chỗ."
+dat_cho_lich_su,luc,timestamptz,,NOT NULL,now(),Thời điểm đổi trạng thái.
