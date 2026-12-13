@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Báo cáo | Quản trị vé xe</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/frontend.css" />
+  </head>
+  <body class="bg-body-tertiary">
+    <header id="dauTrang" data-trang="bao-cao"></header>
+    <main class="container py-4">
+      <h1 class="h3 mb-3">Báo cáo</h1>
+      <div id="thongBao"></div>
+
+      <form id="formBaoCao" class="card card-body mb-3" novalidate>
+        <div class="row g-2">
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="tuNgay">Từ ngày</label>
+            <input
+              id="tuNgay"
+              name="tuNgay"
+              type="date"
+              class="form-control"
+              aria-describedby="loi-tuNgay"
+            />
+            <div id="loi-tuNgay" class="invalid-feedback"></div>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="denNgay">Đến ngày</label>
+            <input
+              id="denNgay"
+              name="denNgay"
+              type="date"
+              class="form-control"
+              aria-describedby="loi-denNgay"
+            />
+            <div id="loi-denNgay" class="invalid-feedback"></div>
+          </div>
+          <div class="col-12 col-md-3 pt-md-4">
+            <button class="btn btn-primary mt-md-1" type="submit">Xem báo cáo</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="ketQua" hidden>
+        <dl class="row g-3 mb-3">
+          <div class="col-6 col-lg-3">
+            <div class="card card-body h-100">
+              <dt class="small fw-normal text-body-secondary">Doanh thu</dt>
+              <dd id="tongDoanhThu" class="fs-4 fw-semibold mb-0"></dd>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card card-body h-100">
+              <dt class="small fw-normal text-body-secondary">Vé bán</dt>
+              <dd id="tongVe" class="fs-4 fw-semibold mb-0"></dd>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card card-body h-100">
+              <dt class="small fw-normal text-body-secondary">Chuyến đã chạy</dt>
+              <dd id="tongChuyen" class="fs-4 fw-semibold mb-0"></dd>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="card card-body h-100">
+              <dt class="small fw-normal text-body-secondary">Tỷ lệ lấp đầy</dt>
+              <dd id="tongLapDay" class="fs-4 fw-semibold mb-0"></dd>
+            </div>
+          </div>
+        </dl>
+
+        <section class="card card-body mb-3">
+          <h2 class="h5">Doanh thu theo tuyến</h2>
+          <p class="small text-body-secondary">
+            Tiền đã thanh toán trừ tiền hoàn, tính theo ngày thanh toán.
+          </p>
+          <div class="khung-bieu-do">
+            <canvas
+              id="bieuDoDoanhThu"
+              role="img"
+              aria-label="Doanh thu theo tuyến, số liệu ở bảng bên dưới"
+            ></canvas>
+          </div>
+          <div class="table-responsive mt-3">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Tuyến</th>
+                  <th scope="col" class="so">Doanh thu</th>
+                  <th scope="col" class="so">Vé</th>
+                  <th scope="col" class="so">Giao dịch</th>
+                </tr>
+              </thead>
+              <tbody id="bangDoanhThu"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card card-body mb-3">
+          <h2 class="h5">Vé bán theo ngày</h2>
+          <div class="khung-bieu-do">
+            <canvas
+              id="bieuDoVe"
+              role="img"
+              aria-label="Số vé bán theo ngày, số liệu ở bảng bên dưới"
+            ></canvas>
+          </div>
+          <details class="mt-3">
+            <summary>Xem bảng theo ngày</summary>
+            <div class="bang-cuon mt-2">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Ngày</th>
+                    <th scope="col" class="so">Vé</th>
+                    <th scope="col" class="so">Doanh thu</th>
+                    <th scope="col" class="so">Giao dịch</th>
+                  </tr>
+                </thead>
+                <tbody id="bangVe"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="card card-body">
+          <h2 class="h5">Tỷ lệ lấp đầy theo tuyến</h2>
+          <p class="small text-body-secondary">
+            Vé đã bán trên tổng số ghế của các chuyến đã chạy, tính theo ngày khởi hành.
+          </p>
+          <div class="khung-bieu-do">
+            <canvas
+              id="bieuDoLapDay"
+              role="img"
+              aria-label="Tỷ lệ lấp đầy theo tuyến, số liệu ở bảng bên dưới"
+            ></canvas>
+          </div>
+          <div class="table-responsive mt-3">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">Tuyến</th>
+                  <th scope="col" class="so">Lấp đầy</th>
+                  <th scope="col" class="so">Chuyến</th>
+                  <th scope="col" class="so">Vé</th>
+                  <th scope="col" class="so">Tổng ghế</th>
+                </tr>
+              </thead>
+              <tbody id="bangLapDay"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/js/bao-cao.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+/* Bổ sung nhỏ cho Bootstrap 5 (nạp từ /vendor/bootstrap của backend) */
+.khung-dang-nhap {
+  max-width: 24rem;
+}
+
+.khung-bieu-do {
+  position: relative;
+  height: 18rem;
+}
+
+.bang-cuon {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.bang-cuon thead th {
+  position: sticky;
+  top: 0;
+}
+
+.so {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
