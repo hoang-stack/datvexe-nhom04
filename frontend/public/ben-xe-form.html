@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Thêm bến xe | Quản trị vé xe</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/frontend.css" />
+  </head>
+  <body class="bg-body-tertiary">
+    <header id="dauTrang" data-trang="ben-xe"></header>
+    <main class="container py-4">
+      <p class="mb-2"><a href="/ben-xe.html">Về danh sách bến xe</a></p>
+      <h1 id="tieuDe" class="h3 mb-3">Thêm bến xe</h1>
+      <div id="thongBao"></div>
+
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <form id="formBenXe" class="card card-body" method="post" novalidate>
+            <fieldset id="cacO">
+              <div class="mb-3">
+                <label class="form-label" for="ten">Tên bến</label>
+                <input id="ten" name="ten" class="form-control" aria-describedby="loi-ten" />
+                <div id="loi-ten" class="invalid-feedback"></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="tinhThanh">Tỉnh/thành</label>
+                <input
+                  id="tinhThanh"
+                  name="tinhThanh"
+                  class="form-control"
+                  aria-describedby="loi-tinhThanh"
+                />
+                <div id="loi-tinhThanh" class="invalid-feedback"></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="diaChi">Địa chỉ</label>
+                <input
+                  id="diaChi"
+                  name="diaChi"
+                  class="form-control"
+                  aria-describedby="loi-diaChi"
+                />
+                <div id="loi-diaChi" class="invalid-feedback"></div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="soDienThoai"
+                  >Điện thoại <span class="text-body-secondary">(không bắt buộc)</span></label
+                >
+                <input
+                  id="soDienThoai"
+                  name="soDienThoai"
+                  type="tel"
+                  class="form-control"
+                  aria-describedby="loi-soDienThoai"
+                />
+                <div id="loi-soDienThoai" class="invalid-feedback"></div>
+              </div>
+              <button class="btn btn-primary" type="submit">Lưu</button>
+              <a class="btn btn-outline-secondary" href="/ben-xe.html">Hủy</a>
+            </fieldset>
+          </form>
+        </div>
+
+        <div class="col-lg-5">
+          <section id="khungChiTiet" class="card card-body" hidden>
+            <h2 class="h6">Đang dùng bến này</h2>
+            <p id="soTuyen" class="mb-3"></p>
+            <h2 class="h6">Điểm đón/trả tại bến</h2>
+            <ul id="diemDonTra" class="mb-2"></ul>
+            <p class="small text-body-secondary mb-0">
+              Khi đổi tỉnh/thành của bến, các điểm này được đổi tỉnh theo.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/js/ben-xe-form.js"></script>
+  </body>
+</html>

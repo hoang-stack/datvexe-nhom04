@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng nhập | Quản trị vé xe</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="/css/frontend.css" />
+  </head>
+  <body class="bg-body-tertiary">
+    <main class="khung-dang-nhap mx-auto px-3 py-5">
+      <h1 class="h3 mb-3">Đăng nhập quản trị</h1>
+      <div id="thongBao"></div>
+      <form id="formDangNhap" class="card card-body" method="post" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            class="form-control"
+            autocomplete="username"
+            aria-describedby="loi-email"
+          />
+          <div id="loi-email" class="invalid-feedback"></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="matKhau">Mật khẩu</label>
+          <input
+            id="matKhau"
+            name="matKhau"
+            type="password"
+            class="form-control"
+            autocomplete="current-password"
+            aria-describedby="loi-matKhau"
+          />
+          <div id="loi-matKhau" class="invalid-feedback"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Đăng nhập</button>
+      </form>
+    </main>
+    <script type="module" src="/js/dang-nhap.js"></script>
+  </body>
+</html>
