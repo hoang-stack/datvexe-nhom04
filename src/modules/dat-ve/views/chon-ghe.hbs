@@ -18,10 +18,12 @@
       Đang kiểm tra trạng thái ghế và đồng bộ thông tin chuyến xe.
     </div>
           <p class="text-muted mb-3">Xe {{chuyen.xe.bienSo}} · Khởi hành {{ngayGio chuyen.gioKhoiHanh}} · Giá {{tien chuyen.giaVe}}/ghế</p>
-          <p id="k04-huong-dan" class="small">Chọn tối đa {{gioiHanGhe}} ghế. Mỗi tầng được hiển thị theo sơ đồ xe.</p>
+          <p id="k04-huong-dan" class="small">Chọn tối đa {{gioiHanGhe}} ghế. Mỗi tầng được hiển thị theo sơ đồ xe. Trạng thái tự cập nhật mỗi 5 giây khi trang đang mở.</p>
           <div class="d-flex flex-wrap gap-3 mb-3 small" aria-label="Chú giải">
             <span><span class="badge text-bg-light border">A01</span> Chọn ghế</span>
             <span><span class="badge text-bg-primary">A01</span> Đang chọn</span>
+            <span><span class="badge text-bg-warning">A01</span> Đang giữ</span>
+            <span><span class="badge text-bg-secondary">A01</span> Đã bán</span>
           </div>
           {{#each tang}}
             <section class="mb-4" aria-label="{{tenTang}}">
@@ -34,7 +36,7 @@
                       {{#if coGhe}}
                         <button type="button" class="btn btn-outline-secondary btn-sm k04-ghe"
                           style="min-width: 55px" data-ma-ghe="{{maGhe}}"
-                          aria-pressed="false" aria-describedby="k04-huong-dan">{{maGhe}}</button>
+                          aria-pressed="false" disabled aria-describedby="k04-huong-dan">{{maGhe}}</button>
                       {{else}}
                         <span class="d-inline-block" style="width: 55px" aria-hidden="true"></span>
                       {{/if}}
