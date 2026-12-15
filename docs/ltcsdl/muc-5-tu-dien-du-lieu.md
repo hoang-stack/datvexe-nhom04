@@ -307,6 +307,7 @@ Ràng buộc:
 | Tên                             | Loại        | Định nghĩa                                                        | Ý nghĩa                                                  |
 | ------------------------------- | ----------- | ----------------------------------------------------------------- | -------------------------------------------------------- |
 | `chuyen_diem_dung_pkey`         | PRIMARY KEY | `PRIMARY KEY (id)`                                                | Khóa chính.                                              |
+| `chuyen_diem_dung_diem_key`     | UNIQUE      | `UNIQUE (chuyen_id, diem_id)`                                     | Một chuyến không dừng hai lần ở cùng một điểm.           |
 | `chuyen_diem_dung_thu_tu_key`   | UNIQUE      | `UNIQUE (chuyen_id, thu_tu)`                                      | Không có hai điểm cùng thứ tự trên một chuyến.           |
 | `chuyen_diem_dung_chuyen_fkey`  | FOREIGN KEY | `FOREIGN KEY (chuyen_id) REFERENCES chuyen(id) ON DELETE CASCADE` | Tham chiếu `chuyen`. Xóa dòng cha thì xóa luôn dòng này. |
 | `chuyen_diem_dung_diem_fkey`    | FOREIGN KEY | `FOREIGN KEY (diem_id) REFERENCES diem_don_tra(id)`               | Tham chiếu `diem_don_tra`.                               |

@@ -159,7 +159,50 @@
                 { "key": "moiTrang", "value": "10" }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen?trangThai=active&sapXep=gio_moi&trang=1&moiTrang=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen"],
+                  "query": [
+                    {
+                      "key": "trangThai",
+                      "value": "active"
+                    },
+                    {
+                      "key": "sapXep",
+                      "value": "gio_moi"
+                    },
+                    {
+                      "key": "trang",
+                      "value": "1"
+                    },
+                    {
+                      "key": "moiTrang",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": [\n    {\n      \"id\": 40,\n      \"tuyenId\": 3,\n      \"maTuyen\": \"SG-NT\",\n      \"tenTuyen\": \"SG-NT: Bến xe Miền Đông mới → Bến xe phía Nam Nha Trang\",\n      \"xeId\": 2,\n      \"bienSo\": \"51B-000.02\",\n      \"gioKhoiHanh\": \"2026-12-22T13:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-22T22:00:00.000Z\",\n      \"giaVe\": 280000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 39,\n      \"tuyenId\": 2,\n      \"maTuyen\": \"DL-SG\",\n      \"tenTuyen\": \"DL-SG: Bến xe Liên tỉnh Đà Lạt → Bến xe Miền Đông mới\",\n      \"xeId\": 1,\n      \"bienSo\": \"51B-000.01\",\n      \"gioKhoiHanh\": \"2026-12-22T11:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-22T18:00:00.000Z\",\n      \"giaVe\": 300000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 37,\n      \"tuyenId\": 1,\n      \"maTuyen\": \"SG-DL\",\n      \"tenTuyen\": \"SG-DL: Bến xe Miền Đông mới → Bến xe Liên tỉnh Đà Lạt\",\n      \"xeId\": 6,\n      \"bienSo\": \"51F-000.06\",\n      \"gioKhoiHanh\": \"2026-12-22T02:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-22T09:00:00.000Z\",\n      \"giaVe\": 380000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 42,\n      \"tuyenId\": 5,\n      \"maTuyen\": \"SG-VT\",\n      \"tenTuyen\": \"SG-VT: Bến xe Miền Đông mới → Bến xe Vũng Tàu\",\n      \"xeId\": 5,\n      \"bienSo\": \"51B-000.05\",\n      \"gioKhoiHanh\": \"2026-12-22T01:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-22T03:30:00.000Z\",\n      \"giaVe\": 160000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 38,\n      \"tuyenId\": 1,\n      \"maTuyen\": \"SG-DL\",\n      \"tenTuyen\": \"SG-DL: Bến xe Miền Đông mới → Bến xe Liên tỉnh Đà Lạt\",\n      \"xeId\": 1,\n      \"bienSo\": \"51B-000.01\",\n      \"gioKhoiHanh\": \"2026-12-22T00:30:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-22T07:30:00.000Z\",\n      \"giaVe\": 300000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 41,\n      \"tuyenId\": 4,\n      \"maTuyen\": \"SG-CT\",\n      \"tenTuyen\": \"SG-CT: Bến xe Miền Tây → Bến xe Trung tâm Cần Thơ\",\n      \"xeId\": 4,\n      \"bienSo\": \"51B-000.04\",\n      \"gioKhoiHanh\": \"2026-12-21T23:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-22T02:30:00.000Z\",\n      \"giaVe\": 165000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 34,\n      \"tuyenId\": 3,\n      \"maTuyen\": \"SG-NT\",\n      \"tenTuyen\": \"SG-NT: Bến xe Miền Đông mới → Bến xe phía Nam Nha Trang\",\n      \"xeId\": 2,\n      \"bienSo\": \"51B-000.02\",\n      \"gioKhoiHanh\": \"2026-12-21T13:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-21T22:00:00.000Z\",\n      \"giaVe\": 280000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 33,\n      \"tuyenId\": 2,\n      \"maTuyen\": \"DL-SG\",\n      \"tenTuyen\": \"DL-SG: Bến xe Liên tỉnh Đà Lạt → Bến xe Miền Đông mới\",\n      \"xeId\": 1,\n      \"bienSo\": \"51B-000.01\",\n      \"gioKhoiHanh\": \"2026-12-21T11:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-21T18:00:00.000Z\",\n      \"giaVe\": 300000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 31,\n      \"tuyenId\": 1,\n      \"maTuyen\": \"SG-DL\",\n      \"tenTuyen\": \"SG-DL: Bến xe Miền Đông mới → Bến xe Liên tỉnh Đà Lạt\",\n      \"xeId\": 6,\n      \"bienSo\": \"51F-000.06\",\n      \"gioKhoiHanh\": \"2026-12-21T02:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-21T09:00:00.000Z\",\n      \"giaVe\": 380000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    },\n    {\n      \"id\": 36,\n      \"tuyenId\": 5,\n      \"maTuyen\": \"SG-VT\",\n      \"tenTuyen\": \"SG-VT: Bến xe Miền Đông mới → Bến xe Vũng Tàu\",\n      \"xeId\": 5,\n      \"bienSo\": \"51B-000.05\",\n      \"gioKhoiHanh\": \"2026-12-21T01:00:00.000Z\",\n      \"gioDenDuKien\": \"2026-12-21T03:30:00.000Z\",\n      \"giaVe\": 160000,\n      \"trangThai\": \"active\",\n      \"lyDoHuy\": null\n    }\n  ],\n  \"phanTrang\": {\n    \"trang\": 1,\n    \"moiTrang\": 10,\n    \"tong\": 44,\n    \"tongTrang\": 5\n  }\n}"
+            }
+          ]
         },
         {
           "name": "CH02 Danh sách chuyến: trang=abc, trangThai=sai (400)",
@@ -192,7 +235,42 @@
                 { "key": "trangThai", "value": "sai" }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen?trang=abc&trangThai=sai",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen"],
+                  "query": [
+                    {
+                      "key": "trang",
+                      "value": "abc"
+                    },
+                    {
+                      "key": "trangThai",
+                      "value": "sai"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"trangThai chỉ nhận draft, active, cancelled, departed, completed\",\n    \"truong\": {\n      \"trangThai\": \"trangThai chỉ nhận draft, active, cancelled, departed, completed\",\n      \"trang\": \"trang phải là số nguyên từ 1\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -227,7 +305,32 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenActive}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 40,\n    \"tuyenId\": 3,\n    \"tuyen\": {\n      \"id\": 3,\n      \"maTuyen\": \"SG-NT\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe phía Nam Nha Trang\",\n      \"tinhDi\": \"TP. Hồ Chí Minh\",\n      \"tinhDen\": \"Khánh Hòa\"\n    },\n    \"xeId\": 2,\n    \"xe\": {\n      \"id\": 2,\n      \"bienSo\": \"51B-000.02\",\n      \"loaiXe\": \"Giường nằm\",\n      \"tongGhe\": 36\n    },\n    \"gioKhoiHanh\": \"2026-12-22T13:00:00.000Z\",\n    \"gioDenDuKien\": \"2026-12-22T22:00:00.000Z\",\n    \"giaVe\": 280000,\n    \"trangThai\": \"active\",\n    \"lyDoHuy\": null,\n    \"diemDung\": [\n      {\n        \"id\": 95,\n        \"diemId\": 10,\n        \"ten\": \"Văn phòng Quận 1\",\n        \"diaChi\": \"Đường Phạm Ngũ Lão, Quận 1\",\n        \"thuTu\": 1,\n        \"gioDuKien\": \"2026-12-22T13:00:00.000Z\",\n        \"loai\": \"don\"\n      },\n      {\n        \"id\": 9,\n        \"diemId\": 1,\n        \"ten\": \"Bến xe Miền Đông mới\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Thủ Đức\",\n        \"thuTu\": 2,\n        \"gioDuKien\": \"2026-12-22T13:45:00.000Z\",\n        \"loai\": \"don\"\n      },\n      {\n        \"id\": 102,\n        \"diemId\": 11,\n        \"ten\": \"Ngã tư Dầu Giây\",\n        \"diaChi\": \"Quốc lộ 1A, huyện Thống Nhất\",\n        \"thuTu\": 3,\n        \"gioDuKien\": \"2026-12-22T15:15:00.000Z\",\n        \"loai\": \"ca_hai\"\n      },\n      {\n        \"id\": 153,\n        \"diemId\": 13,\n        \"ten\": \"Ngã ba Cam Ranh\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Cam Ranh\",\n        \"thuTu\": 4,\n        \"gioDuKien\": \"2026-12-22T21:00:00.000Z\",\n        \"loai\": \"tra\"\n      },\n      {\n        \"id\": 68,\n        \"diemId\": 4,\n        \"ten\": \"Bến xe phía Nam Nha Trang\",\n        \"diaChi\": \"Đường 23 Tháng 10, TP. Nha Trang\",\n        \"thuTu\": 5,\n        \"gioDuKien\": \"2026-12-22T22:00:00.000Z\",\n        \"loai\": \"tra\"\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "CH04 Chi tiết chuyến id không có (404)",
@@ -253,7 +356,32 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "chuyen", "999999"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "404 Not Found, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen/999999",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen", "999999"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"KHONG_TIM_THAY\",\n    \"thongBao\": \"Không có chuyến xe id 999999\"\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -296,7 +424,54 @@
               "raw": "{\n  \"tuyenId\": {{idTuyenMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhMoi}}\",\n  \"giaVe\": 290000\n}",
               "options": { "raw": { "language": "json" } }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "201 Created, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tuyenId\": {{idTuyenMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhMoi}}\",\n  \"giaVe\": 290000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/api/v1/chuyen/402"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 402,\n    \"tuyenId\": 3,\n    \"tuyen\": {\n      \"id\": 3,\n      \"maTuyen\": \"SG-NT\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe phía Nam Nha Trang\",\n      \"tinhDi\": \"TP. Hồ Chí Minh\",\n      \"tinhDen\": \"Khánh Hòa\"\n    },\n    \"xeId\": null,\n    \"xe\": null,\n    \"gioKhoiHanh\": \"2027-01-29T01:30:00.000Z\",\n    \"gioDenDuKien\": \"2027-01-29T10:30:00.000Z\",\n    \"giaVe\": 290000,\n    \"trangThai\": \"draft\",\n    \"lyDoHuy\": null,\n    \"diemDung\": [\n      {\n        \"id\": 1466,\n        \"diemId\": 10,\n        \"ten\": \"Văn phòng Quận 1\",\n        \"diaChi\": \"Đường Phạm Ngũ Lão, Quận 1\",\n        \"thuTu\": 1,\n        \"gioDuKien\": \"2027-01-29T01:30:00.000Z\",\n        \"loai\": \"don\"\n      },\n      {\n        \"id\": 1467,\n        \"diemId\": 1,\n        \"ten\": \"Bến xe Miền Đông mới\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Thủ Đức\",\n        \"thuTu\": 2,\n        \"gioDuKien\": \"2027-01-29T02:15:00.000Z\",\n        \"loai\": \"don\"\n      },\n      {\n        \"id\": 1468,\n        \"diemId\": 11,\n        \"ten\": \"Ngã tư Dầu Giây\",\n        \"diaChi\": \"Quốc lộ 1A, huyện Thống Nhất\",\n        \"thuTu\": 3,\n        \"gioDuKien\": \"2027-01-29T03:45:00.000Z\",\n        \"loai\": \"ca_hai\"\n      },\n      {\n        \"id\": 1469,\n        \"diemId\": 13,\n        \"ten\": \"Ngã ba Cam Ranh\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Cam Ranh\",\n        \"thuTu\": 4,\n        \"gioDuKien\": \"2027-01-29T09:30:00.000Z\",\n        \"loai\": \"tra\"\n      },\n      {\n        \"id\": 1470,\n        \"diemId\": 4,\n        \"ten\": \"Bến xe phía Nam Nha Trang\",\n        \"diaChi\": \"Đường 23 Tháng 10, TP. Nha Trang\",\n        \"thuTu\": 5,\n        \"gioDuKien\": \"2027-01-29T10:30:00.000Z\",\n        \"loai\": \"tra\"\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "CH06 Thêm chuyến: giờ quá khứ và giá vé sai (400)",
@@ -333,7 +508,50 @@
               "raw": "{\n  \"tuyenId\": {{idTuyenMau}},\n  \"gioKhoiHanh\": \"2020-01-01T08:00\",\n  \"giaVe\": 500\n}",
               "options": { "raw": { "language": "json" } }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"tuyenId\": {{idTuyenMau}},\n  \"gioKhoiHanh\": \"2020-01-01T08:00\",\n  \"giaVe\": 500\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"Giờ khởi hành phải ở tương lai\",\n    \"truong\": {\n      \"gioKhoiHanh\": \"Giờ khởi hành phải ở tương lai\",\n      \"giaVe\": \"Giá vé phải từ 1.000 đồng trở lên\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -375,7 +593,50 @@
               "raw": "{\n  \"xeId\": {{idXeMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhSua}}\",\n  \"giaVe\": 320000\n}",
               "options": { "raw": { "language": "json" } }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenMoi}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen", "{{idChuyenMoi}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"xeId\": {{idXeMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhSua}}\",\n  \"giaVe\": 320000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 402,\n    \"tuyenId\": 3,\n    \"tuyen\": {\n      \"id\": 3,\n      \"maTuyen\": \"SG-NT\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe phía Nam Nha Trang\",\n      \"tinhDi\": \"TP. Hồ Chí Minh\",\n      \"tinhDen\": \"Khánh Hòa\"\n    },\n    \"xeId\": 2,\n    \"xe\": {\n      \"id\": 2,\n      \"bienSo\": \"51B-000.02\",\n      \"loaiXe\": \"Giường nằm\",\n      \"tongGhe\": 36\n    },\n    \"gioKhoiHanh\": \"2027-01-30T03:00:00.000Z\",\n    \"gioDenDuKien\": \"2027-01-30T12:00:00.000Z\",\n    \"giaVe\": 320000,\n    \"trangThai\": \"draft\",\n    \"lyDoHuy\": null,\n    \"diemDung\": [\n      {\n        \"id\": 1471,\n        \"diemId\": 10,\n        \"ten\": \"Văn phòng Quận 1\",\n        \"diaChi\": \"Đường Phạm Ngũ Lão, Quận 1\",\n        \"thuTu\": 1,\n        \"gioDuKien\": \"2027-01-30T03:00:00.000Z\",\n        \"loai\": \"don\"\n      },\n      {\n        \"id\": 1472,\n        \"diemId\": 1,\n        \"ten\": \"Bến xe Miền Đông mới\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Thủ Đức\",\n        \"thuTu\": 2,\n        \"gioDuKien\": \"2027-01-30T03:45:00.000Z\",\n        \"loai\": \"don\"\n      },\n      {\n        \"id\": 1473,\n        \"diemId\": 11,\n        \"ten\": \"Ngã tư Dầu Giây\",\n        \"diaChi\": \"Quốc lộ 1A, huyện Thống Nhất\",\n        \"thuTu\": 3,\n        \"gioDuKien\": \"2027-01-30T05:15:00.000Z\",\n        \"loai\": \"ca_hai\"\n      },\n      {\n        \"id\": 1474,\n        \"diemId\": 13,\n        \"ten\": \"Ngã ba Cam Ranh\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Cam Ranh\",\n        \"thuTu\": 4,\n        \"gioDuKien\": \"2027-01-30T11:00:00.000Z\",\n        \"loai\": \"tra\"\n      },\n      {\n        \"id\": 1475,\n        \"diemId\": 4,\n        \"ten\": \"Bến xe phía Nam Nha Trang\",\n        \"diaChi\": \"Đường 23 Tháng 10, TP. Nha Trang\",\n        \"thuTu\": 5,\n        \"gioDuKien\": \"2027-01-30T12:00:00.000Z\",\n        \"loai\": \"tra\"\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "CH08 Sửa chuyến đang mở bán (409)",
@@ -409,7 +670,50 @@
               "raw": "{\n  \"xeId\": {{idXeMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhSua}}\",\n  \"giaVe\": 320000\n}",
               "options": { "raw": { "language": "json" } }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "409 Conflict, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenActive}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"xeId\": {{idXeMau}},\n  \"gioKhoiHanh\": \"{{gioKhoiHanhSua}}\",\n  \"giaVe\": 320000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"CHUYEN_KHONG_SUA_DUOC\",\n    \"thongBao\": \"Chỉ sửa được chuyến nháp. Chuyến đã mở bán thì hủy rồi tạo chuyến mới.\"\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -440,7 +744,37 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "409 Conflict, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenActive}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen", "{{idChuyenActive}}"]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"CHUYEN_KHONG_XOA_DUOC\",\n    \"thongBao\": \"Chỉ xóa được chuyến nháp. Chuyến đã mở bán hoặc đã chạy không thể xóa.\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "CH10 Xóa chuyến nháp vừa thêm (204)",
@@ -465,7 +799,32 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "chuyen", "{{idChuyenMoi}}"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "204 No Content, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen/{{idChuyenMoi}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen", "{{idChuyenMoi}}"]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
         }
       ]
     },
@@ -504,7 +863,42 @@
                 { "key": "denNgay", "value": "{{denNgayBaoCao}}" }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/bao-cao/doanh-thu-theo-tuyen?tuNgay={{tuNgayBaoCao}}&denNgay={{denNgayBaoCao}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "bao-cao", "doanh-thu-theo-tuyen"],
+                  "query": [
+                    {
+                      "key": "tuNgay",
+                      "value": "{{tuNgayBaoCao}}"
+                    },
+                    {
+                      "key": "denNgay",
+                      "value": "{{denNgayBaoCao}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"boLoc\": {\n    \"tuNgay\": \"2026-11-16\",\n    \"denNgay\": \"2026-12-15\",\n    \"sapXep\": \"doanh_thu\"\n  },\n  \"duLieu\": [\n    {\n      \"tuyenId\": 1,\n      \"doanhThu\": 31992000,\n      \"soVe\": 93,\n      \"soGiaoDich\": 52,\n      \"maTuyen\": \"SG-DL\",\n      \"tenTuyen\": \"SG-DL: Bến xe Miền Đông mới → Bến xe Liên tỉnh Đà Lạt\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe Liên tỉnh Đà Lạt\"\n    },\n    {\n      \"tuyenId\": 3,\n      \"doanhThu\": 14112000,\n      \"soVe\": 50,\n      \"soGiaoDich\": 27,\n      \"maTuyen\": \"SG-NT\",\n      \"tenTuyen\": \"SG-NT: Bến xe Miền Đông mới → Bến xe phía Nam Nha Trang\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe phía Nam Nha Trang\"\n    },\n    {\n      \"tuyenId\": 2,\n      \"doanhThu\": 13920000,\n      \"soVe\": 46,\n      \"soGiaoDich\": 25,\n      \"maTuyen\": \"DL-SG\",\n      \"tenTuyen\": \"DL-SG: Bến xe Liên tỉnh Đà Lạt → Bến xe Miền Đông mới\",\n      \"benDi\": \"Bến xe Liên tỉnh Đà Lạt\",\n      \"benDen\": \"Bến xe Miền Đông mới\"\n    },\n    {\n      \"tuyenId\": 4,\n      \"doanhThu\": 7656000,\n      \"soVe\": 46,\n      \"soGiaoDich\": 25,\n      \"maTuyen\": \"SG-CT\",\n      \"tenTuyen\": \"SG-CT: Bến xe Miền Tây → Bến xe Trung tâm Cần Thơ\",\n      \"benDi\": \"Bến xe Miền Tây\",\n      \"benDen\": \"Bến xe Trung tâm Cần Thơ\"\n    },\n    {\n      \"tuyenId\": 5,\n      \"doanhThu\": 7424000,\n      \"soVe\": 46,\n      \"soGiaoDich\": 25,\n      \"maTuyen\": \"SG-VT\",\n      \"tenTuyen\": \"SG-VT: Bến xe Miền Đông mới → Bến xe Vũng Tàu\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe Vũng Tàu\"\n    }\n  ],\n  \"tong\": {\n    \"doanhThu\": 75104000,\n    \"soVe\": 281,\n    \"soGiaoDich\": 154\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BC02 Doanh thu theo tuyến: denNgay < tuNgay (400)",
@@ -536,7 +930,42 @@
                 { "key": "denNgay", "value": "2026-12-01" }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/bao-cao/doanh-thu-theo-tuyen?tuNgay=2026-12-10&denNgay=2026-12-01",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "bao-cao", "doanh-thu-theo-tuyen"],
+                  "query": [
+                    {
+                      "key": "tuNgay",
+                      "value": "2026-12-10"
+                    },
+                    {
+                      "key": "denNgay",
+                      "value": "2026-12-01"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"Đến ngày không được trước từ ngày\",\n    \"truong\": {\n      \"denNgay\": \"Đến ngày không được trước từ ngày\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -574,7 +1003,42 @@
                 { "key": "denNgay", "value": "{{denNgayBaoCao}}" }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/bao-cao/ve-ban-theo-ngay?tuNgay={{tuNgayBaoCao}}&denNgay={{denNgayBaoCao}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "bao-cao", "ve-ban-theo-ngay"],
+                  "query": [
+                    {
+                      "key": "tuNgay",
+                      "value": "{{tuNgayBaoCao}}"
+                    },
+                    {
+                      "key": "denNgay",
+                      "value": "{{denNgayBaoCao}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"boLoc\": {\n    \"tuNgay\": \"2026-11-16\",\n    \"denNgay\": \"2026-12-15\",\n    \"tuyenId\": null\n  },\n  \"duLieu\": [\n    {\n      \"ngay\": \"2026-11-16\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-17\",\n      \"soVe\": 10,\n      \"doanhThu\": 2630000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-18\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-19\",\n      \"soVe\": 10,\n      \"doanhThu\": 2630000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-20\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-21\",\n      \"soVe\": 10,\n      \"doanhThu\": 2666000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-22\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-23\",\n      \"soVe\": 10,\n      \"doanhThu\": 2873000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-24\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-25\",\n      \"soVe\": 10,\n      \"doanhThu\": 2882000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-26\",\n      \"soVe\": 10,\n      \"doanhThu\": 2486000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-27\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-28\",\n      \"soVe\": 10,\n      \"doanhThu\": 2630000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-29\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-11-30\",\n      \"soVe\": 10,\n      \"doanhThu\": 2630000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-01\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-02\",\n      \"soVe\": 10,\n      \"doanhThu\": 2666000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-03\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-04\",\n      \"soVe\": 10,\n      \"doanhThu\": 2873000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-05\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-06\",\n      \"soVe\": 10,\n      \"doanhThu\": 2882000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-07\",\n      \"soVe\": 10,\n      \"doanhThu\": 2486000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-08\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-09\",\n      \"soVe\": 10,\n      \"doanhThu\": 2630000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-10\",\n      \"soVe\": 12,\n      \"doanhThu\": 3170000,\n      \"soGiaoDich\": 6\n    },\n    {\n      \"ngay\": \"2026-12-11\",\n      \"soVe\": 2,\n      \"doanhThu\": 600000,\n      \"soGiaoDich\": 1\n    },\n    {\n      \"ngay\": \"2026-12-12\",\n      \"soVe\": 0,\n      \"doanhThu\": 0,\n      \"soGiaoDich\": 0\n    },\n    {\n      \"ngay\": \"2026-12-13\",\n      \"soVe\": 2,\n      \"doanhThu\": 560000,\n      \"soGiaoDich\": 1\n    },\n    {\n      \"ngay\": \"2026-12-14\",\n      \"soVe\": 2,\n      \"doanhThu\": 560000,\n      \"soGiaoDich\": 1\n    },\n    {\n      \"ngay\": \"2026-12-15\",\n      \"soVe\": 1,\n      \"doanhThu\": 380000,\n      \"soGiaoDich\": 1\n    }\n  ],\n  \"tong\": {\n    \"soVe\": 281,\n    \"doanhThu\": 75104000,\n    \"soGiaoDich\": 154\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BC04 Vé bán theo ngày: ngày không hợp lệ 2026-02-30 (400)",
@@ -603,7 +1067,38 @@
               "path": ["api", "v1", "bao-cao", "ve-ban-theo-ngay"],
               "query": [{ "key": "tuNgay", "value": "2026-02-30" }]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/bao-cao/ve-ban-theo-ngay?tuNgay=2026-02-30",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "bao-cao", "ve-ban-theo-ngay"],
+                  "query": [
+                    {
+                      "key": "tuNgay",
+                      "value": "2026-02-30"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"tuNgay phải là ngày hợp lệ dạng YYYY-MM-DD\",\n    \"truong\": {\n      \"tuNgay\": \"tuNgay phải là ngày hợp lệ dạng YYYY-MM-DD\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -642,7 +1137,42 @@
                 { "key": "denNgay", "value": "{{denNgayBaoCao}}" }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/bao-cao/lap-day-theo-tuyen?tuNgay={{tuNgayBaoCao}}&denNgay={{denNgayBaoCao}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "bao-cao", "lap-day-theo-tuyen"],
+                  "query": [
+                    {
+                      "key": "tuNgay",
+                      "value": "{{tuNgayBaoCao}}"
+                    },
+                    {
+                      "key": "denNgay",
+                      "value": "{{denNgayBaoCao}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"boLoc\": {\n    \"tuNgay\": \"2026-11-16\",\n    \"denNgay\": \"2026-12-15\",\n    \"sapXep\": \"lap_day\"\n  },\n  \"duLieu\": [\n    {\n      \"tuyenId\": 1,\n      \"soChuyen\": 57,\n      \"soVe\": 102,\n      \"tongGhe\": 1296,\n      \"tyLeLapDay\": 7.9,\n      \"maTuyen\": \"SG-DL\",\n      \"tenTuyen\": \"SG-DL: Bến xe Miền Đông mới → Bến xe Liên tỉnh Đà Lạt\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe Liên tỉnh Đà Lạt\"\n    },\n    {\n      \"tuyenId\": 4,\n      \"soChuyen\": 28,\n      \"soVe\": 52,\n      \"tongGhe\": 784,\n      \"tyLeLapDay\": 6.6,\n      \"maTuyen\": \"SG-CT\",\n      \"tenTuyen\": \"SG-CT: Bến xe Miền Tây → Bến xe Trung tâm Cần Thơ\",\n      \"benDi\": \"Bến xe Miền Tây\",\n      \"benDen\": \"Bến xe Trung tâm Cần Thơ\"\n    },\n    {\n      \"tuyenId\": 5,\n      \"soChuyen\": 28,\n      \"soVe\": 50,\n      \"tongGhe\": 784,\n      \"tyLeLapDay\": 6.4,\n      \"maTuyen\": \"SG-VT\",\n      \"tenTuyen\": \"SG-VT: Bến xe Miền Đông mới → Bến xe Vũng Tàu\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe Vũng Tàu\"\n    },\n    {\n      \"tuyenId\": 2,\n      \"soChuyen\": 28,\n      \"soVe\": 52,\n      \"tongGhe\": 1008,\n      \"tyLeLapDay\": 5.2,\n      \"maTuyen\": \"DL-SG\",\n      \"tenTuyen\": \"DL-SG: Bến xe Liên tỉnh Đà Lạt → Bến xe Miền Đông mới\",\n      \"benDi\": \"Bến xe Liên tỉnh Đà Lạt\",\n      \"benDen\": \"Bến xe Miền Đông mới\"\n    },\n    {\n      \"tuyenId\": 3,\n      \"soChuyen\": 28,\n      \"soVe\": 52,\n      \"tongGhe\": 1008,\n      \"tyLeLapDay\": 5.2,\n      \"maTuyen\": \"SG-NT\",\n      \"tenTuyen\": \"SG-NT: Bến xe Miền Đông mới → Bến xe phía Nam Nha Trang\",\n      \"benDi\": \"Bến xe Miền Đông mới\",\n      \"benDen\": \"Bến xe phía Nam Nha Trang\"\n    }\n  ],\n  \"tong\": {\n    \"soChuyen\": 169,\n    \"soVe\": 308,\n    \"tongGhe\": 4880,\n    \"tyLeLapDay\": 6.3\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BC06 Tỷ lệ lấp đầy theo tuyến: sapXep=sai (400)",
@@ -671,7 +1201,38 @@
               "path": ["api", "v1", "bao-cao", "lap-day-theo-tuyen"],
               "query": [{ "key": "sapXep", "value": "sai" }]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/bao-cao/lap-day-theo-tuyen?sapXep=sai",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "bao-cao", "lap-day-theo-tuyen"],
+                  "query": [
+                    {
+                      "key": "sapXep",
+                      "value": "sai"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"sapXep chỉ nhận lap_day, so_chuyen hoặc ma_tuyen\",\n    \"truong\": {\n      \"sapXep\": \"sapXep chỉ nhận lap_day, so_chuyen hoặc ma_tuyen\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -707,7 +1268,46 @@
               "raw": "{ \"tuyenId\": 1, \"gioKhoiHanh\": \"2027-01-15T08:00\" }",
               "options": { "raw": { "language": "json" } }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "403 Forbidden, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/chuyen",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "chuyen"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"tuyenId\": 1, \"gioKhoiHanh\": \"2027-01-15T08:00\" }",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"CSRF\",\n    \"thongBao\": \"Phiên làm việc đã hết hạn, vui lòng tải lại trang\"\n  }\n}"
+            }
+          ]
         }
       ]
     }
