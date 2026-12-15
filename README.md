@@ -1,10 +1,18 @@
-# Bus Ticket Booking System: website đặt vé xe khách liên tỉnh (nhóm 04)
+# Bus Ticket Booking System: hệ thống đặt vé xe khách liên tỉnh (nhóm 04)
 
-Đồ án môn Công nghệ phát triển phần mềm Web. Node.js 22 + Express 5 render phía server bằng Handlebars, PostgreSQL 18, Bootstrap 5 (trang ứng dụng) và Tailwind CSS (trang tĩnh), chạy bằng Docker Compose.
+Đồ án môn **Lập trình cơ sở dữ liệu (LTCSDL)**. Nhóm dùng lại website đặt vé xe khách của môn Công nghệ phát triển phần mềm Web, bổ sung 25 API REST, một frontend riêng chỉ gọi API và phần lập trình phía CSDL (hàm, trigger, view, giao dịch). Node.js 22 + Express 5, PostgreSQL 18, chạy bằng Docker Compose.
 
-- Đề và kế hoạch: Drive nhóm, thư mục `00_DeBai`.
-- Phân tích khung dự án, ERD đề xuất, các điểm cần chốt: [docs/phan-tich-khung-du-an.md](docs/phan-tich-khung-du-an.md).
-- Quy tắc viết code (cho người và cho AI): [HUONG-DAN-AI.md](HUONG-DAN-AI.md).
+| Phần                       | Ở đâu                                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Báo cáo 12 mục theo đặc tả | [docs/ltcsdl/khung-bao-cao.md](docs/ltcsdl/khung-bao-cao.md) và các file trong `docs/ltcsdl/`              |
+| Sơ đồ ER                   | [docs/ltcsdl/er.png](docs/ltcsdl/er.png)                                                                   |
+| Script CSDL                | `database/migrations/` (bảng, ràng buộc, chỉ mục, trigger, hàm, view), `database/seeds/` (dữ liệu mẫu giả) |
+| Backend và API             | `src/` (xem [Cấu trúc thư mục](#cấu-trúc-thư-mục)); tài liệu API: `docs/ltcsdl/*.md`                       |
+| Bộ Postman                 | `docs/ltcsdl/*.postman_collection.json`                                                                    |
+| Frontend gọi API           | `frontend/` (xem [Chạy frontend](#chạy-frontend-môn-ltcsdl))                                               |
+| Tài khoản demo             | [Tài khoản mẫu](#tài-khoản-mẫu)                                                                            |
+
+Tài liệu từ môn Web vẫn giữ: [docs/phan-tich-khung-du-an.md](docs/phan-tich-khung-du-an.md) (phân tích khung, ERD ban đầu), [HUONG-DAN-AI.md](HUONG-DAN-AI.md) (quy tắc viết code).
 
 ## Cài trên máy sạch (chỉ cần Git và Docker)
 
@@ -61,6 +69,29 @@ docker compose up --build
 | `port is already allocated` hoặc `address already in use` (cổng 3000, 5433, 8025, 1025) | Có chương trình khác đang chiếm cổng: app đang chạy bằng `npm run dev`, một PostgreSQL cài sẵn ở cổng 5433, hoặc container cũ. Windows: `netstat -ano \| findstr :5433` để tìm, tắt nó rồi chạy lại. |
 | Trang báo lỗi CSDL sau khi đổi nhánh hoặc `git pull`                                    | Dữ liệu cũ không khớp migration mới: `docker compose down -v` rồi `docker compose up --build`.                                                                                                       |
 | Đăng nhập báo tài khoản bị khóa                                                         | Sai mật khẩu 5 lần thì bị khóa 15 phút. Chờ hết thời gian, hoặc xóa sạch dữ liệu như dòng trên.                                                                                                      |
+
+## Chạy frontend (môn LTCSDL)
+
+Frontend nằm ở `frontend/`, là HTML và JavaScript thuần, chỉ lấy dữ liệu qua API. Cần Node.js 22 trở lên trên máy, không phải cài thêm thư viện.
+
+1. Chạy backend như mục trên (`docker compose up --build`), chờ http://localhost:3000 mở được.
+2. Mở một cửa sổ dòng lệnh khác, ở thư mục gốc của repo chạy:
+
+   ```bash
+   node frontend/may-chu.js
+   ```
+
+3. Mở http://localhost:4000 và đăng nhập bằng tài khoản quản trị mẫu `quantri@datvexe.test`. Khách hàng và nhân viên bị từ chối vì các API này chỉ dành cho quản trị.
+
+Màn hình, API mỗi màn hình gọi và biến môi trường của frontend: [frontend/README.md](frontend/README.md).
+
+## Chạy bộ Postman (môn LTCSDL)
+
+1. Nạp lại dữ liệu mẫu: `docker compose down -v` rồi `docker compose up --build` (lệnh này **xóa mọi dữ liệu** trên máy). Dữ liệu mẫu chỉ có chuyến đang bán trong khoảng một tuần sau ngày nạp.
+2. Trong Postman, Import các file `docs/ltcsdl/*.postman_collection.json`, chạy từng bộ bằng Collection Runner, bật Cookie Jar.
+3. Backend chỉ cho 10 lần đăng nhập trong 15 phút: chạy lại app (`docker compose restart app`) trước bộ cuối.
+
+Bảng ca kiểm thử và kết quả: mục 9 trong [docs/ltcsdl/khung-bao-cao.md](docs/ltcsdl/khung-bao-cao.md).
 
 ## Chạy để code (app chạy trên máy, tự tải lại khi sửa)
 
