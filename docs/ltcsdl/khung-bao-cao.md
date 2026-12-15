@@ -23,14 +23,14 @@
 
 Đối chiếu ngày 15/12/2026 trên nhánh `ltcsdl`. Gỡ phần này trước khi ghép báo cáo.
 
-| Yêu cầu của đặc tả                                                                | Hiện trạng                                                                                                                                                     | Người xử lý      |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Bộ `ben-xe` và `dat-cho` chưa lưu ví dụ phản hồi nào, ảnh hưởng 10 API                                                                                         | Phúc, Thịnh, Sơn |
-| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` có lọc, sắp xếp, phân trang nhưng chưa có ô tìm kiếm; gửi `q` thì bị bỏ qua                                                               | Trúc Đào         |
-| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Mã backend đang ở `src/`, chưa có thư mục `backend/`. Nếu chuyển, phải sửa đường dẫn ở `scripts/db.js`, `tests/api-ben-xe.test.js`, Dockerfile, Docker Compose | Hoàng, Phúc      |
-| `README.md` ghi cách chạy, tài khoản demo                                         | Có đủ cách chạy và tài khoản, nhưng phần đầu còn ghi là đồ án môn Web và chưa nhắc frontend ở cổng 4000                                                        | Phúc             |
-| Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                                                                                         | Thịnh xác nhận   |
-| Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi                                                              | Phúc, Thịnh soát |
+| Yêu cầu của đặc tả                                                                | Hiện trạng                                                                                                                                                                        | Người xử lý      |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Đã có ở bộ `nguoi-dung`, `xac-thuc`, `chuyen-bao-cao`, `ben-xe`. Bộ `dat-cho` chưa có, ảnh hưởng 5 API                                                                            | Thịnh, Sơn       |
+| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` có lọc, sắp xếp, phân trang nhưng chưa có ô tìm kiếm; gửi `q` thì bị bỏ qua                                                                                  | Trúc Đào         |
+| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Mã backend đang ở `src/`. Phúc đề xuất đổi tên thành `backend/`, phần còn lại để nguyên ở gốc. Sơn đã thử trên bản sao: lint, 208/208 test và Docker đều chạy. Chờ chốt người làm | Hoàng, Phúc      |
+| `README.md` ghi cách chạy, tài khoản demo                                         | Phúc đã sửa phần đầu theo môn LTCSDL, thêm cách chạy frontend và Postman; chờ PR                                                                                                  | Phúc             |
+| Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                                                                                                            | Thịnh xác nhận   |
+| Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi                                                                                 | Phúc, Thịnh soát |
 
 ## Mục 9. Kiểm thử API
 

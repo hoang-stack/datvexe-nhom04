@@ -46,10 +46,10 @@ Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng đư
 
 ## 12.5. Khai báo công cụ hỗ trợ
 
-| Thành viên           | Công cụ     | Dùng cho việc gì                                                                                                                        | Phần tự viết, tự kiểm tra |
-| -------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Trần Văn Hoàng       | [điền]      | [điền]                                                                                                                                  | [điền]                    |
-| Huỳnh Hoàn Phúc      | [điền]      | [điền]                                                                                                                                  | [điền]                    |
-| Nguyễn Ngọc Trúc Đào | [điền]      | [điền]                                                                                                                                  | [điền]                    |
-| Nguyễn Phú Thịnh     | [điền]      | [điền]                                                                                                                                  | [điền]                    |
-| Trần Quang Sơn       | Claude Code | Viết mã frontend; vẽ sơ đồ ER và sơ đồ kiến trúc; tạo từ điển dữ liệu; soạn nháp báo cáo mục 1–5, 7–12; chạy và tổng hợp các bộ Postman | [điền]                    |
+| Thành viên           | Công cụ     | Dùng cho việc gì                                                                                                                        | Phần tự viết, tự kiểm tra                                           |
+| -------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Trần Văn Hoàng       | [điền]      | [điền]                                                                                                                                  | [điền]                                                              |
+| Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README                                          | Tự chạy thử, kiểm tra kết quả và giải thích được mã [Phúc xác nhận] |
+| Nguyễn Ngọc Trúc Đào | [điền]      | [điền]                                                                                                                                  | [điền]                                                              |
+| Nguyễn Phú Thịnh     | [điền]      | [điền]                                                                                                                                  | [điền]                                                              |
+| Trần Quang Sơn       | Claude Code | Viết mã frontend; vẽ sơ đồ ER và sơ đồ kiến trúc; tạo từ điển dữ liệu; soạn nháp báo cáo mục 1–5, 7–12; chạy và tổng hợp các bộ Postman | [điền]                                                              |
