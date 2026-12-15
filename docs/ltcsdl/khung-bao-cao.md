@@ -4,20 +4,20 @@
 
 ## 12 mục theo đặc tả
 
-| Mục | Nội dung                    | Người viết                     | Tình trạng                                             | File                                                               |
-| --- | --------------------------- | ------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| 1   | Thông tin chung             | Sơn                            | Nháp, thiếu MSSV                                       | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
-| 2   | Giới thiệu và yêu cầu       | Sơn                            | Nháp, chờ soát                                         | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
-| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Nháp, chờ soát                                         | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
-| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Nháp, còn 5 câu hỏi, Trúc Đào đã soát                  | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
-| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình                   | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
-| 6   | Lập trình phía CSDL         | Thịnh, Phúc, Trúc Đào          | Xong phần Phúc, còn thiếu 2 hàm và 1 trigger của Thịnh | [muc-6-lap-trinh-csdl.md](muc-6-lap-trinh-csdl.md)                 |
-| 7   | Thiết kế backend và API     | Sơn soạn nháp, Hoàng soát      | Nháp, chờ soát                                         | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
-| 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                         | [muc-8-frontend.md](muc-8-frontend.md)                             |
-| 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                  | Xem dưới                                                           |
-| 10  | Cài đặt và chạy             | Sơn                            | Viết sau khi cài thử ngày 17–18/12                     | Xem dưới                                                           |
-| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | Thiếu tỉ lệ đóng góp                                   | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
-| 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Thiếu tài liệu tham khảo, khai báo công cụ             | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| Mục | Nội dung                    | Người viết                     | Tình trạng                                                      | File                                                               |
+| --- | --------------------------- | ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | Thông tin chung             | Sơn                            | Nháp, thiếu MSSV                                                | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 2   | Giới thiệu và yêu cầu       | Sơn                            | Nháp, chờ soát                                                  | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Nháp, chờ soát                                                  | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
+| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Nháp, Phúc và Trúc Đào đã trả lời, còn câu hỏi cho Hoàng, Thịnh | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
+| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình                            | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
+| 6   | Lập trình phía CSDL         | Thịnh, Phúc, Trúc Đào          | Xong phần Phúc, còn thiếu 2 hàm và 1 trigger của Thịnh          | [muc-6-lap-trinh-csdl.md](muc-6-lap-trinh-csdl.md)                 |
+| 7   | Thiết kế backend và API     | Sơn soạn nháp, Hoàng soát      | Nháp, chờ soát                                                  | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
+| 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                                  | [muc-8-frontend.md](muc-8-frontend.md)                             |
+| 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                           | Xem dưới                                                           |
+| 10  | Cài đặt và chạy             | Sơn                            | Viết sau khi cài thử ngày 17–18/12                              | Xem dưới                                                           |
+| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | Thiếu tỉ lệ đóng góp                                            | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Thiếu tài liệu tham khảo, khai báo công cụ                      | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
 
 ## Việc còn thiếu so với đặc tả
 
@@ -28,7 +28,7 @@
 | Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Đã có ở bộ `nguoi-dung`, `xac-thuc`, `chuyen-bao-cao`, `ben-xe`. Bộ `dat-cho` chưa có, ảnh hưởng 5 API                                                                            | Thịnh, Sơn       |
 | Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` có lọc, sắp xếp, phân trang nhưng chưa có ô tìm kiếm; gửi `q` thì bị bỏ qua                                                                                  | Trúc Đào         |
 | Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Mã backend đang ở `src/`. Phúc đề xuất đổi tên thành `backend/`, phần còn lại để nguyên ở gốc. Sơn đã thử trên bản sao: lint, 208/208 test và Docker đều chạy. Chờ chốt người làm | Hoàng, Phúc      |
-| `README.md` ghi cách chạy, tài khoản demo                                         | Phúc đã sửa phần đầu theo môn LTCSDL, thêm cách chạy frontend và Postman; chờ PR                                                                                                  | Phúc             |
+| `README.md` ghi cách chạy, tài khoản demo                                         | Phúc đã sửa ở PR #51. Còn thiếu: lệnh tải đúng nhánh `ltcsdl` và các biến phải điền trước khi chạy Postman                                                                        | Phúc             |
 | Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                                                                                                            | Thịnh xác nhận   |
 | Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi                                                                                 | Phúc, Thịnh soát |
 

@@ -1,6 +1,6 @@
 # Mục 4. Lược đồ quan hệ và chuẩn hóa
 
-> Bản nháp ngày 15/12/2026, chờ chủ bảng soát. Trúc Đào đã xác nhận `chuyen`, `chuyen_diem_dung`. Cột và khóa lấy từ CSDL đã chạy đến migration 600 trên nhánh `ltcsdl`. Phần phụ thuộc hàm của `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su` dựa trên phân tích của Thịnh (`dat-cho.md`, mục 4). Các bảng khác do Sơn viết từ migration và mã nguồn, cần Phúc, Hoàng xác nhận (câu hỏi ở cuối file).
+> Bản nháp ngày 15/12/2026, chờ chủ bảng soát. Trúc Đào đã xác nhận `chuyen`, `chuyen_diem_dung`. Cột và khóa lấy từ CSDL đã chạy đến migration 600 trên nhánh `ltcsdl`. Phần phụ thuộc hàm của `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su` dựa trên phân tích của Thịnh (`dat-cho.md`, mục 4). Các bảng khác do Sơn viết từ migration và mã nguồn. Phúc đã xác nhận khóa của `ben_xe`, cách hiểu `xe.loai_xe` và việc không tách `xe.tien_ich`. Còn chờ Hoàng, Thịnh (câu hỏi ở cuối file).
 
 ## 4.1. Lược đồ quan hệ
 
@@ -124,6 +124,8 @@ Mọi bảng đều có `id` nên mọi thuộc tính phụ thuộc vào `id`. P
 
 Tóm lại, 12 trong 15 bảng đạt 3NF. Ba bảng còn lại là `xe`, `dat_cho` và `ve`: lý do giữ ở 4.4, lược đồ đạt 3NF tương ứng ở 4.5.
 
+Năm bảng không trình bày chi tiết (mục 2.5) cũng chỉ có phụ thuộc hàm vào khóa: `tin_tuc` và `chinh_sach` có hai khóa `id`, `slug`; `khuyen_mai` và `cau_hoi` có khóa `id`; `phien` có khóa `sid`, cột `sess` là một khối JSON do thư viện đọc ghi trọn vẹn.
+
 ### Giải thích từng bảng
 
 **`ben_xe`.** Khóa (tinh_thanh, ten) có hai thuộc tính nên phải xét 2NF: địa chỉ và số điện thoại không suy ra được chỉ từ tỉnh hay chỉ từ tên bến. Không có phụ thuộc giữa các thuộc tính không khóa.
@@ -135,6 +137,8 @@ Tóm lại, 12 trong 15 bảng đạt 3NF. Ba bảng còn lại là `xe`, `dat_c
 **`tuyen_diem_dung`.** `phut_tu_luc_di` và `loai` là của một điểm trên một tuyến, cần cả `tuyen_id` và `diem_id` mới xác định. `loai` ở đây khác `diem_don_tra.loai`: cùng một điểm có thể chỉ đón ở tuyến này và chỉ trả ở tuyến khác.
 
 **`so_do_ghe_vi_tri`.** Ứng dụng sinh mã ghế theo tầng: tầng 1 là A01, A02..., tầng 2 là B01, B02... Vì vậy ma_ghe → tang. `tang` thuộc khóa (so_do_id, tang, hang, cot) nên vẫn đạt 3NF. `loai_ghe` chọn riêng cho từng ô nên cần cả khóa.
+
+**`xe`.** Cột mảng `tien_ich` làm bảng không đạt 1NF, xem 4.4. Không có phụ thuộc so_do_ghe_id → loai_xe: loại xe là tên nhập tự do cho từng xe, sơ đồ ghế chọn riêng, CSDL không ràng buộc hai cột này với nhau. Trong 6 xe mẫu, các xe cùng sơ đồ có cùng loại xe chỉ do cách tạo dữ liệu mẫu.
 
 **`nguoi_dung`.** Email không trùng, không phân biệt hoa thường, nhờ chỉ mục UNIQUE trên lower(email). Số điện thoại không phải khóa vì CSDL cho phép hai tài khoản cùng số. `ben_xe_id` chỉ cho biết nơi làm việc, không suy ra được `vai_tro`.
 
@@ -230,16 +234,10 @@ Bản cài đặt khác lược đồ trên vì:
 
 ## Câu hỏi cho chủ bảng
 
-**Phúc**
-
-1. Có tách `xe.tien_ich` thành bảng riêng trước khi nộp không? Đặc tả yêu cầu tối thiểu 3NF nhưng cho phép phi chuẩn hóa có lý do. Sơn đề xuất không tách, vì 4.4 và 4.5 đã đủ và còn ít ngày.
-2. Xe dùng cùng sơ đồ ghế có luôn cùng `loai_xe` không? Trong 6 xe mẫu thì có. Nếu đó là quy tắc, `xe` có thêm phụ thuộc so_do_ghe_id → loai_xe và không đạt 3NF. Bản nháp đang coi `loai_xe` là tên nhập tự do cho từng xe.
-3. Hướng dẫn ban đầu ghi khóa duy nhất của `ben_xe` là `id`. Bảng có UNIQUE (tinh_thanh, ten) và cả hai cột NOT NULL, nên bản nháp ghi hai khóa ứng viên. Đồng ý không?
-
 **Hoàng**
 
-4. Xác nhận khóa và phụ thuộc hàm của `nguoi_dung`, `ma_xac_thuc`.
+1. Xác nhận khóa và phụ thuộc hàm của `nguoi_dung`, `ma_xac_thuc`.
 
 **Thịnh**
 
-5. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3, 4.4 và lược đồ 3NF ở 4.5.
+2. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3, 4.4 và lược đồ 3NF ở 4.5.
