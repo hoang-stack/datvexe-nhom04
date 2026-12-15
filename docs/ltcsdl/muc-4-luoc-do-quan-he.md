@@ -122,7 +122,7 @@ Mọi bảng đều có `id` nên mọi thuộc tính phụ thuộc vào `id`. P
 | `thanh_toan`       | id                                                  | Không có                                                                                                | BCNF                                    |
 | `dat_cho_lich_su`  | id                                                  | Không có                                                                                                | BCNF                                    |
 
-Tóm lại, 12 trong 15 bảng đạt 3NF. Ba bảng còn lại là `xe`, `dat_cho` và `ve`, giải thích ở 4.4.
+Tóm lại, 12 trong 15 bảng đạt 3NF. Ba bảng còn lại là `xe`, `dat_cho` và `ve`: lý do giữ ở 4.4, lược đồ đạt 3NF tương ứng ở 4.5.
 
 ### Giải thích từng bảng
 
@@ -191,13 +191,48 @@ Chạy truy vấn kiểm tra trên CSDL mẫu (401 chuyến, 302 đặt chỗ, 6
 
 Kết quả này chỉ cho thấy dữ liệu mẫu không trái với các quy tắc trên. Phụ thuộc hàm được rút ra từ nghiệp vụ và mã nguồn, không phải từ dữ liệu.
 
+## 4.5. Lược đồ 3NF của ba bảng phi chuẩn hóa
+
+Nếu chuẩn hóa hết, ba bảng `xe`, `dat_cho`, `ve` có lược đồ như sau. 12 bảng còn lại giữ nguyên như 4.1.
+
+XE(**id**, bien_so, _so_do_ghe_id_, loai_xe, trang_thai, tao_luc, cap_nhat_luc)
+
+TIEN_ICH(**id**, ten)
+
+XE_TIEN_ICH(**_xe_id_**, **_tien_ich_id_**)
+
+- xe_id → XE; tien_ich_id → TIEN_ICH
+
+DAT_CHO(**id**, ma_dat_cho, _chuyen_id_, _nguoi_dung_id_, ho_ten, so_dien_thoai, email, _diem_don_, _diem_tra_, tong_tien, trang_thai, giu_den, huy_luc, ly_do_huy, so_tien_hoan, ma_huy_vang_lai_bam, ma_huy_vang_lai_het_han, ma_huy_vang_lai_ly_do, tao_luc, cap_nhat_luc)
+
+- (chuyen_id, diem_don), (chuyen_id, diem_tra) → CHUYEN_DIEM_DUNG(chuyen_id, diem_id), được trống khi khách chưa chọn điểm
+
+VE(**id**, _dat_cho_id_, ma_ghe, trang_thai, checkin_luc, _checkin_boi_, tao_luc, cap_nhat_luc)
+
+- dat_cho_id → DAT_CHO
+
+Chứng minh:
+
+- **XE, TIEN_ICH, XE_TIEN_ICH.** Mỗi ô chỉ còn một giá trị nên đạt 1NF. Ở XE, vế trái của mọi phụ thuộc hàm là `id` hoặc `bien_so`; ở TIEN_ICH là `id` hoặc `ten`, đều là khóa. XE_TIEN_ICH chỉ có thuộc tính khóa. Cả ba đạt BCNF.
+- **DAT_CHO.** `diem_don`, `diem_tra` giờ là mã điểm trong `diem_don_tra`. Một điểm được nhiều chuyến dùng nên không suy ra được `chuyen_id`, hai phụ thuộc vi phạm 3NF không còn. Vế trái còn lại là `id` và `ma_dat_cho`, đều là khóa, nên bảng đạt BCNF.
+- **VE.** Bỏ `chuyen_id` và `gia` thì không còn phụ thuộc vào riêng `dat_cho_id`. Vế trái còn lại là `id` và (dat_cho_id, ma_ghe), đều là khóa, nên bảng đạt BCNF.
+
+Cách tách này không làm mất thông tin: chuyến của vé lấy qua DAT_CHO, giá vé lấy qua CHUYEN. Nhóm đã nối lại trên CSDL mẫu ngày 15/12/2026, 716 vé và 359 đặt chỗ đều khớp với dữ liệu đang lưu.
+
+Bản cài đặt khác lược đồ trên vì:
+
+- `ve.chuyen_id` cần có trong bảng `ve` để chỉ mục duy nhất (chuyen_id, ma_ghe) chặn hai người giữ cùng một ghế. Đây là yêu cầu quan trọng nhất của đề tài nên nhóm chấp nhận dư thừa.
+- `ve.gia` giữ giá tại thời điểm bán.
+- `dat_cho.diem_don_id`, `diem_tra_id` trỏ tới `chuyen_diem_dung.id` từ lúc làm website. Khi đó chưa có khóa (chuyen_id, diem_id) để khóa ngoại kép trỏ tới; khóa này mới thêm ở migration 310.
+- `xe.tien_ich` là danh sách ngắn, chỉ để hiển thị.
+
 <!-- GỠ PHẦN DƯỚI ĐÂY TRƯỚC KHI GHÉP VÀO BÁO CÁO -->
 
 ## Câu hỏi cho chủ bảng
 
 **Phúc**
 
-1. Có tách `xe.tien_ich` thành bảng riêng trước khi nộp không? Nếu có, `xe` sẽ đạt BCNF; nếu không, giữ nguyên phần giải thích ở 4.4.
+1. Có tách `xe.tien_ich` thành bảng riêng trước khi nộp không? Đặc tả yêu cầu tối thiểu 3NF nhưng cho phép phi chuẩn hóa có lý do. Sơn đề xuất không tách, vì 4.4 và 4.5 đã đủ và còn ít ngày.
 2. Xe dùng cùng sơ đồ ghế có luôn cùng `loai_xe` không? Trong 6 xe mẫu thì có. Nếu đó là quy tắc, `xe` có thêm phụ thuộc so_do_ghe_id → loai_xe và không đạt 3NF. Bản nháp đang coi `loai_xe` là tên nhập tự do cho từng xe.
 3. Hướng dẫn ban đầu ghi khóa duy nhất của `ben_xe` là `id`. Bảng có UNIQUE (tinh_thanh, ten) và cả hai cột NOT NULL, nên bản nháp ghi hai khóa ứng viên. Đồng ý không?
 
@@ -207,4 +242,4 @@ Kết quả này chỉ cho thấy dữ liệu mẫu không trái với các quy 
 
 **Thịnh**
 
-5. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3 và 4.4.
+5. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3, 4.4 và lược đồ 3NF ở 4.5.
