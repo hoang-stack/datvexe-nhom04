@@ -24,13 +24,17 @@ const COT_CHUYEN = `c.id, c.tuyen_id AS "tuyenId", c.xe_id AS "xeId",
   c.gia_ve::integer AS "giaVe", c.trang_thai AS "trangThai", c.ly_do_huy AS "lyDoHuy",
   to_char(c.gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL}, 'YYYY-MM-DD"T"HH24:MI') AS "gioKhoiHanhNhap"`;
 
-/** Điều kiện lọc dùng chung cho đếm và lấy trang: tuyenId, trangThai, ngay ('YYYY-MM-DD') */
-function dieuKien({ tuyenId, trangThai, ngay }) {
+/** Điều kiện lọc dùng chung cho đếm và lấy trang: tuyenId, tuyenIds, trangThai, ngay ('YYYY-MM-DD') */
+function dieuKien({ tuyenId, tuyenIds, trangThai, ngay }) {
   const dk = [];
   const thamSo = [];
   if (tuyenId) {
     thamSo.push(tuyenId);
     dk.push(`c.tuyen_id = $${thamSo.length}`);
+  }
+  if (Array.isArray(tuyenIds)) {
+    thamSo.push(tuyenIds);
+    dk.push(`c.tuyen_id = ANY($${thamSo.length}::int[])`);
   }
   if (trangThai) {
     thamSo.push(trangThai);
@@ -41,6 +45,12 @@ function dieuKien({ tuyenId, trangThai, ngay }) {
     dk.push(`(c.gio_khoi_hanh AT TIME ZONE ${MUI_GIO_SQL})::date = $${thamSo.length}::date`);
   }
   return { where: dk.length ? `WHERE ${dk.join(' AND ')}` : '', thamSo };
+}
+
+/** Danh sách id tuyến đang xuất hiện trong bảng chuyen (kể cả tuyến đã ngừng) */
+async function layCacTuyenIdDaCoChuyen() {
+  const { rows } = await db.query('SELECT DISTINCT tuyen_id AS "tuyenId" FROM chuyen');
+  return rows.map((r) => r.tuyenId);
 }
 
 async function demChuyen(loc) {
@@ -311,6 +321,7 @@ async function timNgayGanNhatTheoTuyen(tuyenIds, ngay) {
 module.exports = {
   demChuyen,
   danhSachChuyen,
+  layCacTuyenIdDaCoChuyen,
   layChuyenQuanTri,
   khoaChuyen,
   layDiemDungCuaChuyen,
