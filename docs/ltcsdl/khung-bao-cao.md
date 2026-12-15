@@ -107,7 +107,7 @@ Tổng kết: 50/50 ca đạt.
 
 Số yêu cầu nhiều hơn số ca vì có các bước chuẩn bị (lấy mã CSRF, đăng nhập) và ca kiểm tra thêm về bảo mật.
 
-Điều kiện chạy: ngày 13/12/2026, nhánh `ltcsdl` tại commit `c587a35`, CSDL tạo mới và nạp dữ liệu mẫu ngay trước khi chạy, công cụ Newman 6.2.3 (bản dòng lệnh của Postman). Nếu mã nguồn API thay đổi sau commit này thì phải chạy lại.
+Điều kiện chạy: ngày 15/12/2026, nhánh `ltcsdl` đã có migration 310 (PR #49), CSDL tạo mới và nạp dữ liệu mẫu ngay trước khi chạy, công cụ Newman 6.2.3 (bản dòng lệnh của Postman). Lần chạy trước ngày 13/12/2026 cũng đạt 50/50. Nếu API hoặc CSDL thay đổi thì phải chạy lại.
 
 ## Mục 10. Cài đặt và chạy
 
