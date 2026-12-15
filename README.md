@@ -28,9 +28,11 @@ Không cần cài Node.js hay PostgreSQL: mọi thứ chạy trong Docker. Đã 
 **2. Tải mã nguồn**
 
 ```bash
-git clone https://github.com/hoang-stack/datvexe-nhom04.git
+git clone -b ltcsdl https://github.com/hoang-stack/datvexe-nhom04.git
 cd datvexe-nhom04
 ```
+
+Mã của môn LTCSDL (25 API, frontend, báo cáo) nằm ở nhánh `ltcsdl`; nhánh `main` là bản của môn Web, không có các phần này.
 
 **3. Chạy**
 
@@ -88,8 +90,33 @@ Màn hình, API mỗi màn hình gọi và biến môi trường của frontend:
 ## Chạy bộ Postman (môn LTCSDL)
 
 1. Nạp lại dữ liệu mẫu: `docker compose down -v` rồi `docker compose up --build` (lệnh này **xóa mọi dữ liệu** trên máy). Dữ liệu mẫu chỉ có chuyến đang bán trong khoảng một tuần sau ngày nạp.
-2. Trong Postman, Import các file `docs/ltcsdl/*.postman_collection.json`, chạy từng bộ bằng Collection Runner, bật Cookie Jar.
-3. Backend chỉ cho 10 lần đăng nhập trong 15 phút: chạy lại app (`docker compose restart app`) trước bộ cuối.
+2. Trong Postman, Import các file `docs/ltcsdl/*.postman_collection.json`.
+3. Điền biến của từng bộ (tab **Variables** của collection) trước khi chạy. Mật khẩu là mật khẩu chung của [tài khoản mẫu](#tài-khoản-mẫu).
+
+   | Bộ               | Biến cần điền                                      |
+   | ---------------- | -------------------------------------------------- |
+   | `nguoi-dung`     | `adminPassword`                                    |
+   | `xac-thuc`       | `matKhauMau`                                       |
+   | `dat-cho`        | `matKhauMau`, `chuyenId`, `diemDonId`, `diemTraId` |
+   | `ben-xe`         | Không cần, đã điền sẵn                             |
+   | `chuyen-bao-cao` | Không cần, đã điền sẵn                             |
+
+   Ba mã `chuyenId`, `diemDonId`, `diemTraId` của bộ `dat-cho` lấy bằng câu truy vấn có sẵn, chạy khi app đang chạy:
+
+   ```bash
+   # Git Bash, macOS, Linux
+   docker compose exec -T db psql -U datvexe -d datvexe < docs/ltcsdl/dat-cho-fixture.sql
+   ```
+
+   ```powershell
+   # PowerShell (không dùng được dấu <)
+   Get-Content docs/ltcsdl/dat-cho-fixture.sql | docker compose exec -T db psql -U datvexe -d datvexe
+   ```
+
+   Kết quả là một dòng gồm ba cột `chuyenId`, `diemDonId`, `diemTraId`; chép ba số này vào biến cùng tên.
+
+4. Chạy từng bộ bằng Collection Runner, bật Cookie Jar.
+5. Backend chỉ cho 10 lần đăng nhập trong 15 phút: chạy lại app (`docker compose restart app`) trước bộ cuối.
 
 Bảng ca kiểm thử và kết quả: mục 9 trong [docs/ltcsdl/khung-bao-cao.md](docs/ltcsdl/khung-bao-cao.md).
 
