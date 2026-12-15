@@ -1,6 +1,6 @@
 # Mục 4. Lược đồ quan hệ và chuẩn hóa
 
-> Bản nháp ngày 13/12/2026, chờ chủ bảng soát. Cột và khóa lấy từ CSDL đã chạy đến migration 600 trên nhánh `ltcsdl`. Phần phụ thuộc hàm của `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su` dựa trên phân tích của Thịnh (`dat-cho.md`, mục 4). Các bảng khác do Sơn viết từ migration và mã nguồn, cần Phúc, Hoàng, Trúc Đào xác nhận (câu hỏi ở cuối file).
+> Bản nháp ngày 15/12/2026, chờ chủ bảng soát. Trúc Đào đã xác nhận `chuyen`, `chuyen_diem_dung`. Cột và khóa lấy từ CSDL đã chạy đến migration 600 trên nhánh `ltcsdl`. Phần phụ thuộc hàm của `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su` dựa trên phân tích của Thịnh (`dat-cho.md`, mục 4). Các bảng khác do Sơn viết từ migration và mã nguồn, cần Phúc, Hoàng xác nhận (câu hỏi ở cuối file).
 
 ## 4.1. Lược đồ quan hệ
 
@@ -116,7 +116,7 @@ Mọi bảng đều có `id` nên mọi thuộc tính phụ thuộc vào `id`. P
 | `nguoi_dung`       | id; email                                           | email → mọi cột                                                                                         | BCNF                                    |
 | `ma_xac_thuc`      | id; token_bam                                       | token_bam → mọi cột                                                                                     | BCNF                                    |
 | `chuyen`           | id                                                  | Không có                                                                                                | BCNF                                    |
-| `chuyen_diem_dung` | id; (chuyen_id, thu_tu)                             | (chuyen_id, thu_tu) → mọi cột                                                                           | BCNF                                    |
+| `chuyen_diem_dung` | id; (chuyen_id, thu_tu); (chuyen_id, diem_id)       | Mỗi khóa → mọi cột                                                                                      | BCNF                                    |
 | `dat_cho`          | id; ma_dat_cho                                      | ma_dat_cho → mọi cột; **diem_don_id → chuyen_id**; **diem_tra_id → chuyen_id**                          | 2NF, **không đạt 3NF**                  |
 | `ve`               | id; (dat_cho_id, ma_ghe)                            | (dat_cho_id, ma_ghe) → mọi cột; **dat_cho_id → chuyen_id**; **chuyen_id → gia** (theo quy tắc hiện tại) | 1NF, **không đạt 2NF**                  |
 | `thanh_toan`       | id                                                  | Không có                                                                                                | BCNF                                    |
@@ -140,9 +140,9 @@ Tóm lại, 12 trong 15 bảng đạt 3NF. Ba bảng còn lại là `xe`, `dat_c
 
 **`ma_xac_thuc`.** Khóa là `token_bam`. Bộ (nguoi_dung_id, loai) không phải khóa, vì một người có thể được cấp nhiều mã cùng loại theo thời gian.
 
-**`chuyen`.** Chỉ có khóa `id`. CSDL không cấm hai chuyến cùng tuyến, cùng giờ (chỉ chức năng lập lịch hàng loạt tự bỏ qua chuyến trùng), nên (tuyen_id, gio_khoi_hanh) không phải khóa. `gia_ve` không suy ra từ tuyến: trong dữ liệu mẫu có 66 trên 401 chuyến giá khác `tuyen.gia_co_ban`. `gio_den_du_kien` xem 4.4.
+**`chuyen`.** Chỉ có khóa `id`. Hai chuyến cùng tuyến, cùng giờ được phép tồn tại nếu chạy bằng hai xe khác nhau, nên (tuyen_id, gio_khoi_hanh) không phải khóa. CSDL chỉ chặn một xe chạy hai chuyến chồng giờ, bằng ràng buộc `chuyen_xe_khong_chong_gio`. Cặp (xe_id, gio_khoi_hanh) cũng không phải khóa, vì chuyến nháp được để trống xe và chuyến đã hủy không bị ràng buộc này xét tới. `gia_ve` không suy ra từ tuyến: trong dữ liệu mẫu có 66 trên 401 chuyến giá khác `tuyen.gia_co_ban`. `gio_den_du_kien` xem 4.4.
 
-**`chuyen_diem_dung`.** Khác `tuyen_diem_dung`, bảng này không có UNIQUE (chuyen_id, diem_id), nên cặp đó không phải khóa, dù dữ liệu hiện tại chưa có điểm nào lặp trong một chuyến.
+**`chuyen_diem_dung`.** Theo nghiệp vụ, một chuyến không dừng hai lần ở cùng một điểm, nên (chuyen_id, diem_id) cũng là khóa ứng viên. Quy tắc này hiện được giữ gián tiếp: điểm dừng của chuyến chép từ `tuyen_diem_dung`, bảng đã có UNIQUE (tuyen_id, diem_id). CSDL chưa có UNIQUE (chuyen_id, diem_id) trên `chuyen_diem_dung`; Trúc Đào, người phụ trách bảng, đồng ý thêm.
 
 **`dat_cho`.** `ho_ten`, `so_dien_thoai`, `email` là thông tin liên hệ của lần đặt. Khách không đăng nhập vẫn đặt được và người có tài khoản có thể đặt hộ người khác, nên không có phụ thuộc nguoi_dung_id → ho_ten. Điểm đón và điểm trả là điểm dừng của một chuyến cụ thể, nên diem_don_id → chuyen_id và diem_tra_id → chuyen_id. `chuyen_id` không thuộc khóa nào, do đó bảng không đạt 3NF.
 
@@ -205,11 +205,6 @@ Kết quả này chỉ cho thấy dữ liệu mẫu không trái với các quy 
 
 4. Xác nhận khóa và phụ thuộc hàm của `nguoi_dung`, `ma_xac_thuc`.
 
-**Trúc Đào**
-
-5. Xác nhận `chuyen` chỉ có khóa `id`, tức được phép có hai xe chạy cùng tuyến, cùng giờ.
-6. Một chuyến có được dừng hai lần ở cùng một điểm không? Nếu không, nên thêm UNIQUE (chuyen_id, diem_id) như bảng `tuyen_diem_dung`.
-
 **Thịnh**
 
-7. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3 và 4.4.
+5. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3 và 4.4.

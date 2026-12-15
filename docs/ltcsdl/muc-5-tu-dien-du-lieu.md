@@ -1,6 +1,6 @@
 # Mục 5. Từ điển dữ liệu, ràng buộc và chỉ mục
 
-> Bản nháp ngày 13/12/2026, chờ chủ bảng soát. Tên cột, kiểu, ràng buộc và chỉ mục lấy thẳng từ CSDL đã chạy đến migration 600. Ý nghĩa cột lấy từ chú thích trong migration và mã nguồn nhánh `ltcsdl`.
+> Bản nháp ngày 15/12/2026, chờ chủ bảng soát. Tên cột, kiểu, ràng buộc và chỉ mục lấy thẳng từ CSDL đã chạy đến migration 600. Ý nghĩa cột lấy từ chú thích trong migration và mã nguồn nhánh `ltcsdl`.
 
 ## 5.1. Hệ quản trị CSDL và cách chọn kiểu dữ liệu
 
@@ -506,7 +506,7 @@ Mỗi chỉ mục ở 5.4.1 đã được đối chiếu với truy vấn trong 
 
 ## 5.5. View báo cáo
 
-| View           | Cột                                                  | Ý nghĩa                                                                                                                                            |
-| -------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bc_doanh_thu` | `ngay`, `tuyen_id`, `doanh_thu`, `so_ve`             | Mỗi lần thanh toán thành công một dòng: ngày thanh toán (giờ Việt Nam), tuyến, tiền đã trả trừ tiền hoàn, số vé paid/checked_in. Dùng cho Q01, Q12 |
-| `bc_lap_day`   | `ngay`, `tuyen_id`, `chuyen_id`, `tong_ghe`, `so_ve` | Mỗi chuyến departed/completed một dòng: tổng ghế theo sơ đồ của xe và số vé đã bán, để tính tỉ lệ lấp đầy                                          |
+| View           | Cột                                                  | Ý nghĩa                                                                                                                         | Nơi dùng                                                                                     |
+| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `bc_doanh_thu` | `ngay`, `tuyen_id`, `doanh_thu`, `so_ve`             | Mỗi lần thanh toán thành công một dòng: ngày thanh toán (giờ Việt Nam), tuyến, tiền đã trả trừ tiền hoàn, số vé paid/checked_in | Q01, Q12; `GET /api/v1/bao-cao/doanh-thu-theo-tuyen`, `GET /api/v1/bao-cao/ve-ban-theo-ngay` |
+| `bc_lap_day`   | `ngay`, `tuyen_id`, `chuyen_id`, `tong_ghe`, `so_ve` | Mỗi chuyến departed/completed một dòng: tổng ghế theo sơ đồ của xe và số vé đã bán, để tính tỉ lệ lấp đầy                       | Q01, Q12; `GET /api/v1/bao-cao/lap-day-theo-tuyen`                                           |

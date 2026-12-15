@@ -6,20 +6,20 @@
 
 # Phần A. 12 mục theo đặc tả
 
-| Mục | Nội dung                                           | Người viết                     | Tình trạng                         | File                                                 |
-| --- | -------------------------------------------------- | ------------------------------ | ---------------------------------- | ---------------------------------------------------- |
-| 1   | Thông tin chung                                    | Sơn                            | Nháp, thiếu MSSV, giảng viên       | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)       |
-| 2   | Giới thiệu và yêu cầu                              | Sơn                            | Nháp, chờ soát                     | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)       |
-| 3   | Sơ đồ ER/EER                                       | Sơn                            | Nháp, chờ soát                     | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)     |
-| 4   | Lược đồ quan hệ, ánh xạ, chuẩn hóa                 | Sơn ghép, chủ bảng xác nhận    | Nháp, có 7 câu hỏi                 | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md) |
-| 5   | Từ điển dữ liệu, ràng buộc, chỉ mục                | Sơn, chủ bảng xác nhận         | Nháp, chờ soát                     | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md) |
-| 6   | Lập trình phía CSDL: hàm, trigger, view, giao dịch | Thịnh, Phúc, Trúc Đào          | Có tư liệu, chưa viết              | Xem dưới                                             |
-| 7   | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                            |                                                      |
-| 8   | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                            |                                                      |
-| 9   | Kiểm thử API                                       | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt              | Xem dưới                                             |
-| 10  | Cài đặt và chạy                                    | Sơn                            | Viết sau khi cài thử ngày 17–18/12 | Xem dưới                                             |
-| 11  | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                            |                                                      |
-| 12  | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                            |                                                      |
+| Mục | Nội dung                                           | Người viết                     | Tình trạng                            | File                                                 |
+| --- | -------------------------------------------------- | ------------------------------ | ------------------------------------- | ---------------------------------------------------- |
+| 1   | Thông tin chung                                    | Sơn                            | Nháp, thiếu MSSV, giảng viên          | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)       |
+| 2   | Giới thiệu và yêu cầu                              | Sơn                            | Nháp, chờ soát                        | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)       |
+| 3   | Sơ đồ ER/EER                                       | Sơn                            | Nháp, chờ soát                        | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)     |
+| 4   | Lược đồ quan hệ, ánh xạ, chuẩn hóa                 | Sơn ghép, chủ bảng xác nhận    | Nháp, còn 5 câu hỏi, Trúc Đào đã soát | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md) |
+| 5   | Từ điển dữ liệu, ràng buộc, chỉ mục                | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình  | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md) |
+| 6   | Lập trình phía CSDL: hàm, trigger, view, giao dịch | Thịnh, Phúc, Trúc Đào          | Có tư liệu, chưa viết                 | Xem dưới                                             |
+| 7   | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
+| 8   | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
+| 9   | Kiểm thử API                                       | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                 | Xem dưới                                             |
+| 10  | Cài đặt và chạy                                    | Sơn                            | Viết sau khi cài thử ngày 17–18/12    | Xem dưới                                             |
+| 11  | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
+| 12  | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
 
 ## Mục 6. Lập trình phía CSDL
 
