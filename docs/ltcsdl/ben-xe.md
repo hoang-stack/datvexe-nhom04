@@ -121,19 +121,19 @@ Bộ Postman làm sẵn 3 bước này (thư mục **0. Chuẩn bị**).
 
 Bộ test tự dọn dữ liệu: BX05 thêm một bến tên có thời điểm chạy, BX10 xóa đúng bến đó, nên chạy lại bao nhiêu lần cũng được.
 
-| Ca          | Yêu cầu                                      | Kết quả mong đợi                                         | Kiểm tra điều gì                   |
-| ----------- | -------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
-| BX01        | `GET /api/v1/ben-xe?q=mien dong&sapXep=ten`  | 200, đúng 1 bến "Bến xe Miền Đông mới"                   | Tìm không dấu, phân trang          |
-| BX02        | `GET /api/v1/ben-xe?trang=abc`               | 400, `truong.trang`                                      | Kiểm tra tham số                   |
-| BX03        | `GET /api/v1/ben-xe/{id Miền Đông}`          | 200, `soTuyenDi` > 0, có `diemDonTra`                    | Đếm tuyến bằng truy vấn con        |
-| BX04        | `GET /api/v1/ben-xe/999999`                  | 404 `KHONG_TIM_THAY`                                     |                                    |
-| BX05        | `POST /api/v1/ben-xe` (bến mới ở Bình Dương) | 201, có `Location`, 1 điểm đón/trả cùng tỉnh             | Giao dịch ghi hai bảng             |
-| BX06        | Gửi lại đúng BX05                            | 409 `DU_LIEU_TRUNG`, "Tỉnh/thành này đã có bến cùng tên" | Ràng buộc `ben_xe_ten_tinh_key`    |
-| BX07        | `PUT` bến vừa thêm, đổi tỉnh sang Đồng Nai   | 200, **cả bến lẫn điểm đón/trả** thành Đồng Nai          | Trigger `ben_xe_dong_bo_tinh_diem` |
-| BX08        | `PUT` với địa chỉ "QL1", điện thoại "12345"  | 400, `truong.diaChi`, `truong.soDienThoai`               | Kiểm tra dữ liệu                   |
-| BX09        | `DELETE` bến Miền Đông mới                   | 409 `DANG_DUOC_DUNG`, bến vẫn còn                        | Khóa ngoại `tuyen_ben_di_fkey`     |
-| BX10        | `DELETE` bến vừa thêm                        | 204                                                      | Giao dịch xóa hai bảng             |
-| BX11 (thêm) | `POST` không gửi `x-csrf-token`              | 403 `CSRF`                                               | Chống CSRF                         |
+| Ca          | Yêu cầu                                      | Kết quả mong đợi                                         | Kiểm tra điều gì                       |
+| ----------- | -------------------------------------------- | -------------------------------------------------------- | -------------------------------------- |
+| BX01        | `GET /api/v1/ben-xe?q=mien dong&sapXep=ten`  | 200, đúng 1 bến "Bến xe Miền Đông mới"                   | Tìm không dấu, phân trang              |
+| BX02        | `GET /api/v1/ben-xe?trang=abc`               | 400, `truong.trang`                                      | Kiểm tra tham số                       |
+| BX03        | `GET /api/v1/ben-xe/{id Miền Đông}`          | 200, `soTuyenDi` > 0, có `diemDonTra`                    | Đếm tuyến bằng truy vấn con            |
+| BX04        | `GET /api/v1/ben-xe/999999`                  | 404 `KHONG_TIM_THAY`                                     |                                        |
+| BX05        | `POST /api/v1/ben-xe` (bến mới ở Bình Dương) | 201, có `Location`, 1 điểm đón/trả cùng tỉnh             | Giao dịch ghi hai bảng                 |
+| BX06        | Gửi lại đúng BX05                            | 409 `DU_LIEU_TRUNG`, "Tỉnh/thành này đã có bến cùng tên" | Ràng buộc `ben_xe_ten_tinh_key`        |
+| BX07        | `PUT` bến vừa thêm, đổi tỉnh sang Đồng Nai   | 200, **cả bến lẫn điểm đón/trả** thành Đồng Nai          | Trigger `ben_xe_dong_bo_tinh_diem`     |
+| BX08        | `PUT` với địa chỉ "QL1", điện thoại "12345"  | 400, `truong.diaChi`, `truong.soDienThoai`               | Kiểm tra dữ liệu                       |
+| BX09        | `DELETE` bến Miền Đông mới                   | 409 `DANG_DUOC_DUNG`, bến vẫn còn                        | Khóa ngoại `tuyen_diem_dung_diem_fkey` |
+| BX10        | `DELETE` bến vừa thêm                        | 204                                                      | Giao dịch xóa hai bảng                 |
+| BX11 (thêm) | `POST` không gửi `x-csrf-token`              | 403 `CSRF`                                               | Chống CSRF                             |
 
 Kết quả chạy ngày 11/12/2026 trên nhánh `ltcsdl`: **14/14 bước đạt** (3 bước chuẩn bị, BX01–BX10 và BX11).
 
@@ -152,7 +152,7 @@ Kết quả chạy ngày 11/12/2026 trên nhánh `ltcsdl`: **14/14 bước đạ
 - BX-3 ghi `ben_xe` rồi `diem_don_tra`.
 - BX-5 xóa `diem_don_tra` rồi `ben_xe`.
 
-Cả hai chạy trong `db.giaoDich`: một bước lỗi thì cả giao dịch hủy. Ví dụ ở BX09, điểm của bến không bị xóa khi bến còn tuyến.
+Cả hai chạy trong `db.giaoDich`: một bước lỗi thì cả giao dịch hủy. Ví dụ ở BX09: BX-5 xóa điểm của bến trước, mà điểm này đang nằm trong điểm dừng của tuyến, nên khóa ngoại `tuyen_diem_dung_diem_fkey` báo lỗi ngay ở bước đầu (chưa tới `tuyen_ben_di_fkey` của bảng `tuyen`). Cả giao dịch hủy, bến và điểm của bến vẫn còn.
 
 **Chỉ mục được dùng:**
 
