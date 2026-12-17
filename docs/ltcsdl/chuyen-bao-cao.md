@@ -4,8 +4,8 @@
 
 | Thành phần            | File                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
-| Mã nguồn API chuyến   | `src/modules/chuyen/api-chuyen.js` (câu SQL ở `src/modules/chuyen/truy-van.js`)                      |
-| Mã nguồn API báo cáo  | `src/modules/bao-cao/api-bao-cao.js` (câu SQL ở `src/modules/bao-cao/truy-van.js`)                   |
+| Mã nguồn API chuyến   | `backend/modules/chuyen/api-chuyen.js` (câu SQL ở `backend/modules/chuyen/truy-van.js`)                      |
+| Mã nguồn API báo cáo  | `backend/modules/bao-cao/api-bao-cao.js` (câu SQL ở `backend/modules/bao-cao/truy-van.js`)                   |
 | View báo cáo          | `database/migrations/600_bao-cao_view.sql` (`bc_doanh_thu`, `bc_lap_day`)                            |
 | Bộ Postman 16 ca      | `docs/ltcsdl/chuyen-bao-cao.postman_collection.json`                                                 |
 | Test tự động          | `tests/api-chuyen.test.js`, `tests/api-bao-cao.test.js` (chạy cùng `npm test`)                       |

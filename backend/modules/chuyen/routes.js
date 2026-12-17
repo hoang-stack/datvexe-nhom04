@@ -5,7 +5,7 @@ const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const xuLy = require('./xu-ly');
 
 // Module chuyen (Trúc Đào): K01-K03, Q06
-// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong src/app.js.
+// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong backend/app.js.
 
 const router = Router();
 

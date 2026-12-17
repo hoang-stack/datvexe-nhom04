@@ -7,7 +7,7 @@ node_modules/
 uploads/*
 !uploads/.gitkeep
 
-# CSS Tailwind build ra từ src/styles/tinh.css (npm run build:css)
+# CSS Tailwind build ra từ backend/styles/tinh.css (npm run build:css)
 public/css/tinh.css
 
 .vscode/*

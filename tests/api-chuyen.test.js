@@ -1,4 +1,4 @@
-// Test 5 API chuyến xe (Trúc Đào, môn Cơ sở dữ liệu): src/modules/chuyen/api-chuyen.js.
+// Test 5 API chuyến xe (Trúc Đào, môn Cơ sở dữ liệu): backend/modules/chuyen/api-chuyen.js.
 // Mỗi API có ít nhất một ca thành công và một ca lỗi, khớp CH01–CH10 trong bộ Postman (docs/ltcsdl/).
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');

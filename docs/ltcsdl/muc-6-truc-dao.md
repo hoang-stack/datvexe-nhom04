@@ -136,7 +136,7 @@ Qua API (mục 9): ca `BC05` (`GET /api/v1/bao-cao/lap-day-theo-tuyen`, 30 ngày
 
 Trả về: `id` của chuyến mới. API trả `201` kèm header `Location: /api/v1/chuyen/<id>`.
 
-**Mã nguồn** (`src/modules/chuyen/truy-van.js`, hàm `themChuyen` và `ghiDiemDung`):
+**Mã nguồn** (`backend/modules/chuyen/truy-van.js`, hàm `themChuyen` và `ghiDiemDung`):
 
 ```js
 async function ghiDiemDung(client, chuyenId, diemDung) {

@@ -8,7 +8,7 @@ module.exports = [
   {
     // Code chạy trên server (Node.js, CommonJS)
     files: [
-      'src/**/*.js',
+      'backend/**/*.js',
       'scripts/**/*.js',
       'tests/**/*.js',
       'database/**/*.js',

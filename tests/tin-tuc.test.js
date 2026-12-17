@@ -4,8 +4,8 @@ const path = require('node:path');
 const { test, after, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db, dangNhap } = require('./tro-giup');
-const { locHtml, chuTrongHtml } = require('../src/modules/noi-dung/loc-html');
-const { layTinMoi } = require('../src/modules/noi-dung/dung-chung');
+const { locHtml, chuTrongHtml } = require('../backend/modules/noi-dung/loc-html');
+const { layTinMoi } = require('../backend/modules/noi-dung/dung-chung');
 
 const UPLOADS = path.join(__dirname, '..', 'uploads');
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');

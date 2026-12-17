@@ -42,7 +42,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 
 // --- Phiên đăng nhập, lưu trong bảng `phien` của PostgreSQL ---
-// helmet, chống CSRF (csrf-sync), giới hạn số lần gọi (express-rate-limit): src/modules/tai-khoan/bao-mat.js
+// helmet, chống CSRF (csrf-sync), giới hạn số lần gọi (express-rate-limit): backend/modules/tai-khoan/bao-mat.js
 app.use(
   session({
     store: new PgSession({

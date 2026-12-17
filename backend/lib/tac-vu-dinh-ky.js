@@ -2,10 +2,10 @@
 //   - Thịnh: đặt chỗ pending quá giu_den -> expired
 //   - Trúc Đào: chuyến active tới giờ khởi hành -> departed
 //
-// Đăng ký trong file tac-vu.js của module (src/modules/index.js nạp file này nếu có):
+// Đăng ký trong file tac-vu.js của module (backend/modules/index.js nạp file này nếu có):
 //   dangKyTacVu('het-han-giu-ghe', async () => { await db.query('UPDATE dat_cho SET ...'); });
 //
-// Tác vụ chỉ chạy khi khởi động server (src/server.js), không chạy khi test.
+// Tác vụ chỉ chạy khi khởi động server (backend/server.js), không chạy khi test.
 // Mỗi tác vụ phải chạy lại nhiều lần vẫn đúng (không cộng dồn, không gửi email trùng).
 
 const danhSach = [];

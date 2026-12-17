@@ -25,6 +25,6 @@ Tên file: `<số>_<module>_<mô-tả>.sql`, ví dụ `200_tai-khoan_tao-bang-ng
 
 1. Không sửa file migration đã lên `main`. Muốn đổi bảng thì tạo file mới (`ALTER TABLE ...`).
 2. Chỉ tạo và sửa bảng của module mình. Đổi bảng của người khác phải qua Pull Request có trưởng nhóm duyệt.
-3. Đặt tên ràng buộc rõ ràng (`CONSTRAINT ben_xe_ten_tinh_key UNIQUE (...)`) để đăng ký thông báo lỗi tiếng Việt bằng `dangKyThongBaoLoi` (`src/lib/loi-csdl.js`).
+3. Đặt tên ràng buộc rõ ràng (`CONSTRAINT ben_xe_ten_tinh_key UNIQUE (...)`) để đăng ký thông báo lỗi tiếng Việt bằng `dangKyThongBaoLoi` (`backend/lib/loi-csdl.js`).
 4. Tên bảng, cột: tiếng Việt không dấu, snake_case. Trạng thái giữ tiếng Anh như Hình 1 trong đề (`pending`, `paid`, ...).
 5. Thời gian dùng `timestamptz`; tiền dùng `numeric(12,0)` (đồng); mọi bảng nên có `tao_luc`, `cap_nhat_luc`.

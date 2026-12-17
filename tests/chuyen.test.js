@@ -4,13 +4,13 @@ const crypto = require('node:crypto');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db, dangNhap } = require('./tro-giup');
-const cauHinh = require('../src/cau-hinh');
-const { thuDaGui } = require('../src/lib/mail');
+const cauHinh = require('../backend/cau-hinh');
+const { thuDaGui } = require('../backend/lib/mail');
 const {
   layTuyenHoatDong,
   layXeHoatDong,
   layDanhSachDiemDung,
-} = require('../src/modules/danh-muc/dung-chung');
+} = require('../backend/modules/danh-muc/dung-chung');
 const {
   timChuyen,
   layChuyen,
@@ -18,8 +18,8 @@ const {
   layChuyenTrongNgayCuaBen,
   xeCoChuyenDangBan,
   khoaChuyen,
-} = require('../src/modules/chuyen/dung-chung');
-const truyVanChuyen = require('../src/modules/chuyen/truy-van');
+} = require('../backend/modules/chuyen/dung-chung');
+const truyVanChuyen = require('../backend/modules/chuyen/truy-van');
 
 /** Trả chuỗi 'YYYY-MM-DD' theo giờ Việt Nam, lệch `lechNgay` ngày so với hôm nay */
 function ngayVietNam(lechNgay = 0) {

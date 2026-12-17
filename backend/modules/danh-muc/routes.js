@@ -5,7 +5,7 @@ const { canVaiTro } = require('../tai-khoan/phan-quyen');
 const xuLy = require('./xu-ly');
 
 // Module danh-muc (Phúc): Q02-Q05
-// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong src/app.js.
+// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong backend/app.js.
 
 const router = Router();
 

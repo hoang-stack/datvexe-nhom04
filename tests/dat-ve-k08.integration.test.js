@@ -62,7 +62,7 @@ test('K08: chi chu tai khoan duoc huy don pending', async () => {
 });
 
 test('K08: quy tac 24 gio va lam tron tien hoan', () => {
-  const { conHanHuyVe, tinhTienHoanKhiHuy } = require('../src/modules/dat-ve/dung-chung');
+  const { conHanHuyVe, tinhTienHoanKhiHuy } = require('../backend/modules/dat-ve/dung-chung');
   const now = Date.now();
   const moc = now + 86400000;
   assert.equal(conHanHuyVe(new Date(moc - 1), now), false);
@@ -73,7 +73,7 @@ test('K08: quy tac 24 gio va lam tron tien hoan', () => {
 });
 
 test('K08: huy paid dung quyen, hoan 90%, chan huy tre va huy lai', async () => {
-  const { huyDatCho } = require('../src/modules/dat-ve/dung-chung');
+  const { huyDatCho } = require('../backend/modules/dat-ve/dung-chung');
   const ma = 'P8' + crypto.randomBytes(3).toString('hex').toUpperCase();
   const { rows: [chuyen] } = await db.query(
     `INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)

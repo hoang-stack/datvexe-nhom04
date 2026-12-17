@@ -10,8 +10,8 @@ const THU_MUC_VIEWS = path.join(__dirname, 'views');
 const THU_MUC_MODULES = path.join(__dirname, 'modules');
 
 // Partial dùng chung: {{> bang}}, {{> form/o-nhap}}...
-// Partial riêng của module đặt ở src/modules/<module>/views/partials/, gọi kèm tên module:
-//   {{> dat-ve/so-do-ghe}}  (= src/modules/dat-ve/views/partials/so-do-ghe.hbs)
+// Partial riêng của module đặt ở backend/modules/<module>/views/partials/, gọi kèm tên module:
+//   {{> dat-ve/so-do-ghe}}  (= backend/modules/dat-ve/views/partials/so-do-ghe.hbs)
 const partialsDir = [{ dir: path.join(THU_MUC_VIEWS, 'partials') }];
 for (const muc of fs.readdirSync(THU_MUC_MODULES, { withFileTypes: true })) {
   const dir = path.join(THU_MUC_MODULES, muc.name, 'views', 'partials');
@@ -70,7 +70,7 @@ const hbs = create({
   helpers,
 });
 
-/** Gắn Handlebars vào app. Tên view tính từ src/views hoặc src/modules:
+/** Gắn Handlebars vào app. Tên view tính từ backend/views hoặc backend/modules:
  *  res.render('chung/404')  res.render('dat-ve/views/chon-ghe') */
 function caiGiaoDien(app) {
   app.engine('.hbs', hbs.engine);

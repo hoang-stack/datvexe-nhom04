@@ -6,7 +6,7 @@ const { db } = require('./tro-giup');
 const {
   traCuuDatCho,
   layDatChoCuaNguoiDung,
-} = require('../src/modules/dat-ve/dung-chung');
+} = require('../backend/modules/dat-ve/dung-chung');
 
 after(async () => {
   await db.pool.end();
@@ -127,7 +127,7 @@ test('K08: chu don huy pending, nguoi khac bi chan', async () => {
     });
 
     const { huyDatCho } =
-      require('../src/modules/dat-ve/dung-chung');
+      require('../backend/modules/dat-ve/dung-chung');
 
     await assert.rejects(
       huyDatCho(ma, {
@@ -181,7 +181,7 @@ test('K08: chu don huy pending, nguoi khac bi chan', async () => {
 
 test('Q06/K08: hủy cả chuyến, hoàn đủ tiền cho đơn đã soát và hỗ trợ rollback', async () => {
   const { huyMoiDatChoCuaChuyen } =
-    require('../src/modules/dat-ve/dung-chung');
+    require('../backend/modules/dat-ve/dung-chung');
 
   const maPending = 'HP' + crypto.randomBytes(3)
     .toString('hex').toUpperCase();

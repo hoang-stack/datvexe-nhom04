@@ -8,7 +8,7 @@ const { timTrang } = require('./danh-sach-trang');
  */
 const chuaLam = (ma, duongDan) => {
   const trang = timTrang(ma, duongDan);
-  if (!trang) throw new Error(`Không có trang ${ma} trong src/lib/danh-sach-trang.js`);
+  if (!trang) throw new Error(`Không có trang ${ma} trong backend/lib/danh-sach-trang.js`);
   const view = trang.layout === 'tinh' ? 'chung/chua-lam-tinh' : 'chung/chua-lam';
   return (req, res) =>
     res.status(501).render(view, {

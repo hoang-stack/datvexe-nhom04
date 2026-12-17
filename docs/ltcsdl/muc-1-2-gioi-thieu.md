@@ -4,18 +4,18 @@
 
 - **Tên đề tài:** Hệ thống đặt vé xe khách liên tỉnh
 - **Môn học:** Lập trình khai thác cơ sở dữ liệu (BIT117)
-- **Giảng viên:** [điền]
+- **Giảng viên:** TS. Vũ Thị Mỹ Hằng
 - **Nhóm:** 04
 - **Mã nguồn:** https://github.com/hoang-stack/datvexe-nhom04 (nhánh `ltcsdl`)
-- **Video demo:** [điền nếu có]
+- **Video demo:** [Chạy thử bốn màn hình](demo-nhom04.mp4)
 
-| Họ tên               | MSSV   | Phần phụ trách trong môn này                                                                      |
-| -------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| Trần Văn Hoàng       | [điền] | 7 API đăng nhập, đăng xuất, người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend            |
-| Huỳnh Hoàn Phúc      | [điền] | 5 API bến xe; trigger đồng bộ tỉnh; dữ liệu mẫu, README, đóng gói nộp                             |
-| Nguyễn Ngọc Trúc Đào | [điền] | 5 API chuyến xe, 3 API báo cáo; view báo cáo                                                      |
-| Nguyễn Phú Thịnh     | [điền] | 5 API đặt chỗ; 2 hàm SQL; minh họa trigger ghi lịch sử                                            |
-| Trần Quang Sơn       | [điền] | Sơ đồ ER/EER, mục 1–5, khung báo cáo; frontend gọi API; tổng hợp Postman, kiểm thử chung, cài thử |
+| Họ tên               | MSSV       | Phần phụ trách trong môn này                                                                      |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| Trần Văn Hoàng       | Xem bản nộp | 7 API đăng nhập, đăng xuất, người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend            |
+| Huỳnh Hoàn Phúc      | Xem bản nộp | 5 API bến xe; trigger đồng bộ tỉnh; dữ liệu mẫu, README, đóng gói nộp                             |
+| Nguyễn Ngọc Trúc Đào | Xem bản nộp | 5 API chuyến xe, 3 API báo cáo; view báo cáo                                                      |
+| Nguyễn Phú Thịnh     | Xem bản nộp | 5 API đặt chỗ; 2 hàm SQL; minh họa trigger ghi lịch sử                                            |
+| Trần Quang Sơn       | Xem bản nộp | Sơ đồ ER/EER, mục 1–5, khung báo cáo; frontend gọi API; tổng hợp Postman, kiểm thử chung, cài thử |
 
 # Mục 2. Giới thiệu và yêu cầu
 

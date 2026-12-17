@@ -1,4 +1,4 @@
-// Test 5 API bến xe (Phúc, môn Cơ sở dữ liệu): src/modules/danh-muc/api-ben-xe.js.
+// Test 5 API bến xe (Phúc, môn Cơ sở dữ liệu): backend/modules/danh-muc/api-ben-xe.js.
 // Mỗi API có ít nhất một ca thành công và một ca lỗi, khớp 10 ca trong bộ Postman (docs/ltcsdl/).
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');

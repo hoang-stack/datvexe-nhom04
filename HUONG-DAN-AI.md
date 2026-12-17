@@ -13,14 +13,14 @@
 
 ## Cấu trúc
 
-- Mỗi module nằm trong `src/modules/<ten-module>/`: `routes.js`, `xu-ly.js`, `truy-van.js`, `dung-chung.js` (hàm cho module khác), `views/` (partial riêng trong `views/partials/`, gọi `{{> <ten-module>/<ten-partial>}}`).
+- Mỗi module nằm trong `backend/modules/<ten-module>/`: `routes.js`, `xu-ly.js`, `truy-van.js`, `dung-chung.js` (hàm cho module khác), `views/` (partial riêng trong `views/partials/`, gọi `{{> <ten-module>/<ten-partial>}}`).
 - Module và người phụ trách: `tai-khoan`, `tro-ly` (Hoàng); `danh-muc`, `noi-dung` (Phúc); `chuyen`, `bao-cao` (Trúc Đào); `dat-ve`, `soat-ve` (Thịnh).
-- Chỉ sửa file trong module được nêu trong yêu cầu. File chung (`src/lib`, `src/middlewares`, `src/views`, `src/app.js`) chỉ sửa khi yêu cầu nói rõ.
-- View render theo đường dẫn tính từ `src/modules`: `res.render('dat-ve/views/chon-ghe', { ... })`.
+- Chỉ sửa file trong module được nêu trong yêu cầu. File chung (`backend/lib`, `backend/middlewares`, `backend/views`, `backend/app.js`) chỉ sửa khi yêu cầu nói rõ.
+- View render theo đường dẫn tính từ `backend/modules`: `res.render('dat-ve/views/chon-ghe', { ... })`.
 - Layout: `khach` (mặc định), `quan-tri` (`layout: 'quan-tri'`, trang Q và N), `tinh` (S01–S04).
 - JS riêng của trang: `public/js/<ten>.js` (ES module, `import { goiApi } from '/js/chung.js'`), nạp bằng `res.render(view, { js: ['/js/<ten>.js'] })`. Không viết `<script>` trong `.hbs`, không dùng `onclick="..."`.
 - Migration là file SQL đánh số trong `database/migrations/`, theo dải số của module (xem `database/README.md`). Không sửa file đã chạy, muốn đổi thì tạo file mới. Dữ liệu mẫu ở `database/seeds/`, ghi rõ là dữ liệu giả.
-- Danh sách trang (mã, đường dẫn, người làm) ở `src/lib/danh-sach-trang.js`.
+- Danh sách trang (mã, đường dẫn, người làm) ở `backend/lib/danh-sach-trang.js`.
 
 ## Quy ước đặt tên
 
@@ -33,12 +33,12 @@
 ## Bắt buộc
 
 - Truy vấn luôn dùng tham số `$1, $2`; không nối chuỗi SQL.
-- Kiểm tra dữ liệu vào ở server bằng zod: form dùng `kiemTraForm(schema, view, duLieuThem)`, AJAX dùng `kiemTraJson(schema)` (`src/middlewares/kiem-tra.js`); dữ liệu đã kiểm tra nằm ở `req.duLieu`. Báo lỗi tiếng Việt dưới từng ô (partial `form/*` tự hiện).
-- Trang cần đăng nhập dùng `canDangNhap`, `canVaiTro('quan_tri', 'nhan_vien')` (`src/modules/tai-khoan/phan-quyen.js`). `/quan-tri/*`, `/nhan-vien/*`, `/tai-khoan/*` đã được chặn sẵn trong `src/app.js`. Kiểm tra quyền ở server, không chỉ ẩn nút; khách không được xem đặt chỗ của người khác.
+- Kiểm tra dữ liệu vào ở server bằng zod: form dùng `kiemTraForm(schema, view, duLieuThem)`, AJAX dùng `kiemTraJson(schema)` (`backend/middlewares/kiem-tra.js`); dữ liệu đã kiểm tra nằm ở `req.duLieu`. Báo lỗi tiếng Việt dưới từng ô (partial `form/*` tự hiện).
+- Trang cần đăng nhập dùng `canDangNhap`, `canVaiTro('quan_tri', 'nhan_vien')` (`backend/modules/tai-khoan/phan-quyen.js`). `/quan-tri/*`, `/nhan-vien/*`, `/tai-khoan/*` đã được chặn sẵn trong `backend/app.js`. Kiểm tra quyền ở server, không chỉ ẩn nút; khách không được xem đặt chỗ của người khác.
 - Dùng lại partial có sẵn (`bang`, `form/o-nhap`, `form/o-chon`, `form/o-van-ban`, `form/loi-chung`, `form/csrf`, `phan-trang`, `dong-trong`, `trang-thai`, `the-chuyen`; hộp xác nhận bằng `data-xac-nhan` trên form), không tự tạo bản khác. Mẫu cách dùng: trang `/mau-giao-dien`.
 - Mọi form `method="post"` có `{{> form/csrf}}`.
 - Thao tác nhiều bảng cùng lúc phải nằm trong một giao dịch: `db.giaoDich(async (client) => { ... })`, mọi câu trong đó dùng `client.query`. Gửi email sau khi giao dịch thành công, không gửi bên trong giao dịch.
-- Lỗi cho người dùng: `throw new AppError(status, 'MA_LOI', 'Thông báo tiếng Việt')`. Lỗi ràng buộc CSDL: đăng ký thông báo bằng `dangKyThongBaoLoi({ ten_rang_buoc: '...' })` (`src/lib/loi-csdl.js`), không để lộ lỗi SQL.
+- Lỗi cho người dùng: `throw new AppError(status, 'MA_LOI', 'Thông báo tiếng Việt')`. Lỗi ràng buộc CSDL: đăng ký thông báo bằng `dangKyThongBaoLoi({ ten_rang_buoc: '...' })` (`backend/lib/loi-csdl.js`), không để lộ lỗi SQL.
 - Sau thao tác thêm/sửa/xóa: `req.thongBao('thanh-cong', '...')` rồi `res.redirect(...)`.
 - Handlebars chỉ dùng `{{ }}`; cấm `{{{ }}}` trừ nội dung tin tức đã lọc bằng sanitize-html (và `{{{body}}}` trong layout).
 - Thời gian lưu `timestamptz`, hiển thị bằng helper `{{ngay}}`, `{{gio}}`, `{{ngayGio}}` (giờ Việt Nam); tiền lưu `numeric(12,0)`, hiển thị bằng `{{tien}}`.
@@ -56,18 +56,18 @@
 
 | Cần                     | Dùng                                                                                 | File                                 |
 | ----------------------- | ------------------------------------------------------------------------------------ | ------------------------------------ |
-| Truy vấn, giao dịch     | `db.query(sql, [..])`, `db.giaoDich(async (client) => ...)`                          | `src/db.js`                          |
-| Lỗi tiếng Việt          | `AppError`, `dangKyThongBaoLoi`                                                      | `src/lib/AppError.js`, `loi-csdl.js` |
-| Phân trang              | `phanTrang({ tong, trang, duongDan, query })` + `{{> phan-trang}}`                   | `src/lib/phan-trang.js`              |
-| Định dạng               | `tien`, `ngay`, `gio`, `ngayGio`, `thu`, `boDau`, `taoSlug`                          | `src/lib/dinh-dang.js`               |
+| Truy vấn, giao dịch     | `db.query(sql, [..])`, `db.giaoDich(async (client) => ...)`                          | `backend/db.js`                          |
+| Lỗi tiếng Việt          | `AppError`, `dangKyThongBaoLoi`                                                      | `backend/lib/AppError.js`, `loi-csdl.js` |
+| Phân trang              | `phanTrang({ tong, trang, duongDan, query })` + `{{> phan-trang}}`                   | `backend/lib/phan-trang.js`              |
+| Định dạng               | `tien`, `ngay`, `gio`, `ngayGio`, `thu`, `boDau`, `taoSlug`                          | `backend/lib/dinh-dang.js`               |
 | Tìm không dấu trong SQL | `bo_dau(cot) LIKE '%' \|\| bo_dau($1) \|\| '%'`                                      | migration `000_khung.sql`            |
-| Nhãn trạng thái         | `{{> trang-thai loai="dat_cho" ma=trangThai}}`, `nhanTrangThai`                      | `src/lib/trang-thai.js`              |
-| Gửi email               | `guiMail({ den, tieuDe, html })`, `guiMailTheoMau({ den, tieuDe, mau, duLieu })`     | `src/lib/mail.js`                    |
-| Tác vụ mỗi phút         | `dangKyTacVu(ten, asyncHam)` trong `src/modules/<module>/tac-vu.js`                  | `src/lib/tac-vu-dinh-ky.js`          |
-| Tải ảnh JPG/PNG ≤ 2MB   | `taiAnh.single('anh')`                                                               | `src/middlewares/tai-anh.js`         |
-| Trang chưa làm          | `chuaLam('K04')`, `chuaLamApi(moTa, nguoi)`                                          | `src/lib/chua-lam.js`                |
+| Nhãn trạng thái         | `{{> trang-thai loai="dat_cho" ma=trangThai}}`, `nhanTrangThai`                      | `backend/lib/trang-thai.js`              |
+| Gửi email               | `guiMail({ den, tieuDe, html })`, `guiMailTheoMau({ den, tieuDe, mau, duLieu })`     | `backend/lib/mail.js`                    |
+| Tác vụ mỗi phút         | `dangKyTacVu(ten, asyncHam)` trong `backend/modules/<module>/tac-vu.js`                  | `backend/lib/tac-vu-dinh-ky.js`          |
+| Tải ảnh JPG/PNG ≤ 2MB   | `taiAnh.single('anh')`                                                               | `backend/middlewares/tai-anh.js`         |
+| Trang chưa làm          | `chuaLam('K04')`, `chuaLamApi(moTa, nguoi)`                                          | `backend/lib/chua-lam.js`                |
 | Người đang đăng nhập    | `req.session.nguoiDung` = `{ id, hoTen, email, vaiTro, benXeId }`; view: `nguoiDung` | `phan-quyen.js`                      |
-| Giới hạn số lần gọi     | `taoGioiHan({ phut, soLan, thongBao })` đặt trước handler                            | `src/modules/tai-khoan/bao-mat.js`   |
+| Giới hạn số lần gọi     | `taoGioiHan({ phut, soLan, thongBao })` đặt trước handler                            | `backend/modules/tai-khoan/bao-mat.js`   |
 | Test cần đăng nhập      | `const phien = await dangNhap('quan_tri')` (tài khoản mẫu, giữ cookie)               | `tests/tro-giup.js`                  |
 
 ## Hàm dùng chung (bảng "Chỗ nối giữa các phần")
@@ -76,20 +76,20 @@ Hàm chưa xong thì trả dữ liệu mẫu đúng định dạng (bản tạm)
 
 | Hàm                                                                            | File                                                     | Người viết | Người dùng             |
 | ------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------- | ---------------------- |
-| Layout quản trị, partial bảng, form, phân trang, hộp xác nhận                  | `src/views/`                                             | Phúc       | Cả nhóm                |
-| Layout khách, partial thẻ chuyến                                               | `src/views/layouts/khach.hbs`, `partials/the-chuyen.hbs` | Trúc Đào   | Cả nhóm                |
-| `guiMail`, `guiMailTheoMau`                                                    | `src/lib/mail.js`                                        | Phúc       | Hoàng, Thịnh, Trúc Đào |
-| `canDangNhap`, `canVaiTro`, CSRF                                               | `src/modules/tai-khoan/phan-quyen.js`                    | Hoàng      | Cả nhóm                |
-| `laySoDoGheCuaXe(xeId)`                                                        | `src/modules/danh-muc/dung-chung.js`                     | Phúc       | Thịnh                  |
-| `layDanhSachDiemDung(tuyenId)`                                                 | `src/modules/danh-muc/dung-chung.js`                     | Phúc       | Trúc Đào               |
-| `timCauHoiTheoTuKhoa(chuoi)`, `layChinhSach(slug)`                             | `src/modules/noi-dung/dung-chung.js`                     | Phúc       | Hoàng                  |
-| `layKhuyenMaiDangChay()`, `layTinMoi(soLuong)`                                 | `src/modules/noi-dung/dung-chung.js`                     | Phúc       | Trúc Đào               |
-| `timChuyen({ diemDi, diemDen, ngay, loc, sapXep })`                            | `src/modules/chuyen/dung-chung.js`                       | Trúc Đào   | Hoàng                  |
-| `layChuyen(chuyenId)`, `layDiemDungCuaChuyen(chuyenId)`                        | `src/modules/chuyen/dung-chung.js`                       | Trúc Đào   | Thịnh                  |
-| `demGheConTrong(chuyenId)`                                                     | `src/modules/dat-ve/dung-chung.js`                       | Thịnh      | Trúc Đào               |
-| `huyDatCho(maDatCho, nguoiHuy, lyDo, { client })`                              | `src/modules/dat-ve/dung-chung.js`                       | Thịnh      | Hoàng, Trúc Đào        |
-| `huyMoiDatChoCuaChuyen(chuyenId, { client })`                                  | `src/modules/dat-ve/dung-chung.js`                       | Thịnh      | Trúc Đào               |
-| `traCuuDatCho(ma, soDienThoaiHoacEmail)`, `layDatChoCuaNguoiDung(nguoiDungId)` | `src/modules/dat-ve/dung-chung.js`                       | Thịnh      | Hoàng                  |
+| Layout quản trị, partial bảng, form, phân trang, hộp xác nhận                  | `backend/views/`                                             | Phúc       | Cả nhóm                |
+| Layout khách, partial thẻ chuyến                                               | `backend/views/layouts/khach.hbs`, `partials/the-chuyen.hbs` | Trúc Đào   | Cả nhóm                |
+| `guiMail`, `guiMailTheoMau`                                                    | `backend/lib/mail.js`                                        | Phúc       | Hoàng, Thịnh, Trúc Đào |
+| `canDangNhap`, `canVaiTro`, CSRF                                               | `backend/modules/tai-khoan/phan-quyen.js`                    | Hoàng      | Cả nhóm                |
+| `laySoDoGheCuaXe(xeId)`                                                        | `backend/modules/danh-muc/dung-chung.js`                     | Phúc       | Thịnh                  |
+| `layDanhSachDiemDung(tuyenId)`                                                 | `backend/modules/danh-muc/dung-chung.js`                     | Phúc       | Trúc Đào               |
+| `timCauHoiTheoTuKhoa(chuoi)`, `layChinhSach(slug)`                             | `backend/modules/noi-dung/dung-chung.js`                     | Phúc       | Hoàng                  |
+| `layKhuyenMaiDangChay()`, `layTinMoi(soLuong)`                                 | `backend/modules/noi-dung/dung-chung.js`                     | Phúc       | Trúc Đào               |
+| `timChuyen({ diemDi, diemDen, ngay, loc, sapXep })`                            | `backend/modules/chuyen/dung-chung.js`                       | Trúc Đào   | Hoàng                  |
+| `layChuyen(chuyenId)`, `layDiemDungCuaChuyen(chuyenId)`                        | `backend/modules/chuyen/dung-chung.js`                       | Trúc Đào   | Thịnh                  |
+| `demGheConTrong(chuyenId)`                                                     | `backend/modules/dat-ve/dung-chung.js`                       | Thịnh      | Trúc Đào               |
+| `huyDatCho(maDatCho, nguoiHuy, lyDo, { client })`                              | `backend/modules/dat-ve/dung-chung.js`                       | Thịnh      | Hoàng, Trúc Đào        |
+| `huyMoiDatChoCuaChuyen(chuyenId, { client })`                                  | `backend/modules/dat-ve/dung-chung.js`                       | Thịnh      | Trúc Đào               |
+| `traCuuDatCho(ma, soDienThoaiHoacEmail)`, `layDatChoCuaNguoiDung(nguoiDungId)` | `backend/modules/dat-ve/dung-chung.js`                       | Thịnh      | Hoàng                  |
 
 Gọi hàm của module khác: `const { layChuyen } = require('../chuyen/dung-chung');`
 

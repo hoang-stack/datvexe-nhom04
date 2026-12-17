@@ -1,42 +1,42 @@
 # Khung báo cáo đồ án Lập trình CSDL (nhóm 04)
 
-> Cập nhật ngày 15/12/2026 theo mục 3.2 của đặc tả. Chỗ trong ngoặc vuông là chỗ cần điền.
+> Cập nhật ngày 17/12/2026 theo mục 3.2 của đặc tả.
 
 ## 12 mục theo đặc tả
 
-| Mục | Nội dung                    | Người viết                     | Tình trạng                                                      | File                                                               |
-| --- | --------------------------- | ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 1   | Thông tin chung             | Sơn                            | Nháp, thiếu MSSV                                                | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
-| 2   | Giới thiệu và yêu cầu       | Sơn                            | Nháp, chờ soát                                                  | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
-| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Nháp, chờ soát                                                  | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
-| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Nháp, Phúc và Trúc Đào đã trả lời, còn câu hỏi cho Hoàng, Thịnh | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
-| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình                            | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
-| 6   | Lập trình phía CSDL         | Thịnh, Phúc, Trúc Đào          | Xong phần Phúc, còn thiếu 2 hàm và 1 trigger của Thịnh          | [muc-6-lap-trinh-csdl.md](muc-6-lap-trinh-csdl.md)                 |
-| 7   | Thiết kế backend và API     | Sơn soạn nháp, Hoàng soát      | Nháp, chờ soát                                                  | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
-| 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                                  | [muc-8-frontend.md](muc-8-frontend.md)                             |
-| 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                           | Xem dưới                                                           |
-| 10  | Cài đặt và chạy             | Sơn                            | Viết sau khi cài thử ngày 17–18/12                              | Xem dưới                                                           |
-| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | Thiếu tỉ lệ đóng góp                                            | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
-| 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Thiếu tài liệu tham khảo, khai báo công cụ                      | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| Mục | Nội dung                    | Người viết                     | Tình trạng                                                        | File                                                               |
+| --- | --------------------------- | ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | Thông tin chung             | Sơn                            | Đã điền giảng viên, MSSV trong bản nộp                        | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 2   | Giới thiệu và yêu cầu       | Sơn                            | Nháp, chờ soát                                                    | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Nháp, chờ soát                                                    | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
+| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Đã đối chiếu bảng tài khoản và cập nhật góp ý của Thịnh      | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
+| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình                              | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
+| 6   | Lập trình phía CSDL         | Thịnh, Phúc, Trúc Đào          | Đã ghép hàm, trigger, view, giao dịch và ví dụ SQL                | [muc-6-lap-trinh-csdl.md](muc-6-lap-trinh-csdl.md)                 |
+| 7   | Thiết kế backend và API     | Sơn soạn nháp, Hoàng soát      | Đã đối chiếu danh mục API với bản ghép                            | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
+| 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                                    | [muc-8-frontend.md](muc-8-frontend.md)                             |
+| 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                             | Xem dưới                                                           |
+| 10  | Cài đặt và chạy             | Sơn                            | Đã cài thử trên Docker Compose với CSDL mới                       | Xem dưới                                                           |
+| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | 20% mỗi thành viên, tổng 100%                                              | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Đã bổ sung nguồn và khai báo của Hoàng, còn phần xác nhận cá nhân | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
 
-## Việc còn thiếu so với đặc tả
+## Đối chiếu yêu cầu của đặc tả
 
-Đối chiếu ngày 15/12/2026 trên nhánh `ltcsdl`. Gỡ phần này trước khi ghép báo cáo.
+Đối chiếu bản bàn giao ngày 17/12/2026 sau khi ghép PR #51–#53 và chuyển thư mục mã nguồn sang `backend/`.
 
-| Yêu cầu của đặc tả                                                                | Hiện trạng                                                                                                                                                                        | Người xử lý      |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Đã có ở bộ `nguoi-dung`, `xac-thuc`, `chuyen-bao-cao`, `ben-xe`. Bộ `dat-cho` chưa có, ảnh hưởng 5 API                                                                            | Thịnh, Sơn       |
-| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` có lọc, sắp xếp, phân trang nhưng chưa có ô tìm kiếm; gửi `q` thì bị bỏ qua                                                                                  | Trúc Đào         |
-| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Mã backend đang ở `src/`. Phúc đề xuất đổi tên thành `backend/`, phần còn lại để nguyên ở gốc. Sơn đã thử trên bản sao: lint, 208/208 test và Docker đều chạy. Chờ chốt người làm | Hoàng, Phúc      |
-| `README.md` ghi cách chạy, tài khoản demo                                         | Phúc đã sửa ở PR #51. Còn thiếu: lệnh tải đúng nhánh `ltcsdl` và các biến phải điền trước khi chạy Postman                                                                        | Phúc             |
-| Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                                                                                                            | Thịnh xác nhận   |
-| Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi                                                                                 | Phúc, Thịnh soát |
+| Yêu cầu của đặc tả                                                                | Hiện trạng                                                                                        | Người xử lý      |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------- |
+| Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Đã có ví dụ cho 25 API trong 5 collection. Bộ `dat-cho` bổ sung 10 ví dụ phản hồi thực tế         | Thịnh, Sơn       |
+| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` tìm không dấu qua `q`, đã kiểm thử trên bản ghép                      | Trúc Đào         |
+| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Đã chuyển mã backend sang `backend/` trong bản bàn giao.                                   | Hoàng, Phúc      |
+| `README.md` ghi cách chạy, tài khoản demo                                         | Đã ghép phần cài đặt PR #51, có lệnh tải nhánh và bảng biến Postman                               | Phúc             |
+| Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                            | Thịnh            |
+| Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi | Phúc, Thịnh soát |
 
 ## Mục 9. Kiểm thử API
 
 Cách chạy: nạp lại dữ liệu mẫu, rồi chạy lần lượt 5 bộ Postman bằng Collection Runner với Cookie Jar bật. Backend chỉ cho 10 lần đăng nhập trong 15 phút, nên khởi động lại app trước bộ cuối. Cột "Thực tế" lấy từ phản hồi nhận được khi chạy.
 
-> Dữ liệu mẫu chỉ có chuyến đang bán trong khoảng một tuần sau ngày nạp. Trước khi chạy phải nạp lại (`docker compose down -v` rồi `docker compose up --build`), nếu không các ca CH03, CH08, CH09, DC05–DC10 sẽ trượt vì không còn chuyến đang bán. Lệnh này xóa mọi dữ liệu đang có trên máy.
+> Dữ liệu mẫu chỉ có chuyến đang bán trong khoảng một tuần sau ngày nạp. Chạy collection trên một CSDL demo mới để các ca CH03, CH08, CH09, DC05–DC10 có chuyến hợp lệ.
 
 | Ca    | API | Endpoint                                   | Dữ liệu vào                            | Mong đợi                        | Thực tế                                             | Đạt |
 | ----- | --- | ------------------------------------------ | -------------------------------------- | ------------------------------- | --------------------------------------------------- | --- |
@@ -103,14 +103,16 @@ Tổng kết: 50/50 ca đạt.
 | `dat-cho`                                                | 14      | 14            | 0     |
 | `xac-thuc`, bộ riêng cho đăng nhập, không tính vào 50 ca | 12      | 32            | 0     |
 
+Lần kiểm tra bản ghép ngày 17/12/2026 với thư mục `backend/` đạt **208/208 kiểm thử Node**, **84/84 yêu cầu Newman** và **132/132 phép kiểm tra Newman** trên 5 collection. Trong đó có **50/50 ca nghiệp vụ**. Lint và Docker Compose đều đạt. Trên trình duyệt đã chạy đăng nhập, tìm bến, thêm bến, sửa bến và tải ba báo cáo.
+
 Số yêu cầu nhiều hơn số ca vì có các bước chuẩn bị (lấy mã CSRF, đăng nhập) và ca kiểm tra thêm về bảo mật.
 
-Điều kiện chạy: ngày 15/12/2026, nhánh `ltcsdl` đã có migration 310 (PR #49), CSDL tạo mới và nạp dữ liệu mẫu ngay trước khi chạy, công cụ Newman 6.2.3 (bản dòng lệnh của Postman). Lần chạy trước ngày 13/12/2026 cũng đạt 50/50. Nếu API hoặc CSDL thay đổi thì phải chạy lại.
+Điều kiện chạy: PostgreSQL 18 tạo mới qua Docker Compose, có migration 310 (PR #49), nạp dữ liệu mẫu khi chạy lần đầu. Dùng Newman 6.2.3 với cookie và CSRF; chạy Node test trên `datvexe_test`, tách khỏi CSDL demo.
 
 ## Mục 10. Cài đặt và chạy
 
-- Yêu cầu phần mềm: Git, Docker Desktop. [bổ sung sau khi cài thử]
-- Các bước cài: theo `README.md`. [ghi chỗ vướng khi cài trên máy sạch]
+- Yêu cầu phần mềm: Docker có Compose, Node.js 22 trở lên để chạy máy chủ frontend, Git nếu lấy mã từ kho.
+- Cài thử ngày 17/12/2026. Docker Compose build backend, khởi tạo PostgreSQL 18, chạy migration và seed. API lấy CSRF trả HTTP 200. Chạy frontend theo [README](../../README.md).
 - Thứ tự script CSDL: các file trong `database/migrations/` theo số từ 000 đến 600, rồi `database/seeds/` từ 100 đến 510. App tự chạy cả hai khi khởi động; chạy tay bằng `npm run db:reset`.
 - Frontend: `node frontend/may-chu.js`, mở http://localhost:4000. Xem `frontend/README.md`.
 

@@ -6,8 +6,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { taoPhien, dangNhap, db } = require('./tro-giup');
-const mail = require('../src/lib/mail');
-const config = require('../src/cau-hinh');
+const mail = require('../backend/lib/mail');
+const config = require('../backend/cau-hinh');
 
 async function kiemTraLuong(t, { coTaiKhoan = false, loiMail = false } = {}) {
 

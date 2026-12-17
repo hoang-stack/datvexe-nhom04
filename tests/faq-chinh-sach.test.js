@@ -2,7 +2,7 @@
 const { test, after, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db, dangNhap } = require('./tro-giup');
-const { layChinhSach, timCauHoiTheoTuKhoa } = require('../src/modules/noi-dung/dung-chung');
+const { layChinhSach, timCauHoiTheoTuKhoa } = require('../backend/modules/noi-dung/dung-chung');
 
 let phien;
 before(async () => {

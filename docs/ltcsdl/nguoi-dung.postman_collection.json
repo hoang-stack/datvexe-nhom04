@@ -1693,7 +1693,7 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "if (pm.response.code === 200) {",
               "  const body = pm.response.json();",
-              "  pm.test(\"Vai trò quản trị và có cookie phiên\", () => {",
+              "  pm.test(\"Vai trò khách hàng và có cookie phiên\", () => {",
               "    pm.expect(body.duLieu).to.have.all.keys(\"id\", \"hoTen\", \"vaiTro\", \"benXeId\");",
               "    pm.expect(body.duLieu.vaiTro).to.equal(\"khach_hang\");",
               "    pm.expect(body.duLieu.id).to.be.a(\"number\");",

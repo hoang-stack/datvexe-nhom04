@@ -1,4 +1,4 @@
-// Module tai-khoan (Hoàng): bảo mật chung cho cả app, gắn trong src/app.js.
+// Module tai-khoan (Hoàng): bảo mật chung cho cả app, gắn trong backend/app.js.
 //   - helmet: header bảo mật, trong đó có CSP (chỉ chạy JS, CSS từ chính trang mình)
 //   - chống CSRF bằng csrf-sync (token lưu trong phiên)
 //   - giới hạn số lần gọi bằng express-rate-limit (đăng nhập; T04, K08, K11 dùng lại)

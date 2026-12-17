@@ -21,7 +21,7 @@ Trình duyệt ──HTTP──> Express 5 ──> Handlebars (SSR) ──> HTML
                           └── nodemailer ──> Mailpit (hộp thư giả khi demo)
 ```
 
-Thứ tự xử lý một yêu cầu (`src/app.js`):
+Thứ tự xử lý một yêu cầu (`backend/app.js`):
 
 1. File tĩnh: `public/`, `/uploads`, `/vendor/bootstrap`, `/vendor/bootstrap-icons`, `/vendor/chart.js` (phục vụ thẳng từ `node_modules`, không cần CDN, demo không cần mạng).
 2. `morgan` ghi log, đọc body form và JSON.
@@ -50,20 +50,20 @@ Thứ tự xử lý một yêu cầu (`src/app.js`):
 
 Dải số đi theo khóa ngoại: `nguoi_dung.ben_xe_id` cần `ben_xe` (1xx) có trước; `chuyen` cần `tuyen`, `xe`; `dat_cho` cần `chuyen`, `nguoi_dung`. Mỗi người thêm file trong dải của mình nên không bao giờ trùng tên file khi 4 người làm song song.
 
-32 trang (theo bảng "Danh sách trang đầy đủ") nằm trong `src/lib/danh-sach-trang.js`; mỗi trang đã có route trả khung "chưa làm" (mã 501) ghi rõ người phụ trách. Test `khung.test.js` mở thử mọi trang, nên khi ai làm hỏng một trang khác thì CI báo ngay.
+32 trang (theo bảng "Danh sách trang đầy đủ") nằm trong `backend/lib/danh-sach-trang.js`; mỗi trang đã có route trả khung "chưa làm" (mã 501) ghi rõ người phụ trách. Test `khung.test.js` mở thử mọi trang, nên khi ai làm hỏng một trang khác thì CI báo ngay.
 
 ## 4. Những gì khung đã làm xong (đối chiếu mục "Khung dự án" trong file phân công)
 
 | Yêu cầu trong file phân công                                                             | Trong khung                                                                                     |
 | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/modules/<module>/` gồm routes, xử lý, truy vấn, views riêng                         | 8 module, mỗi module `routes.js`, `xu-ly.js`, `truy-van.js`, `views/` (+ `dung-chung.js`)       |
-| `src/views/layouts/` (quan-tri, khach, tinh), `partials/`, `public/`                     | 3 layout + layout email; partial `bang`, `form/*`, `phan-trang`, `xac-nhan`, `the-chuyen`, ...  |
-| Express 5 + express-handlebars, pool pg                                                  | `src/app.js`, `src/giao-dien.js`, `src/db.js` (có `giaoDich`)                                   |
-| Middleware lỗi chung, trang 404 và 500 tiếng Việt                                        | `src/middlewares/xu-ly-loi.js`, `src/lib/loi-csdl.js` (đổi lỗi PostgreSQL thành tiếng Việt)     |
+| `backend/modules/<module>/` gồm routes, xử lý, truy vấn, views riêng                         | 8 module, mỗi module `routes.js`, `xu-ly.js`, `truy-van.js`, `views/` (+ `dung-chung.js`)       |
+| `backend/views/layouts/` (quan-tri, khach, tinh), `partials/`, `public/`                     | 3 layout + layout email; partial `bang`, `form/*`, `phan-trang`, `xac-nhan`, `the-chuyen`, ...  |
+| Express 5 + express-handlebars, pool pg                                                  | `backend/app.js`, `backend/giao-dien.js`, `backend/db.js` (có `giaoDich`)                                   |
+| Middleware lỗi chung, trang 404 và 500 tiếng Việt                                        | `backend/middlewares/xu-ly-loi.js`, `backend/lib/loi-csdl.js` (đổi lỗi PostgreSQL thành tiếng Việt)     |
 | Thông báo flash sau mỗi thao tác                                                         | `req.thongBao(loai, noiDung)`, partial `thong-bao`                                              |
 | Migration SQL đánh số, `db:migrate`, `db:seed`, `db:reset`                               | `scripts/db.js`, ghi lại file đã chạy trong `_migration`, `_seed`                               |
 | Docker Compose: app (Node 22), db (PostgreSQL 18), Mailpit; tự migrate + seed            | `docker-compose.yml`, `Dockerfile`, `docker/khoi-dong.sh`                                       |
-| `src/lib/mail.js`, helper phân trang, định dạng tiền VND và ngày giờ                     | `mail.js` (+ gửi theo mẫu .hbs), `phan-trang.js`, `dinh-dang.js` + helper Handlebars            |
+| `backend/lib/mail.js`, helper phân trang, định dạng tiền VND và ngày giờ                     | `mail.js` (+ gửi theo mẫu .hbs), `phan-trang.js`, `dinh-dang.js` + helper Handlebars            |
 | ESLint, Prettier, test mẫu `node:test` + supertest, GitHub Actions                       | 21 test, CI chạy lint + test trên PostgreSQL 18 và build thử ảnh Docker                         |
 | File ngữ cảnh AI `HUONG-DAN-AI.md`                                                       | Có, kèm `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules/`, mẫu PR có Khai báo AI |
 | Layout quản trị, partial bảng có phân trang và ô tìm, form hiện lỗi dưới ô, hộp xác nhận | Có; menu trái theo vai trò, breadcrumb, menu thu gọn trên điện thoại                            |
@@ -76,13 +76,13 @@ Phần **không** làm trong khung vì thuộc PR riêng của từng người:
 
 ## 5. Quyết định kỹ thuật trong khung và lý do
 
-1. **Lưu phiên trước khi chuyển trang** (`src/middlewares/luu-phien.js`). `express-session` gửi header 302 trước khi ghi xong phiên vào PostgreSQL, nên trình duyệt chuyển trang nhanh hơn thao tác lưu: thông báo flash mất, và **đăng nhập xong bị đẩy về trang đăng nhập**. Lỗi này chỉ thấy trên trình duyệt thật, supertest không thấy. Khung đã sửa chung cho mọi `res.redirect`.
+1. **Lưu phiên trước khi chuyển trang** (`backend/middlewares/luu-phien.js`). `express-session` gửi header 302 trước khi ghi xong phiên vào PostgreSQL, nên trình duyệt chuyển trang nhanh hơn thao tác lưu: thông báo flash mất, và **đăng nhập xong bị đẩy về trang đăng nhập**. Lỗi này chỉ thấy trên trình duyệt thật, supertest không thấy. Khung đã sửa chung cho mọi `res.redirect`.
 2. **Flash chỉ lấy ra khi tải trang HTML**, để yêu cầu AJAX chạy ngầm (ví dụ K04 hỏi trạng thái ghế mỗi 5 giây) không làm mất thông báo.
 3. **`bcryptjs` thay cho `bcrypt`**: cùng thuật toán bcrypt nhưng viết bằng JavaScript thuần, không cần trình biên dịch C++ khi `npm install` trên Windows.
 4. **PostgreSQL ở cổng 5433** trên máy, tránh đụng PostgreSQL cài sẵn ở 5432 (README cũ của khung tour bảo cài). PostgreSQL 18 đổi chỗ lưu dữ liệu sang `/var/lib/postgresql`, volume trong `docker-compose.yml` đã theo đúng chỗ mới.
 5. **CSDL test riêng** `datvexe_test`: `npm test` xóa sạch và tạo lại mỗi lần chạy, không bao giờ đụng dữ liệu đang dev. Thiếu `DATABASE_URL_TEST` thì dừng, không tự dùng CSDL dev.
 6. **Bootstrap, Bootstrap Icons, Chart.js phục vụ từ `node_modules`** thay vì CDN: demo không cần mạng, đúng phiên bản trong `package-lock.json`.
-7. **Tailwind v4 chỉ quét** layout `tinh`, `src/views/chung/*-tinh.hbs` và `src/modules/noi-dung/views/tinh/`, nên class Tailwind không lẫn vào trang Bootstrap. Phúc đặt view S01–S04 trong `noi-dung/views/tinh/`.
+7. **Tailwind v4 chỉ quét** layout `tinh`, `backend/views/chung/*-tinh.hbs` và `backend/modules/noi-dung/views/tinh/`, nên class Tailwind không lẫn vào trang Bootstrap. Phúc đặt view S01–S04 trong `noi-dung/views/tinh/`.
 8. **JS trình duyệt là ES module**, nạp bằng biến `js` khi render; không viết `<script>` trong `.hbs`, không dùng `onclick`. Như vậy Hoàng bật được CSP của `helmet` mà không phải sửa trang của ai.
 9. **Hàm ghi dữ liệu dùng chung nhận thêm `{ client }` (tùy chọn)** ở cuối: `huyDatCho`, `huyMoiDatChoCuaChuyen`. Q06 hủy chuyến cần đổi trạng thái chuyến và hủy mọi đặt chỗ trong **cùng một giao dịch**, nên phải truyền `client` vào. Đây là tham số thêm ở cuối, không đổi tham số cũ, nhưng vẫn cần Thịnh và Trúc Đào đồng ý.
 10. **Thư viện được cài đủ ngay trong khung** (gồm `qrcode`, `sanitize-html`, `csrf-sync`, `helmet`, `express-rate-limit`, `chart.js`) vì quy chế cấm thêm thư viện về sau.

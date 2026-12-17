@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { taoLuoiGhe } = require('../src/modules/dat-ve/so-do-ghe');
+const { taoLuoiGhe } = require('../backend/modules/dat-ve/so-do-ghe');
 
 const soDo = {
   soTang: 2,

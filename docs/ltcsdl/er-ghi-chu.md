@@ -39,7 +39,7 @@ Chuyên biệt hóa: NGƯỜI DÙNG chia thành KHÁCH HÀNG, NHÂN VIÊN, QUẢ
 - ĐIỂM DỪNG CHUYẾN vẽ thành thực thể kết hợp chứ không phải hình thoi, vì ĐẶT CHỖ trỏ thẳng vào nó.
 - `tien_ich` là thuộc tính đa trị. `tong_ghe` và `tong_tien` là thuộc tính dẫn xuất; hai thuộc tính này khớp với các chỗ phi chuẩn hóa có chủ đích ở mục 4.
 - `lien_he` của ĐẶT CHỖ là thuộc tính phức hợp (`ho_ten`, `so_dien_thoai`, `email`). Đây là thông tin liên hệ của lần đặt, không phải bản sao của NGƯỜI DÙNG.
-- "check-in" nối với NGƯỜI DÙNG chứ không phải NHÂN VIÊN, vì trang soát vé N02 cho cả nhân viên và quản trị soát vé (`src/modules/soat-ve/n02.js`). Khách hàng không soát được; điều này do ứng dụng kiểm tra, khóa ngoại trong CSDL không chặn.
+- "check-in" nối với NGƯỜI DÙNG chứ không phải NHÂN VIÊN, vì trang soát vé N02 cho cả nhân viên và quản trị soát vé (`backend/modules/soat-ve/n02.js`). Khách hàng không soát được; điều này do ứng dụng kiểm tra, khóa ngoại trong CSDL không chặn.
 - `ma_huy_vang_lai` của ĐẶT CHỖ là thuộc tính phức hợp (`bam`, `het_han`, `ly_do`), chỉ có giá trị khi khách không đăng nhập đang chờ xác nhận hủy qua email (migration 430).
 - `phien_ban_mat_khau` của NGƯỜI DÙNG là thuộc tính thường, tăng mỗi lần đổi mật khẩu (migration 210).
 - Không có mối kết hợp VÉ–GHẾ: `ve.ma_ghe` chỉ là thuộc tính, CSDL không có khóa ngoại tới `so_do_ghe_vi_tri`.

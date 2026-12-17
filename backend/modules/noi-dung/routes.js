@@ -9,7 +9,7 @@ const { chuTrongHtml, locO } = require('./loc-html');
 const xuLy = require('./xu-ly');
 
 // Module noi-dung (Phúc): Q08-Q10, K09, K10, S01-S04
-// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong src/app.js.
+// Mọi đường dẫn /quan-tri/* đã được chặn chỉ cho quan_tri trong backend/app.js.
 
 const router = Router();
 

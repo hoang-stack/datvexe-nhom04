@@ -2,7 +2,7 @@
 //   /suc-khoe       kiểm tra app và CSDL còn chạy
 //   /so-do-trang    danh sách mọi trang để cả nhóm bấm thử
 //   /mau-giao-dien  trang mẫu dùng thử mọi partial dùng chung (bảng, form, phân trang, xác nhận...)
-//                   Xem mã nguồn file này và src/views/chung/mau-giao-dien.hbs để chép cách dùng.
+//                   Xem mã nguồn file này và backend/views/chung/mau-giao-dien.hbs để chép cách dùng.
 
 const { Router } = require('express');
 const { z } = require('zod');
