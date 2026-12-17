@@ -1,4 +1,4 @@
-// Test 3 API báo cáo (Trúc Đào, môn Cơ sở dữ liệu): src/modules/bao-cao/api-bao-cao.js.
+// Test 3 API báo cáo (Trúc Đào, môn Cơ sở dữ liệu): backend/modules/bao-cao/api-bao-cao.js.
 // Mỗi API có ca thành công và ca lỗi, khớp BC01–BC06 trong bộ Postman (docs/ltcsdl/).
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');

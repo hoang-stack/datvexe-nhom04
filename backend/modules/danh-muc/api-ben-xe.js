@@ -9,7 +9,7 @@
 //
 // Thành công: { duLieu, phanTrang? }. Lỗi: { loi: { ma, thongBao, truong? } } (xu-ly-loi.js, kiem-tra.js).
 // Cả 5 API cần phiên quản trị (chưa đăng nhập 401, vai trò khác 403); POST, PUT, DELETE cần thêm
-// header x-csrf-token (chongCsrf trong src/app.js).
+// header x-csrf-token (chongCsrf trong backend/app.js).
 // Câu SQL dùng lại hàm của trang Q02 trong truy-van.js, nên web và API cùng một quy tắc.
 
 const { Router } = require('express');

@@ -34,7 +34,7 @@ async function guiMail({ den, tieuDe, html, text, attachments }) {
  *   await guiMailTheoMau({
  *     den: datCho.email,
  *     tieuDe: `Vé điện tử ${datCho.maDatCho}`,
- *     mau: 'dat-ve/views/email-ve',          // = src/modules/dat-ve/views/email-ve.hbs
+ *     mau: 'dat-ve/views/email-ve',          // = backend/modules/dat-ve/views/email-ve.hbs
  *     duLieu: { datCho, linkVe: `${cauHinh.urlTrang}/ve/${datCho.maDatCho}` },
  *   });
  */

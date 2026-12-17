@@ -1,5 +1,5 @@
 // Module bao-cao (Trúc Đào): handler cho Q01 Tổng quan, Q07 Đặt chỗ, Q12 Báo cáo.
-// Đọc bảng dat_cho, ve, thanh_toan qua hàm dùng chung của Thịnh (src/modules/dat-ve/dung-chung.js)
+// Đọc bảng dat_cho, ve, thanh_toan qua hàm dùng chung của Thịnh (backend/modules/dat-ve/dung-chung.js)
 // và các view bc_doanh_thu, bc_lap_day qua truy-van.js.
 
 const AppError = require('../../lib/AppError');

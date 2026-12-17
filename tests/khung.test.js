@@ -2,8 +2,8 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db, taoPhien } = require('./tro-giup');
-const { TRANG } = require('../src/lib/danh-sach-trang');
-const { canDangNhap, canVaiTro } = require('../src/modules/tai-khoan/phan-quyen');
+const { TRANG } = require('../backend/lib/danh-sach-trang');
+const { canDangNhap, canVaiTro } = require('../backend/modules/tai-khoan/phan-quyen');
 
 after(() => db.pool.end());
 

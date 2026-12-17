@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db } = require('./tro-giup');
-const cauHinh = require('../src/cau-hinh');
+const cauHinh = require('../backend/cau-hinh');
 const {
   laySoDoGheCuaXe,
   layDanhSachDiemDung,
@@ -14,7 +14,7 @@ const {
   layXeTheoId,
   layDiemTheoIds,
   timDiaDiem,
-} = require('../src/modules/danh-muc/dung-chung');
+} = require('../backend/modules/danh-muc/dung-chung');
 
 after(() => db.pool.end());
 

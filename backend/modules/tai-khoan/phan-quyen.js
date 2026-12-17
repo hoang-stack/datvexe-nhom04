@@ -5,7 +5,7 @@
 //   - vaiTro: 'khach_hang' | 'nhan_vien' | 'quan_tri'; benXeId chỉ có ở nhân viên
 //   - Mọi view đọc được biến `nguoiDung` (null nếu chưa đăng nhập)
 //
-// Đã chặn sẵn theo nhóm đường dẫn trong src/app.js:
+// Đã chặn sẵn theo nhóm đường dẫn trong backend/app.js:
 //   /quan-tri/*  -> canVaiTro('quan_tri')
 //   /nhan-vien/* -> canVaiTro('nhan_vien', 'quan_tri')
 //   /tai-khoan/* -> canDangNhap

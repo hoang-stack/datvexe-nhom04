@@ -3,8 +3,8 @@
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
-const app = require('../src/app');
-const db = require('../src/db');
+const app = require('../backend/app');
+const db = require('../backend/db');
 
 // Tài khoản mẫu (database/seeds/200_tai-khoan_du-lieu-mau.js), cùng mật khẩu MAT_KHAU_MAU
 const TAI_KHOAN_MAU = {

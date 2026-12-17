@@ -6,13 +6,13 @@ const crypto = require('node:crypto');
 const { setTimeout: doi } = require('node:timers/promises');
 const bcrypt = require('bcryptjs');
 const { api, db, taoPhien, dangNhap, TAI_KHOAN_MAU, MAT_KHAU_MAU } = require('./tro-giup');
-const { doiLoiCsdl } = require('../src/lib/loi-csdl');
-const { thuDaGui } = require('../src/lib/mail');
-const { duongDanNoiBo } = require('../src/modules/tai-khoan/xu-ly');
+const { doiLoiCsdl } = require('../backend/lib/loi-csdl');
+const { thuDaGui } = require('../backend/lib/mail');
+const { duongDanNoiBo } = require('../backend/modules/tai-khoan/xu-ly');
 
 after(() => db.pool.end());
 
-// Bật CSRF và giới hạn số lần gọi cho một yêu cầu khi test (xem src/modules/tai-khoan/bao-mat.js)
+// Bật CSRF và giới hạn số lần gọi cho một yêu cầu khi test (xem backend/modules/tai-khoan/bao-mat.js)
 const BAT_BAO_MAT = ['x-kiem-bao-mat', '1'];
 
 let soTaiKhoanThu = 0;

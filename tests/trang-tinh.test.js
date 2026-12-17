@@ -2,7 +2,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db, taoPhien } = require('./tro-giup');
-const { thuDaGui } = require('../src/lib/mail');
+const { thuDaGui } = require('../backend/lib/mail');
 
 after(() => db.pool.end());
 

@@ -1,6 +1,6 @@
 # Mục 6. Lập trình phía CSDL
 
-> Bản ghép ngày 15/12/2026. Đã có phần của Phúc (6.2.2, 6.4.2). Phần của Thịnh và Trúc Đào để chỗ trống trong ngoặc vuông, gỡ khi ghép vào báo cáo.
+> Bản ghép ngày 15/12/2026 từ migration và ví dụ của Thịnh, phần bến xe của Phúc, cùng phần view và giao dịch của Trúc Đào.
 
 Đặc tả yêu cầu ít nhất 2 hàm hoặc thủ tục và 1 trigger. Nhóm có 2 hàm nghiệp vụ và 2 trigger nghiệp vụ, ngoài ra trình bày thêm view và giao dịch.
 
@@ -23,17 +23,17 @@ CSDL còn có hàm tiện ích `bo_dau` (tìm kiếm không dấu) và trigger `
 
 ### 6.1.1. Hàm `dbp_tong_tien_ve`
 
-[Thịnh viết: mục đích, tham số, mã nguồn, ví dụ chạy kèm kết quả, lý do đặt ở CSDL]
+Hàm nhận `p_dat_cho_id integer`, trả `numeric` bằng tổng giá vé của đơn. Hàm cộng cả vé đã hủy để giữ nguyên giá lịch sử và trả 0 nếu đơn chưa có vé. Phép tổng hợp ở PostgreSQL giúp các luồng đọc dùng cùng một cách tính. Kịch bản tạo một đơn một vé, gọi `dbp_tong_tien_ve(id)` và nhận **380.000 đồng**. [Mã nguồn hàm](../../database/migrations/440_dat-ve_ham-dat-cho.sql) · [Kịch bản SQL](dat-cho-minh-hoa.sql)
 
 ### 6.1.2. Hàm `dbp_lich_su_dat_cho`
 
-[Thịnh viết, cùng mẫu]
+Hàm nhận `p_dat_cho_id integer`, trả bảng gồm ID, trạng thái mới, trạng thái cũ, ghi chú và thời điểm. Hàm sắp xếp mới nhất trước theo thời điểm và ID để API đọc theo cùng một thứ tự. Kịch bản tạo rồi hủy một đơn và đọc được hai dòng `cancelled` và `pending`. [Mã nguồn hàm](../../database/migrations/440_dat-ve_ham-dat-cho.sql) · [Kịch bản SQL](dat-cho-minh-hoa.sql)
 
 ## 6.2. Trigger
 
 ### 6.2.1. Trigger `dat_cho_ghi_lich_su_trang_thai`
 
-[Thịnh viết, cùng mẫu]
+Trigger chạy sau mỗi `INSERT` hoặc `UPDATE OF trang_thai` trên `dat_cho`, dùng `OLD` và `NEW` để ghi lần tạo hoặc lần trạng thái thực sự thay đổi. Lịch sử nằm trong cùng giao dịch nên mọi luồng ghi đều được ghi nhận và các dòng thử biến mất khi rollback. Kịch bản in hai mốc trạng thái và cho kết quả **0 đơn thử** sau rollback. [Mã nguồn trigger](../../database/migrations/410_dat_cho_lich_su.sql) · [Kịch bản SQL](dat-cho-minh-hoa.sql)
 
 ### 6.2.2. Trigger `ben_xe_dong_bo_tinh_diem`
 
@@ -156,13 +156,121 @@ Qua API, ca BX07 trong mục 9 cho cùng kết quả: `PUT /api/v1/ben-xe/:id` �
 
 ## 6.3. View báo cáo
 
-[Trúc Đào viết: `bc_doanh_thu`, `bc_lap_day`. Đặc tả không bắt buộc phần này]
+### 6.3.1. View `bc_doanh_thu`
+
+**Mục đích.**
+
+- Gom chung công thức tính doanh thu thực và số vé đã bán cho mỗi giao dịch thanh toán thành công (`thanh_toan.ket_qua = 'thanh_cong'`), quy đổi thời điểm thanh toán sang ngày theo múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+- Doanh thu thực bằng `thanh_toan.so_tien - dat_cho.so_tien_hoan`; số vé đếm các vé ở trạng thái `paid` hoặc `checked_in` (không tính vé đã hủy hoặc hết hạn).
+- Dùng thống nhất cho trang tổng quan Q01, báo cáo Q12 và 2 API báo cáo LTCSDL (`GET /api/v1/bao-cao/doanh-thu-theo-tuyen`, `GET /api/v1/bao-cao/ve-ban-theo-ngay`).
+
+**Cột trả về.**
+
+| Cột         | Kiểu    | Ý nghĩa                                                    |
+| ----------- | ------- | ---------------------------------------------------------- |
+| `ngay`      | date    | Ngày thanh toán theo múi giờ `Asia/Ho_Chi_Minh`            |
+| `tuyen_id`  | integer | Mã tuyến của chuyến được đặt                               |
+| `doanh_thu` | numeric | Tiền thực thu (`tt.so_tien - d.so_tien_hoan`, đơn vị đồng) |
+| `so_ve`     | bigint  | Số vé còn hiệu lực (`paid`, `checked_in`) thuộc đặt chỗ đó |
+
+**Mã nguồn** (`database/migrations/600_bao-cao_view.sql`):
+
+```sql
+CREATE VIEW bc_doanh_thu AS
+SELECT (tt.luc AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS ngay,
+       c.tuyen_id,
+       tt.so_tien - d.so_tien_hoan AS doanh_thu,
+       (SELECT count(*) FROM ve v
+         WHERE v.dat_cho_id = d.id AND v.trang_thai IN ('paid', 'checked_in')) AS so_ve
+FROM thanh_toan tt
+JOIN dat_cho d ON d.id = tt.dat_cho_id
+JOIN chuyen c ON c.id = d.chuyen_id
+WHERE tt.ket_qua = 'thanh_cong';
+```
+
+**Ví dụ chạy.**
+
+```sql
+SELECT t.ma_tuyen,
+       sum(b.doanh_thu) AS doanh_thu,
+       sum(b.so_ve)     AS so_ve,
+       count(*)         AS so_giao_dich
+FROM bc_doanh_thu b
+JOIN tuyen t ON t.id = b.tuyen_id
+WHERE b.ngay BETWEEN (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 29
+                 AND (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+GROUP BY t.ma_tuyen
+ORDER BY doanh_thu DESC, t.ma_tuyen;
+```
+
+Qua API (mục 9):
+
+- Ca `BC01` (`GET /api/v1/bao-cao/doanh-thu-theo-tuyen`, 30 ngày gần nhất): 200, trả 5 tuyến có doanh thu, tổng khớp các dòng.
+- Ca `BC03` (`GET /api/v1/bao-cao/ve-ban-theo-ngay`, 30 ngày gần nhất): 200, trả đủ 30 ngày liên tục (ngày không có giao dịch ghi `0` nhờ `LEFT JOIN` với `generate_series`).
+
+### 6.3.2. View `bc_lap_day`
+
+**Mục đích.**
+
+- Tổng hợp số ghế và số vé đã bán trên từng chuyến đã khởi hành hoặc hoàn thành (`trang_thai IN ('departed', 'completed')`), làm nguồn chung để tính tỷ lệ lấp đầy (`100.0 * sum(so_ve) / nullif(sum(tong_ghe), 0)`).
+- Dùng thống nhất cho Q01, Q12 và API `GET /api/v1/bao-cao/lap-day-theo-tuyen`.
+
+**Cột trả về.**
+
+| Cột         | Kiểu    | Ý nghĩa                                                    |
+| ----------- | ------- | ---------------------------------------------------------- |
+| `ngay`      | date    | Ngày khởi hành của chuyến theo múi giờ `Asia/Ho_Chi_Minh`  |
+| `tuyen_id`  | integer | Mã tuyến của chuyến                                        |
+| `chuyen_id` | integer | Mã chuyến                                                  |
+| `tong_ghe`  | integer | Tổng số ghế theo sơ đồ ghế của xe chạy chuyến              |
+| `so_ve`     | bigint  | Số vé ở trạng thái `paid` hoặc `checked_in` trên chuyến đó |
+
+**Mã nguồn** (`database/migrations/600_bao-cao_view.sql`):
+
+```sql
+CREATE VIEW bc_lap_day AS
+SELECT (c.gio_khoi_hanh AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS ngay,
+       c.tuyen_id,
+       c.id AS chuyen_id,
+       s.tong_ghe,
+       (SELECT count(*) FROM ve v
+         WHERE v.chuyen_id = c.id AND v.trang_thai IN ('paid', 'checked_in')) AS so_ve
+FROM chuyen c
+JOIN xe x ON x.id = c.xe_id
+JOIN so_do_ghe s ON s.id = x.so_do_ghe_id
+WHERE c.trang_thai IN ('departed', 'completed');
+```
+
+**Ví dụ chạy.**
+
+```sql
+SELECT t.ma_tuyen,
+       count(*)                                                     AS so_chuyen,
+       sum(b.so_ve)                                                 AS so_ve,
+       sum(b.tong_ghe)                                              AS tong_ghe,
+       round(100.0 * sum(b.so_ve) / nullif(sum(b.tong_ghe), 0), 1) AS ty_le_lap_day
+FROM bc_lap_day b
+JOIN tuyen t ON t.id = b.tuyen_id
+WHERE b.ngay BETWEEN (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 29
+                 AND (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+GROUP BY t.ma_tuyen
+ORDER BY ty_le_lap_day DESC NULLS LAST, t.ma_tuyen;
+```
+
+Qua API (mục 9): ca `BC05` (`GET /api/v1/bao-cao/lap-day-theo-tuyen`, 30 ngày gần nhất) trả 200, gồm 5 tuyến với `tyLeLapDay` nằm trong `[0, 100]` và tỷ lệ chung `6,3%`.
+
+**Lý do đặt ở CSDL.**
+
+- Cả Q01, Q12 và 3 API báo cáo đều cần cùng định nghĩa doanh thu thực (đã trừ hoàn tiền, tính theo ngày Việt Nam) và cùng cách đếm vé hợp lệ. Đặt công thức vào view giúp tránh viết lặp lại phép `JOIN` 3–4 bảng ở nhiều nơi và tránh lệch số liệu giữa web với API.
+- Module `bao-cao` chỉ cần `SELECT` trên hai view thay vì tự ghép trực tiếp các bảng giao dịch của module khác (`thanh_toan`, `dat_cho`, `ve`, `xe`, `so_do_ghe`).
+
+---
 
 ## 6.4. Giao dịch
 
 ### 6.4.1. Giao dịch giữ ghế
 
-[Thịnh viết: mục đích, mã nguồn, ví dụ hai người giữ cùng một ghế]
+API nhận chuyến, danh sách ghế và thông tin liên hệ. Backend mở giao dịch, khóa dòng chuyến, kiểm tra ghế trống, ghi đơn và vé, rồi ghi liên hệ trước khi commit. Giao dịch thứ hai cho cùng chuyến chờ khóa và kiểm tra lại khi tiếp tục. Chỉ mục duy nhất riêng phần trên `(chuyen_id, ma_ghe)` bảo vệ ghế còn hiệu lực ở tầng CSDL. [Kiểm thử tích hợp DC05/DC06](../../tests/api-dat-cho.test.js#L90) dùng hai phiên quản trị gửi đồng thời yêu cầu giữ cùng một ghế và xác nhận đúng một phản hồi `201` và một `409 GHE_DA_DUOC_GIU`. Hai ca Postman DC05 và DC06 chạy lần lượt để minh họa luồng API. Nếu ghi liên hệ lỗi, cả đơn, vé và lịch sử do trigger ghi được rollback. [Luồng tạo đơn](../../backend/modules/dat-ve/dbp-dat-cho.js) · [Giữ ghế](../../backend/modules/dat-ve/truy-van.js) · [Postman DC05–DC06](dat-cho.postman_collection.json)
 
 ### 6.4.2. Giao dịch thêm bến xe
 
@@ -182,7 +290,7 @@ Qua API, ca BX07 trong mục 9 cho cùng kết quả: `PUT /api/v1/ben-xe/:id` �
 
 Trả về: `id` của bến mới. API trả 201 kèm header `Location`.
 
-**Mã nguồn** (`src/modules/danh-muc/truy-van.js`, hàm `themBenXe`):
+**Mã nguồn** (`backend/modules/danh-muc/truy-van.js`, hàm `themBenXe`):
 
 ```js
 const themBenXe = ({ ten, tinhThanh, diaChi, soDienThoai }) =>
@@ -277,4 +385,78 @@ Qua API:
 
 ### 6.4.3. Giao dịch thêm chuyến
 
-[Trúc Đào viết. Đặc tả không bắt buộc phần này]
+**Mục đích.**
+
+- Khi tạo một chuyến mới (trang Q06 và `POST /api/v1/chuyen`), hệ thống phải thực hiện hai bước gắn chặt với nhau:
+  1. Chèn dòng mới vào bảng `chuyen` ở trạng thái `draft` (tính `gio_den_du_kien = gio_khoi_hanh + thoi_gian_du_kien_phut`).
+  2. Chép toàn bộ điểm dừng mặc định của tuyến sang bảng `chuyen_diem_dung` với `gio_du_kien = gio_khoi_hanh + phut_tu_luc_di`.
+- Nếu bước 2 lỗi mà bước 1 không hủy thì sẽ sinh ra chuyến "rỗng" không có điểm đón/trả. Bọc cả hai bước trong một giao dịch bảo đảm hoặc cả chuyến lẫn điểm dừng cùng được lưu, hoặc không lưu gì cả.
+
+**Tham số** (đã kiểm tra bằng `zod` và nghiệp vụ tuyến/xe hoạt động ở tầng API trước khi vào CSDL):
+
+| Tham số           | Kiểu      | Ràng buộc                                                                  |
+| ----------------- | --------- | -------------------------------------------------------------------------- |
+| `tuyenId`         | integer   | Bắt buộc; tuyến tồn tại và đang `hoat_dong` (`chuyen_tuyen_fkey`)          |
+| `xeId`            | integer   | Không bắt buộc (`null` khi tạo nháp chưa gán xe); không chồng giờ xe       |
+| `gioKhoiHanhNhap` | timestamp | Bắt buộc (`YYYY-MM-DDTHH:mm` giờ Việt Nam), phải ở tương lai               |
+| `giaVe`           | numeric   | Lớn hơn 0 (`chuyen_gia_ve_check`), mặc định lấy `gia_co_ban` của tuyến     |
+| `thoiGianPhut`    | integer   | Thời gian dự kiến của tuyến để tính `gio_den_du_kien`                      |
+| `diemDung`        | array     | Danh sách điểm dừng mặc định của tuyến (`diemId`, `thuTu`, `phut`, `loai`) |
+
+Trả về: `id` của chuyến mới. API trả `201` kèm header `Location: /api/v1/chuyen/<id>`.
+
+**Mã nguồn** (`backend/modules/chuyen/truy-van.js`, hàm `themChuyen` và `ghiDiemDung`):
+
+```js
+async function ghiDiemDung(client, chuyenId, diemDung) {
+  await client.query('DELETE FROM chuyen_diem_dung WHERE chuyen_id = $1', [chuyenId]);
+  if (!diemDung.length) return;
+  await client.query(
+    `INSERT INTO chuyen_diem_dung (chuyen_id, diem_id, thu_tu, gio_du_kien, loai)
+     SELECT c.id, d.diem_id, d.thu_tu, c.gio_khoi_hanh + make_interval(mins => d.phut), d.loai
+     FROM chuyen c,
+          unnest($2::int[], $3::int[], $4::int[], $5::text[]) AS d (diem_id, thu_tu, phut, loai)
+     WHERE c.id = $1`,
+    [
+      chuyenId,
+      diemDung.map((d) => d.diemId),
+      diemDung.map((d) => d.thuTu),
+      diemDung.map((d) => d.phutTuLucDi),
+      diemDung.map((d) => d.loai),
+    ],
+  );
+}
+
+function themChuyen({ tuyenId, xeId, gioKhoiHanhNhap, giaVe, thoiGianPhut, diemDung }) {
+  return db.giaoDich(async (client) => {
+    const {
+      rows: [{ id }],
+    } = await client.query(
+      `WITH gio AS (SELECT ($4::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') AS di)
+       INSERT INTO chuyen (tuyen_id, xe_id, gio_khoi_hanh, gio_den_du_kien, gia_ve, trang_thai)
+       SELECT $1::int, $2::int, gio.di, gio.di + make_interval(mins => $3::int), $5::numeric, 'draft'
+       FROM gio
+       RETURNING id`,
+      [tuyenId, xeId, thoiGianPhut, gioKhoiHanhNhap, giaVe],
+    );
+    await ghiDiemDung(client, id, diemDung);
+    return id;
+  });
+}
+```
+
+- Mọi câu lệnh bên trong `db.giaoDich` đều chạy trên cùng một `client` với `BEGIN … COMMIT/ROLLBACK`.
+- Nếu `xeId` bị trùng khung giờ với chuyến khác chưa hủy, PostgreSQL ném lỗi `23P01` từ ràng buộc `chuyen_xe_khong_chong_gio` → `loi-csdl.js` đổi thành `409 TRUNG_THOI_GIAN` và giao dịch tự `ROLLBACK`.
+- Nếu chèn điểm dừng vi phạm `chuyen_diem_dung_diem_key` (trùng điểm trong cùng chuyến, migration 310) hoặc khóa ngoại `chuyen_diem_dung_diem_fkey`, dòng `chuyen` ở bước 1 cũng bị hủy.
+
+**Ví dụ chạy.**
+
+- **Ca 1 (thành công)**: Chạy phần Ca 1 trong [chay-thu-muc-6-truc-dao.sql](chay-thu-muc-6-truc-dao.sql) tạo chuyến `draft` tuyến `SG-DL` và chép đủ các điểm dừng tương ứng trong cùng một giao dịch. Qua API, ca `CH05` (`POST /api/v1/chuyen`) trả `201`, trạng thái `draft`, có header `Location` và đầy đủ `diemDung`.
+- **Ca 2 (lỗi bước 2 → rollback bước 1)**: Chạy phần Ca 2 trong [chay-thu-muc-6-truc-dao.sql](chay-thu-muc-6-truc-dao.sql), bước 1 chèn được dòng `chuyen`, nhưng bước 2 cố tình chèn 2 dòng trùng `diem_id` nên bị ràng buộc `chuyen_diem_dung_diem_key` chặn (`ERROR: duplicate key value violates unique constraint "chuyen_diem_dung_diem_key"`). Sau `ROLLBACK`, truy vấn kiểm tra `so_chuyen_sau_rollback = 0`.
+- **Ca 3 (trùng lịch xe)**: Trong `tests/api-chuyen.test.js`, gửi 2 yêu cầu `POST /api/v1/chuyen` cùng `xeId` và trùng khung giờ: yêu cầu thứ 2 bị `chuyen_xe_khong_chong_gio` chặn và trả `409 TRUNG_THOI_GIAN`.
+
+**Lý do đặt ở CSDL.**
+
+- Tính nguyên tử giữa `chuyen` và `chuyen_diem_dung` do cơ chế giao dịch của PostgreSQL bảo đảm, tránh dữ liệu dở dang khi lỗi mạng hoặc lỗi ràng buộc giữa chừng.
+- Ràng buộc `EXCLUDE USING gist` (`chuyen_xe_khong_chong_gio`) và `UNIQUE (chuyen_id, diem_id)` (`chuyen_diem_dung_diem_key`) được kiểm tra ngay trong CSDL nên kể cả hai quản trị viên tạo chuyến trùng xe cùng lúc vẫn không thể tạo lịch chồng giờ.
+- Cách tổ chức tương tự cũng được áp dụng cho sửa chuyến (`suaChuyenNhap`) và xóa chuyến nháp (`xoaChuyenNhap`, khóa dòng bằng `SELECT ... FOR UPDATE` rồi xóa `chuyen` kèm `ON DELETE CASCADE` sang `chuyen_diem_dung`).

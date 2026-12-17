@@ -7,7 +7,7 @@
 | Báo cáo 12 mục theo đặc tả | [docs/ltcsdl/khung-bao-cao.md](docs/ltcsdl/khung-bao-cao.md) và các file trong `docs/ltcsdl/`              |
 | Sơ đồ ER                   | [docs/ltcsdl/er.png](docs/ltcsdl/er.png)                                                                   |
 | Script CSDL                | `database/migrations/` (bảng, ràng buộc, chỉ mục, trigger, hàm, view), `database/seeds/` (dữ liệu mẫu giả) |
-| Backend và API             | `src/` (xem [Cấu trúc thư mục](#cấu-trúc-thư-mục)); tài liệu API: `docs/ltcsdl/*.md`                       |
+| Backend và API             | `backend/` (xem [Cấu trúc thư mục](#cấu-trúc-thư-mục)); tài liệu API: `docs/ltcsdl/*.md`                   |
 | Bộ Postman                 | `docs/ltcsdl/*.postman_collection.json`                                                                    |
 | Frontend gọi API           | `frontend/` (xem [Chạy frontend](#chạy-frontend-môn-ltcsdl))                                               |
 | Tài khoản demo             | [Tài khoản mẫu](#tài-khoản-mẫu)                                                                            |
@@ -16,7 +16,7 @@ Tài liệu từ môn Web vẫn giữ: [docs/phan-tich-khung-du-an.md](docs/phan
 
 ## Cài trên máy sạch (chỉ cần Git và Docker)
 
-Không cần cài Node.js hay PostgreSQL: mọi thứ chạy trong Docker. Đã thử trên một bản clone mới ngày 07/12/2026: lần đầu mất khoảng 5 phút (tải image và thư viện), các lần sau vài giây.
+Backend, PostgreSQL và Mailpit chạy trong Docker. Phần frontend có hướng dẫn riêng bên dưới. Bản bàn giao đã được cài thử ngày 15/12/2026 với Docker Compose và một CSDL PostgreSQL 18 tạo mới.
 
 **1. Cài phần mềm**
 
@@ -74,6 +74,8 @@ docker compose up --build
 
 ## Chạy frontend (môn LTCSDL)
 
+[Video demo bốn màn hình](docs/ltcsdl/demo-nhom04.mp4)
+
 Frontend nằm ở `frontend/`, là HTML và JavaScript thuần, chỉ lấy dữ liệu qua API. Cần Node.js 22 trở lên trên máy, không phải cài thêm thư viện.
 
 1. Chạy backend như mục trên (`docker compose up --build`), chờ http://localhost:3000 mở được.
@@ -89,7 +91,7 @@ Màn hình, API mỗi màn hình gọi và biến môi trường của frontend:
 
 ## Chạy bộ Postman (môn LTCSDL)
 
-1. Nạp lại dữ liệu mẫu: `docker compose down -v` rồi `docker compose up --build` (lệnh này **xóa mọi dữ liệu** trên máy). Dữ liệu mẫu chỉ có chuyến đang bán trong khoảng một tuần sau ngày nạp.
+1. Khởi động trên CSDL demo mới để có các chuyến đang bán. Có thể dùng dự án Compose riêng với `docker compose -p datvexe-demo up --build` khi các cổng mặc định đang trống. Dữ liệu mẫu chỉ có chuyến đang bán trong khoảng một tuần sau ngày nạp.
 2. Trong Postman, Import các file `docs/ltcsdl/*.postman_collection.json`.
 3. Điền biến của từng bộ (tab **Variables** của collection) trước khi chạy. Mật khẩu là mật khẩu chung của [tài khoản mẫu](#tài-khoản-mẫu).
 
@@ -101,7 +103,7 @@ Màn hình, API mỗi màn hình gọi và biến môi trường của frontend:
    | `ben-xe`         | Không cần, đã điền sẵn                             |
    | `chuyen-bao-cao` | Không cần, đã điền sẵn                             |
 
-   Ba mã `chuyenId`, `diemDonId`, `diemTraId` của bộ `dat-cho` lấy bằng câu truy vấn có sẵn, chạy khi app đang chạy:
+   Nếu chạy ở cổng khác, điền `baseUrl` theo địa chỉ backend. Khi dùng dự án Compose riêng, thêm cùng tham số `-p` vào lệnh `exec`. Ba mã `chuyenId`, `diemDonId`, `diemTraId` của bộ `dat-cho` lấy bằng câu truy vấn có sẵn, chạy khi app đang chạy:
 
    ```bash
    # Git Bash, macOS, Linux
@@ -142,7 +144,7 @@ npm run dev                        # http://localhost:3000
 | `npm run db:migrate` | Chạy migration mới                                                         |
 | `npm run db:seed`    | Chạy file dữ liệu mẫu mới                                                  |
 | `npm run db:reset`   | Xóa sạch CSDL dev, chạy lại migration và dữ liệu mẫu                       |
-| `npm run build:css`  | Build `public/css/tinh.css` từ `src/styles/tinh.css` (Tailwind)            |
+| `npm run build:css`  | Build `public/css/tinh.css` từ `backend/styles/tinh.css` (Tailwind)        |
 | `npm run ai:dong-bo` | Chép `HUONG-DAN-AI.md` sang file hướng dẫn của Copilot, Cursor             |
 
 ## Ai làm phần nào
@@ -154,12 +156,12 @@ npm run dev                        # http://localhost:3000
 | Nguyễn Ngọc Trúc Đào | `chuyen`, `bao-cao`    | K01–K03, Q06, Q01, Q07, Q12         | `chuyen`, `chuyen_diem_dung` (3xx); view báo cáo (6xx)                                                                                                    |
 | Nguyễn Phú Thịnh     | `dat-ve`, `soat-ve`    | K04–K08, N01, N02                   | `dat_cho`, `ve`, `thanh_toan` (4xx)                                                                                                                       |
 
-Trang chưa làm hiện khung "Trang này chưa làm" kèm mã trang và người phụ trách. Hàm dùng chung đã có bản tạm trả dữ liệu mẫu trong `src/modules/*/dung-chung.js`.
+Trang chưa làm hiện khung "Trang này chưa làm" kèm mã trang và người phụ trách. Hàm dùng chung đã có bản tạm trả dữ liệu mẫu trong `backend/modules/*/dung-chung.js`.
 
 ## Cấu trúc thư mục
 
 ```
-src/
+backend/
   app.js, server.js        tạo app Express, khởi động server + tác vụ định kỳ
   cau-hinh.js, db.js       đọc biến môi trường; pool pg, db.query, db.giaoDich
   giao-dien.js             Handlebars: layout, partial, helper

@@ -1,6 +1,6 @@
 # Mục 7. Thiết kế backend và API
 
-> Bản nháp ngày 15/12/2026, do Sơn soạn từ mã nguồn nhánh `ltcsdl`, chờ Hoàng soát.
+> Cập nhật ngày 17/12/2026 theo mã nguồn nhánh `ltcsdl`.
 
 ## 7.1. Kiến trúc
 
@@ -18,13 +18,13 @@ Mỗi yêu cầu gọi API quản trị đi qua các bước theo thứ tự:
 
 Mã nguồn chia theo nghiệp vụ, mỗi module có tuyến đường, xử lý và truy vấn riêng:
 
-| Module (`src/modules/`) | Bảng chính                                                           | API trong môn này    |
-| ----------------------- | -------------------------------------------------------------------- | -------------------- |
-| `tai-khoan`             | `nguoi_dung`, `ma_xac_thuc`                                          | Xác thực, người dùng |
-| `danh-muc`              | `ben_xe`, `diem_don_tra`, `tuyen`, `so_do_ghe`, `xe` và các bảng con | Bến xe               |
-| `chuyen`                | `chuyen`, `chuyen_diem_dung`                                         | Chuyến               |
-| `dat-ve`                | `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su`                     | Đặt chỗ              |
-| `bao-cao`               | Hai view `bc_doanh_thu`, `bc_lap_day`                                | Báo cáo              |
+| Module (`backend/modules/`) | Bảng chính                                                           | API trong môn này    |
+| --------------------------- | -------------------------------------------------------------------- | -------------------- |
+| `tai-khoan`                 | `nguoi_dung`, `ma_xac_thuc`                                          | Xác thực, người dùng |
+| `danh-muc`                  | `ben_xe`, `diem_don_tra`, `tuyen`, `so_do_ghe`, `xe` và các bảng con | Bến xe               |
+| `chuyen`                    | `chuyen`, `chuyen_diem_dung`                                         | Chuyến               |
+| `dat-ve`                    | `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su`                     | Đặt chỗ              |
+| `bao-cao`                   | Hai view `bc_doanh_thu`, `bc_lap_day`                                | Báo cáo              |
 
 ## 7.2. Công nghệ
 
@@ -46,33 +46,33 @@ Quy ước chung:
 - Lỗi trả `{ loi: { ma, thongBao, truong? } }`, trong đó `truong` chỉ rõ ô nào sai.
 - Yêu cầu ghi dữ liệu gửi thêm header `X-CSRF-Token` lấy từ `GET /api/xac-thuc/csrf`. Endpoint này chỉ phục vụ xác thực nên không tính vào 25 API.
 
-| #   | Phương thức | Đường dẫn                              | Mô tả                                                       | Vai trò được phép | Mã trạng thái                | Người viết |
-| --- | ----------- | -------------------------------------- | ----------------------------------------------------------- | ----------------- | ---------------------------- | ---------- |
-| 1   | POST        | `/api/xac-thuc/dang-nhap`              | Đăng nhập                                                   | Mọi người         | 200, 400, 401, 403, 429      | Hoàng      |
-| 2   | POST        | `/api/xac-thuc/dang-xuat`              | Đăng xuất                                                   | Đã đăng nhập      | 204, 401, 403                | Hoàng      |
-| 3   | GET         | `/api/quan-tri/nguoi-dung`             | Danh sách người dùng: tìm, lọc, sắp xếp, phân trang         | Quản trị          | 200, 400, 401, 403           | Hoàng      |
-| 4   | GET         | `/api/quan-tri/nguoi-dung/:id`         | Chi tiết người dùng                                         | Quản trị          | 200, 400, 401, 403, 404      | Hoàng      |
-| 5   | POST        | `/api/quan-tri/nguoi-dung`             | Mời nhân viên                                               | Quản trị          | 201, 400, 401, 403, 409      | Hoàng      |
-| 6   | PUT         | `/api/quan-tri/nguoi-dung/:id`         | Đổi vai trò, trạng thái, bến                                | Quản trị          | 200, 400, 401, 403, 404      | Hoàng      |
-| 7   | DELETE      | `/api/quan-tri/nguoi-dung/:id`         | Xóa người dùng chưa có dữ liệu liên quan                    | Quản trị          | 204, 400, 401, 403, 404, 409 | Hoàng      |
-| 8   | GET         | `/api/v1/ben-xe`                       | Danh sách bến: tìm không dấu, lọc tỉnh, sắp xếp, phân trang | Quản trị          | 200, 400, 401, 403           | Phúc       |
-| 9   | GET         | `/api/v1/ben-xe/:id`                   | Chi tiết bến, số tuyến đi và đến, điểm đón trả              | Quản trị          | 200, 400, 401, 403, 404      | Phúc       |
-| 10  | POST        | `/api/v1/ben-xe`                       | Thêm bến kèm một điểm đón trả                               | Quản trị          | 201, 400, 401, 403, 409      | Phúc       |
-| 11  | PUT         | `/api/v1/ben-xe/:id`                   | Sửa bến                                                     | Quản trị          | 200, 400, 401, 403, 404, 409 | Phúc       |
-| 12  | DELETE      | `/api/v1/ben-xe/:id`                   | Xóa bến cùng điểm đón trả của bến                           | Quản trị          | 204, 400, 401, 403, 404, 409 | Phúc       |
-| 13  | GET         | `/api/v1/chuyen`                       | Danh sách chuyến: lọc tuyến, trạng thái, ngày               | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
-| 14  | GET         | `/api/v1/chuyen/:id`                   | Chi tiết chuyến, xe, điểm dừng                              | Quản trị          | 200, 400, 401, 403, 404      | Trúc Đào   |
-| 15  | POST        | `/api/v1/chuyen`                       | Thêm chuyến nháp, chép điểm dừng từ tuyến                   | Quản trị          | 201, 400, 401, 403, 409      | Trúc Đào   |
-| 16  | PUT         | `/api/v1/chuyen/:id`                   | Sửa chuyến nháp                                             | Quản trị          | 200, 400, 401, 403, 404, 409 | Trúc Đào   |
-| 17  | DELETE      | `/api/v1/chuyen/:id`                   | Xóa chuyến nháp                                             | Quản trị          | 204, 400, 401, 403, 404, 409 | Trúc Đào   |
-| 18  | GET         | `/api/v1/bao-cao/doanh-thu-theo-tuyen` | Doanh thu, số vé, số giao dịch theo tuyến                   | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
-| 19  | GET         | `/api/v1/bao-cao/ve-ban-theo-ngay`     | Số vé và doanh thu từng ngày                                | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
-| 20  | GET         | `/api/v1/bao-cao/lap-day-theo-tuyen`   | Tỉ lệ lấp đầy theo tuyến                                    | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
-| 21  | GET         | `/api/v1/dat-cho`                      | Danh sách đặt chỗ: tìm mã, lọc chuyến, ngày, trạng thái     | Quản trị          | 200, 400, 401, 403           | Thịnh      |
-| 22  | GET         | `/api/v1/dat-cho/:maDatCho`            | Chi tiết đặt chỗ, ghế, thanh toán, lịch sử                  | Quản trị          | 200, 400, 401, 403, 404      | Thịnh      |
-| 23  | POST        | `/api/v1/dat-cho`                      | Giữ ghế và ghi thông tin liên hệ                            | Quản trị          | 201, 400, 401, 403, 409      | Thịnh      |
-| 24  | PUT         | `/api/v1/dat-cho/:maDatCho`            | Sửa thông tin đặt chỗ đang giữ                              | Quản trị          | 200, 400, 401, 403, 404, 409 | Thịnh      |
-| 25  | POST        | `/api/v1/dat-cho/:maDatCho/huy`        | Hủy đặt chỗ, tính tiền hoàn                                 | Quản trị          | 200, 400, 401, 403, 404, 409 | Thịnh      |
+| #   | Phương thức | Đường dẫn                              | Mô tả                                                                | Vai trò được phép | Mã trạng thái                | Người viết |
+| --- | ----------- | -------------------------------------- | -------------------------------------------------------------------- | ----------------- | ---------------------------- | ---------- |
+| 1   | POST        | `/api/xac-thuc/dang-nhap`              | Đăng nhập                                                            | Mọi người         | 200, 400, 401, 403, 429      | Hoàng      |
+| 2   | POST        | `/api/xac-thuc/dang-xuat`              | Đăng xuất                                                            | Đã đăng nhập      | 204, 401, 403                | Hoàng      |
+| 3   | GET         | `/api/quan-tri/nguoi-dung`             | Danh sách người dùng: tìm, lọc, sắp xếp, phân trang                  | Quản trị          | 200, 400, 401, 403           | Hoàng      |
+| 4   | GET         | `/api/quan-tri/nguoi-dung/:id`         | Chi tiết người dùng                                                  | Quản trị          | 200, 400, 401, 403, 404      | Hoàng      |
+| 5   | POST        | `/api/quan-tri/nguoi-dung`             | Mời nhân viên                                                        | Quản trị          | 201, 400, 401, 403, 409      | Hoàng      |
+| 6   | PUT         | `/api/quan-tri/nguoi-dung/:id`         | Đổi vai trò, trạng thái, bến                                         | Quản trị          | 200, 400, 401, 403, 404      | Hoàng      |
+| 7   | DELETE      | `/api/quan-tri/nguoi-dung/:id`         | Xóa người dùng chưa có dữ liệu liên quan                             | Quản trị          | 204, 400, 401, 403, 404, 409 | Hoàng      |
+| 8   | GET         | `/api/v1/ben-xe`                       | Danh sách bến: tìm không dấu, lọc tỉnh, sắp xếp, phân trang          | Quản trị          | 200, 400, 401, 403           | Phúc       |
+| 9   | GET         | `/api/v1/ben-xe/:id`                   | Chi tiết bến, số tuyến đi và đến, điểm đón trả                       | Quản trị          | 200, 400, 401, 403, 404      | Phúc       |
+| 10  | POST        | `/api/v1/ben-xe`                       | Thêm bến kèm một điểm đón trả                                        | Quản trị          | 201, 400, 401, 403, 409      | Phúc       |
+| 11  | PUT         | `/api/v1/ben-xe/:id`                   | Sửa bến                                                              | Quản trị          | 200, 400, 401, 403, 404, 409 | Phúc       |
+| 12  | DELETE      | `/api/v1/ben-xe/:id`                   | Xóa bến cùng điểm đón trả của bến                                    | Quản trị          | 204, 400, 401, 403, 404, 409 | Phúc       |
+| 13  | GET         | `/api/v1/chuyen`                       | Danh sách chuyến: tìm không dấu bằng `q`, lọc, sắp xếp và phân trang | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
+| 14  | GET         | `/api/v1/chuyen/:id`                   | Chi tiết chuyến, xe, điểm dừng                                       | Quản trị          | 200, 400, 401, 403, 404      | Trúc Đào   |
+| 15  | POST        | `/api/v1/chuyen`                       | Thêm chuyến nháp, chép điểm dừng từ tuyến                            | Quản trị          | 201, 400, 401, 403, 409      | Trúc Đào   |
+| 16  | PUT         | `/api/v1/chuyen/:id`                   | Sửa chuyến nháp                                                      | Quản trị          | 200, 400, 401, 403, 404, 409 | Trúc Đào   |
+| 17  | DELETE      | `/api/v1/chuyen/:id`                   | Xóa chuyến nháp                                                      | Quản trị          | 204, 400, 401, 403, 404, 409 | Trúc Đào   |
+| 18  | GET         | `/api/v1/bao-cao/doanh-thu-theo-tuyen` | Doanh thu, số vé, số giao dịch theo tuyến                            | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
+| 19  | GET         | `/api/v1/bao-cao/ve-ban-theo-ngay`     | Số vé và doanh thu từng ngày                                         | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
+| 20  | GET         | `/api/v1/bao-cao/lap-day-theo-tuyen`   | Tỉ lệ lấp đầy theo tuyến                                             | Quản trị          | 200, 400, 401, 403           | Trúc Đào   |
+| 21  | GET         | `/api/v1/dat-cho`                      | Danh sách đặt chỗ: tìm mã, lọc chuyến, ngày, trạng thái              | Quản trị          | 200, 400, 401, 403           | Thịnh      |
+| 22  | GET         | `/api/v1/dat-cho/:maDatCho`            | Chi tiết đặt chỗ, ghế, thanh toán, lịch sử                           | Quản trị          | 200, 400, 401, 403, 404      | Thịnh      |
+| 23  | POST        | `/api/v1/dat-cho`                      | Giữ ghế và ghi thông tin liên hệ                                     | Quản trị          | 201, 400, 401, 403, 409      | Thịnh      |
+| 24  | PUT         | `/api/v1/dat-cho/:maDatCho`            | Sửa thông tin đặt chỗ đang giữ                                       | Quản trị          | 200, 400, 401, 403, 404, 409 | Thịnh      |
+| 25  | POST        | `/api/v1/dat-cho/:maDatCho/huy`        | Hủy đặt chỗ, tính tiền hoàn                                          | Quản trị          | 200, 400, 401, 403, 404, 409 | Thịnh      |
 
 Đối chiếu với đặc tả (nhóm 5 người cần ít nhất 25 API): 2 API xác thực, 20 API cho 4 thực thể (người dùng, bến xe, chuyến, đặt chỗ) và 3 API báo cáo.
 
@@ -110,7 +110,7 @@ Nhóm đã gọi thử 23 API quản trị (số 3 đến 25) bằng 4 loại ph
 2. **Danh sách cho phép với phần không truyền được bằng tham số.** Thứ tự sắp xếp không thể là tham số, nên `sapXep` chỉ nhận vài giá trị định trước và được đổi sang mệnh đề `ORDER BY` viết sẵn trong mã.
 3. **Kiểm tra kiểu trước khi truy vấn.** Zod chặn id không phải số nguyên, ngày sai dạng, chuỗi quá dài.
 
-Ví dụ ở danh sách bến xe (`src/modules/danh-muc/truy-van.js`):
+Ví dụ ở danh sách bến xe (`backend/modules/danh-muc/truy-van.js`):
 
 ```js
 if (q) {

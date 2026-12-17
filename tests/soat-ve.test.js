@@ -1,7 +1,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, db, dangNhap } = require('./tro-giup');
-const { demVeTheoChuyen } = require('../src/modules/soat-ve/truy-van');
+const { demVeTheoChuyen } = require('../backend/modules/soat-ve/truy-van');
 
 after(() => db.pool.end());
 

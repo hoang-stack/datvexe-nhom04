@@ -38,3 +38,7 @@ Nút đăng xuất có ở mọi màn hình sau khi đăng nhập, gọi `POST /
 | Chưa đăng nhập hoặc phiên hết hạn (401)              | Chuyển về màn hình đăng nhập, đăng nhập xong quay lại đúng trang đang xem |
 | Khách hàng hoặc nhân viên đăng nhập                  | Báo tài khoản không có quyền quản trị và đăng xuất ngay                   |
 | Backend không chạy                                   | Máy chủ frontend trả 502, giao diện báo không kết nối được máy chủ API    |
+
+## Chạy thử
+
+Đã kiểm tra trên dữ liệu mẫu việc đăng nhập, tìm bến, hiển thị lỗi biểu mẫu, thêm/sửa bến, tải báo cáo và đăng xuất. [Video demo](demo-nhom04.mp4)

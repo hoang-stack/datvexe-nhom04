@@ -8,7 +8,7 @@ const {
   layChinhSach,
   layKhuyenMaiDangChay,
   layTinMoi,
-} = require('../src/modules/noi-dung/dung-chung');
+} = require('../backend/modules/noi-dung/dung-chung');
 
 after(() => db.pool.end());
 

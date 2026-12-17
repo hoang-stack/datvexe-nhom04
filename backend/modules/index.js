@@ -1,6 +1,6 @@
 // Nạp route của mọi module. Mỗi module = phần của một người (xem README, mục "Ai làm phần nào").
 //
-// Cấu trúc một module (src/modules/<ten-module>/):
+// Cấu trúc một module (backend/modules/<ten-module>/):
 //   routes.js      khai báo đường dẫn -> handler
 //   xu-ly.js       handler: đọc yêu cầu, gọi truy-van, render view hoặc trả JSON
 //   truy-van.js    câu SQL vào bảng CỦA MODULE NÀY (không truy vấn bảng module khác)

@@ -16,7 +16,7 @@ Hệ quản trị: **PostgreSQL 18.7** (chạy bằng Docker, image `postgres:18
 | Trạng thái        | `text` + CHECK danh sách giá trị       | Dễ thêm giá trị hơn kiểu ENUM; giá trị giữ tiếng Anh theo Hình 1 của đề (`pending`, `paid`, ...)                                                                 |
 | Danh sách nhỏ     | `text[]`                               | Chỉ có `xe.tien_ich`; không đạt 1NF, xem mục 4.4                                                                                                                 |
 
-Quy ước chung: tên bảng, cột viết tiếng Việt không dấu, snake_case; các bảng chính có `tao_luc`, `cap_nhat_luc`; ràng buộc có tên rõ ràng để ứng dụng đổi lỗi CSDL thành thông báo tiếng Việt (`src/lib/loi-csdl.js`).
+Quy ước chung: tên bảng, cột viết tiếng Việt không dấu, snake_case; các bảng chính có `tao_luc`, `cap_nhat_luc`; ràng buộc có tên rõ ràng để ứng dụng đổi lỗi CSDL thành thông báo tiếng Việt (`backend/lib/loi-csdl.js`).
 
 ## 5.2. Từ điển dữ liệu theo bảng
 
@@ -497,7 +497,7 @@ PostgreSQL tự tạo chỉ mục cho mỗi PRIMARY KEY và UNIQUE, nhưng **kh�
 
 ### 5.4.3. Nhận xét
 
-Mỗi chỉ mục ở 5.4.1 đã được đối chiếu với truy vấn trong `src/` và thử bằng `EXPLAIN` (tắt Seq Scan vì dữ liệu mẫu nhỏ: 401 chuyến, 302 đặt chỗ).
+Mỗi chỉ mục ở 5.4.1 đã được đối chiếu với truy vấn trong `backend/` và thử bằng `EXPLAIN` (tắt Seq Scan vì dữ liệu mẫu nhỏ: 401 chuyến, 302 đặt chỗ).
 
 1. `ben_xe_ten_bo_dau_idx` không được dùng. Truy vấn tìm bến viết `bo_dau(ten) LIKE '%' || ... || '%'`; mẫu bắt đầu bằng `%` thì B-tree không dùng được, `EXPLAIN` vẫn ra Seq Scan. Với vài chục bến thì tốc độ không đáng lo. Có thể bỏ chỉ mục, hoặc đổi sang GIN với extension `pg_trgm`.
 2. `ve_dat_cho_idx` trùng vai trò với UNIQUE `ve_dat_cho_ma_ghe_key (dat_cho_id, ma_ghe)`, vì cột đầu của chỉ mục đó đã là `dat_cho_id`. Bỏ đi thì ghi vé nhanh hơn một chút.

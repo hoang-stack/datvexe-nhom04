@@ -218,7 +218,33 @@
               }
             ],
             "url": "{{baseUrl}}/api/v1/dat-cho?ma=DEMO4001&trang=1&moiTrang=20"
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho?ma=DEMO4001&trang=1&moiTrang=20"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": [\n    {\n      \"maDatCho\": \"DEMO4001\",\n      \"hoTen\": \"Khach mau 400\",\n      \"soDienThoai\": \"0900000400\",\n      \"chuyenId\": 1,\n      \"gioKhoiHanh\": \"2026-12-16T02:00:00.000Z\",\n      \"soGhe\": 1,\n      \"tongTien\": 380000,\n      \"trangThai\": \"paid\",\n      \"taoLuc\": \"2026-12-15T15:28:59.147Z\"\n    }\n  ],\n  \"phanTrang\": {\n    \"trang\": 1,\n    \"moiTrang\": 20,\n    \"tong\": 1,\n    \"tongTrang\": 1\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC02 Danh sách năm 0000 (400)",
@@ -247,7 +273,33 @@
               }
             ],
             "url": "{{baseUrl}}/api/v1/dat-cho?ngay=0000-01-01"
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho?ngay=0000-01-01"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"Chuỗi không hợp lệ: phải khớp với mẫu /^(?!0000)\\\\d{4}-\\\\d{2}-\\\\d{2}$/\",\n    \"truong\": {\n      \"ngay\": \"Chuỗi không hợp lệ: phải khớp với mẫu /^(?!0000)\\\\d{4}-\\\\d{2}-\\\\d{2}$/\"\n    }\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC03 Chi tiết (200)",
@@ -280,7 +332,33 @@
               }
             ],
             "url": "{{baseUrl}}/api/v1/dat-cho/DEMO4001"
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho/DEMO4001"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 1,\n    \"maDatCho\": \"DEMO4001\",\n    \"chuyenId\": 1,\n    \"nguoiDungId\": null,\n    \"hoTen\": \"Khach mau 400\",\n    \"soDienThoai\": \"0900000400\",\n    \"email\": \"demo400@example.invalid\",\n    \"diemDonId\": null,\n    \"diemTraId\": null,\n    \"tongTien\": 380000,\n    \"tongTienVe\": 380000,\n    \"trangThai\": \"paid\",\n    \"giuDen\": null,\n    \"huyLuc\": null,\n    \"lyDoHuy\": null,\n    \"soTienHoan\": 0,\n    \"taoLuc\": \"2026-12-15T15:28:59.147Z\",\n    \"capNhatLuc\": \"2026-12-15T15:28:59.147Z\",\n    \"ghe\": [\n      {\n        \"id\": 1,\n        \"gia\": 380000,\n        \"maGhe\": \"A01\",\n        \"trangThai\": \"paid\",\n        \"checkinLuc\": null\n      }\n    ],\n    \"thanhToan\": [\n      {\n        \"id\": 1,\n        \"luc\": \"2026-12-15T15:28:59.14759+00:00\",\n        \"ketQua\": \"thanh_cong\",\n        \"soTien\": 380000,\n        \"phuongThuc\": \"demo\"\n      }\n    ],\n    \"lichSu\": [\n      {\n        \"id\": 1,\n        \"luc\": \"2026-12-15T15:28:59.14759+00:00\",\n        \"ghiChu\": \"Tạo đặt chỗ\",\n        \"trangThai\": \"paid\",\n        \"trangThaiCu\": null\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC04 Không tìm thấy (404)",
@@ -309,7 +387,33 @@
               }
             ],
             "url": "{{baseUrl}}/api/v1/dat-cho/ZZZZZZZZ"
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 404",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho/ZZZZZZZZ"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"KHONG_TIM_THAY_DAT_CHO\",\n    \"thongBao\": \"Không tìm thấy đặt chỗ.\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC05 Tạo đơn giữ ghế (201)",
@@ -361,7 +465,54 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 201",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"chuyenId\":{{chuyenId}},\"ghe\":[\"{{maGhe}}\"],\"hoTen\":\"Khach DBP Postman\",\"soDienThoai\":\"0900000441\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/api/v1/dat-cho/9586A4AE"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 360,\n    \"maDatCho\": \"9586A4AE\",\n    \"chuyenId\": 40,\n    \"nguoiDungId\": null,\n    \"hoTen\": \"Khach DBP Postman\",\n    \"soDienThoai\": \"0900000441\",\n    \"email\": \"dbp-postman@example.invalid\",\n    \"diemDonId\": 95,\n    \"diemTraId\": 102,\n    \"tongTien\": 280000,\n    \"tongTienVe\": 280000,\n    \"trangThai\": \"pending\",\n    \"giuDen\": \"2026-12-15T15:39:43.666Z\",\n    \"huyLuc\": null,\n    \"lyDoHuy\": null,\n    \"soTienHoan\": 0,\n    \"taoLuc\": \"2026-12-15T15:29:43.666Z\",\n    \"capNhatLuc\": \"2026-12-15T15:29:43.666Z\",\n    \"ghe\": [\n      {\n        \"id\": 717,\n        \"gia\": 280000,\n        \"maGhe\": \"A01\",\n        \"trangThai\": \"pending\",\n        \"checkinLuc\": null\n      }\n    ],\n    \"thanhToan\": [],\n    \"lichSu\": [\n      {\n        \"id\": 361,\n        \"luc\": \"2026-12-15T15:29:43.666566+00:00\",\n        \"ghiChu\": \"Tạo đặt chỗ\",\n        \"trangThai\": \"pending\",\n        \"trangThaiCu\": null\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC06 Tạo trùng ghế (409)",
@@ -407,7 +558,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 409",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"chuyenId\":{{chuyenId}},\"ghe\":[\"{{maGhe}}\"],\"hoTen\":\"Khach DBP Postman\",\"soDienThoai\":\"0900000441\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"GHE_DA_DUOC_GIU\",\n    \"thongBao\": \"Một hoặc nhiều ghế đã được giữ hoặc bán.\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC07 Sửa liên hệ (200)",
@@ -456,7 +650,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"hoTen\":\"Khach DBP da sua\",\"soDienThoai\":\"0900000441\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 360,\n    \"maDatCho\": \"9586A4AE\",\n    \"chuyenId\": 40,\n    \"nguoiDungId\": null,\n    \"hoTen\": \"Khach DBP da sua\",\n    \"soDienThoai\": \"0900000441\",\n    \"email\": \"dbp-postman@example.invalid\",\n    \"diemDonId\": 95,\n    \"diemTraId\": 102,\n    \"tongTien\": 280000,\n    \"tongTienVe\": 280000,\n    \"trangThai\": \"pending\",\n    \"giuDen\": \"2026-12-15T15:39:43.666Z\",\n    \"huyLuc\": null,\n    \"lyDoHuy\": null,\n    \"soTienHoan\": 0,\n    \"taoLuc\": \"2026-12-15T15:29:43.666Z\",\n    \"capNhatLuc\": \"2026-12-15T15:29:43.794Z\",\n    \"ghe\": [\n      {\n        \"id\": 717,\n        \"gia\": 280000,\n        \"maGhe\": \"A01\",\n        \"trangThai\": \"pending\",\n        \"checkinLuc\": null\n      }\n    ],\n    \"thanhToan\": [],\n    \"lichSu\": [\n      {\n        \"id\": 361,\n        \"luc\": \"2026-12-15T15:29:43.666566+00:00\",\n        \"ghiChu\": \"Tạo đặt chỗ\",\n        \"trangThai\": \"pending\",\n        \"trangThaiCu\": null\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC08 Sửa số điện thoại sai (400)",
@@ -502,7 +739,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"hoTen\":\"Khach DBP da sua\",\"soDienThoai\":\"abc\",\"email\":\"dbp-postman@example.invalid\",\"diemDonId\":{{diemDonId}},\"diemTraId\":{{diemTraId}}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"Chuỗi không hợp lệ: phải khớp với mẫu /^0[0-9]{9}$/\",\n    \"truong\": {\n      \"soDienThoai\": \"Chuỗi không hợp lệ: phải khớp với mẫu /^0[0-9]{9}$/\"\n    }\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC09 Hủy đơn (200)",
@@ -552,7 +832,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}/huy",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"lyDo\":\"DBP Postman demo\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 360,\n    \"maDatCho\": \"9586A4AE\",\n    \"chuyenId\": 40,\n    \"nguoiDungId\": null,\n    \"hoTen\": \"Khach DBP da sua\",\n    \"soDienThoai\": \"0900000441\",\n    \"email\": \"dbp-postman@example.invalid\",\n    \"diemDonId\": 95,\n    \"diemTraId\": 102,\n    \"tongTien\": 280000,\n    \"tongTienVe\": 280000,\n    \"trangThai\": \"cancelled\",\n    \"giuDen\": \"2026-12-15T15:39:43.666Z\",\n    \"huyLuc\": \"2026-12-15T15:29:43.929Z\",\n    \"lyDoHuy\": \"DBP Postman demo\",\n    \"soTienHoan\": 0,\n    \"taoLuc\": \"2026-12-15T15:29:43.666Z\",\n    \"capNhatLuc\": \"2026-12-15T15:29:43.929Z\",\n    \"ghe\": [\n      {\n        \"id\": 717,\n        \"gia\": 280000,\n        \"maGhe\": \"A01\",\n        \"trangThai\": \"cancelled\",\n        \"checkinLuc\": null\n      }\n    ],\n    \"thanhToan\": [],\n    \"lichSu\": [\n      {\n        \"id\": 362,\n        \"luc\": \"2026-12-15T15:29:43.929019+00:00\",\n        \"ghiChu\": \"DBP Postman demo\",\n        \"trangThai\": \"cancelled\",\n        \"trangThaiCu\": \"pending\"\n      },\n      {\n        \"id\": 361,\n        \"luc\": \"2026-12-15T15:29:43.666566+00:00\",\n        \"ghiChu\": \"Tạo đặt chỗ\",\n        \"trangThai\": \"pending\",\n        \"trangThaiCu\": null\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "DC10 Hủy lại (409)",
@@ -598,7 +921,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "Ví dụ HTTP 409",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/dat-cho/{{maDatCho}}/huy",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"lyDo\":\"DBP Postman demo\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DAT_CHO_KHONG_THE_HUY\",\n    \"thongBao\": \"Đặt chỗ không còn ở trạng thái được phép hủy.\"\n  }\n}"
+            }
+          ]
         }
       ]
     }

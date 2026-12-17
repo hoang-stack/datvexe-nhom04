@@ -2,8 +2,8 @@ const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { db } = require('./tro-giup');
-const config = require('../src/cau-hinh');
-const { hetHanDatCho } = require('../src/modules/dat-ve/tac-vu');
+const config = require('../backend/cau-hinh');
+const { hetHanDatCho } = require('../backend/modules/dat-ve/tac-vu');
 
 after(async () => {
   await db.pool.end();

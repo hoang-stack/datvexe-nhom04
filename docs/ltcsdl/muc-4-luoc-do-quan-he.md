@@ -1,6 +1,6 @@
 # Mục 4. Lược đồ quan hệ và chuẩn hóa
 
-> Bản nháp ngày 15/12/2026, chờ chủ bảng soát. Trúc Đào đã xác nhận `chuyen`, `chuyen_diem_dung`. Cột và khóa lấy từ CSDL đã chạy đến migration 600 trên nhánh `ltcsdl`. Phần phụ thuộc hàm của `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su` dựa trên phân tích của Thịnh (`dat-cho.md`, mục 4). Các bảng khác do Sơn viết từ migration và mã nguồn. Phúc đã xác nhận khóa của `ben_xe`, cách hiểu `xe.loai_xe` và việc không tách `xe.tien_ich`. Còn chờ Hoàng, Thịnh (câu hỏi ở cuối file).
+> Cập nhật ngày 17/12/2026. Trúc Đào đã xác nhận `chuyen`, `chuyen_diem_dung`. Cột và khóa lấy từ CSDL đã chạy đến migration 600 trên nhánh `ltcsdl`. Phần phụ thuộc hàm của `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su` dựa trên phân tích của Thịnh (`dat-cho.md`, mục 4). Các bảng khác do Sơn viết từ migration và mã nguồn. Phúc đã xác nhận khóa của `ben_xe`, cách hiểu `xe.loai_xe` và việc không tách `xe.tien_ich`. Phần tài khoản được đối chiếu với migration 200. Thịnh đã rà lược đồ đặt chỗ và vé ở mục 4.5.
 
 ## 4.1. Lược đồ quan hệ
 
@@ -207,7 +207,7 @@ XE_TIEN_ICH(**_xe_id_**, **_tien_ich_id_**)
 
 - xe_id → XE; tien_ich_id → TIEN_ICH
 
-DAT_CHO(**id**, ma_dat_cho, _chuyen_id_, _nguoi_dung_id_, ho_ten, so_dien_thoai, email, _diem_don_, _diem_tra_, tong_tien, trang_thai, giu_den, huy_luc, ly_do_huy, so_tien_hoan, ma_huy_vang_lai_bam, ma_huy_vang_lai_het_han, ma_huy_vang_lai_ly_do, tao_luc, cap_nhat_luc)
+DAT_CHO(**id**, ma_dat_cho, _chuyen_id_, _nguoi_dung_id_, ho_ten, so_dien_thoai, email, _diem_don_, _diem_tra_, gia_ve_luc_dat, tong_tien, trang_thai, giu_den, huy_luc, ly_do_huy, so_tien_hoan, ma_huy_vang_lai_bam, ma_huy_vang_lai_het_han, ma_huy_vang_lai_ly_do, tao_luc, cap_nhat_luc)
 
 - (chuyen_id, diem_don), (chuyen_id, diem_tra) → CHUYEN_DIEM_DUNG(chuyen_id, diem_id), được trống khi khách chưa chọn điểm
 
@@ -221,7 +221,7 @@ Chứng minh:
 - **DAT_CHO.** `diem_don`, `diem_tra` giờ là mã điểm trong `diem_don_tra`. Một điểm được nhiều chuyến dùng nên không suy ra được `chuyen_id`, hai phụ thuộc vi phạm 3NF không còn. Vế trái còn lại là `id` và `ma_dat_cho`, đều là khóa, nên bảng đạt BCNF.
 - **VE.** Bỏ `chuyen_id` và `gia` thì không còn phụ thuộc vào riêng `dat_cho_id`. Vế trái còn lại là `id` và (dat_cho_id, ma_ghe), đều là khóa, nên bảng đạt BCNF.
 
-Cách tách này không làm mất thông tin: chuyến của vé lấy qua DAT_CHO, giá vé lấy qua CHUYEN. Nhóm đã nối lại trên CSDL mẫu ngày 15/12/2026, 716 vé và 359 đặt chỗ đều khớp với dữ liệu đang lưu.
+Chuyến và giá chốt của vé được lấy qua DAT_CHO. Luồng giữ ghế hiện ghi cùng một giá cho tất cả vé của một đơn. Kiểm tra trên CSDL mẫu ngày 15/12 cho thấy 0 đơn có các vé khác giá. Cách này khôi phục được giá vé trên bộ dữ liệu mẫu theo quy tắc giá hiện tại. `DAT_CHO.gia_ve_luc_dat` giữ giá lịch sử khi giá chuyến thay đổi. Nếu giá bán có thể khác giữa các vé trong một đơn do giá ghế, giảm giá hoặc chính sách bán, lược đồ 3NF giữ thêm `VE.gia` làm giá đã chốt của từng vé. Giá này phụ thuộc vào khóa của vé khi `chuyen_id → gia` không còn là quy tắc nghiệp vụ.
 
 Bản cài đặt khác lược đồ trên vì:
 
@@ -229,15 +229,3 @@ Bản cài đặt khác lược đồ trên vì:
 - `ve.gia` giữ giá tại thời điểm bán.
 - `dat_cho.diem_don_id`, `diem_tra_id` trỏ tới `chuyen_diem_dung.id` từ lúc làm website. Khi đó chưa có khóa (chuyen_id, diem_id) để khóa ngoại kép trỏ tới; khóa này mới thêm ở migration 310.
 - `xe.tien_ich` là danh sách ngắn, chỉ để hiển thị.
-
-<!-- GỠ PHẦN DƯỚI ĐÂY TRƯỚC KHI GHÉP VÀO BÁO CÁO -->
-
-## Câu hỏi cho chủ bảng
-
-**Hoàng**
-
-1. Xác nhận khóa và phụ thuộc hàm của `nguoi_dung`, `ma_xac_thuc`.
-
-**Thịnh**
-
-2. Bản nháp ghi `ve` không đạt 2NF và `dat_cho` không đạt 3NF, khớp với ghi chú của Thịnh. Kiểm tra lại cách giải thích ở 4.3, 4.4 và lược đồ 3NF ở 4.5.

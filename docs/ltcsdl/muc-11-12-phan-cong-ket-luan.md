@@ -1,21 +1,21 @@
 # Mục 11. Phân công và đóng góp
 
-> Bản nháp ngày 15/12/2026, do Sơn soạn. Số endpoint, bảng, thủ tục và PR lấy từ lịch sử Git của nhánh `ltcsdl`. Mỗi người soát dòng của mình; tỉ lệ do cả nhóm thống nhất, tổng 100%.
+> Cập nhật ngày 17/12/2026, do Sơn soạn. Số endpoint, bảng, thủ tục và PR lấy từ lịch sử Git của nhánh `ltcsdl`. Mỗi người soát dòng của mình; tỉ lệ do cả nhóm thống nhất, tổng 100%.
 
 | Thành viên           | Phần việc đảm nhận                                                                                                                                       | Endpoint | Bảng   | Hàm, trigger, view                        | PR môn này    | Tỉ lệ  |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------ | ----------------------------------------- | ------------- | ------ |
-| Trần Văn Hoàng       | API xác thực và người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend                                                                               | 7        | 2      | Hàm tiện ích `bo_dau`, `dat_cap_nhat_luc` | #43, #46      | [điền] |
-| Huỳnh Hoàn Phúc      | API bến xe; dữ liệu mẫu danh mục, README, đóng gói nộp                                                                                                   | 5        | 7      | 1 trigger                                 | #41           | [điền] |
-| Nguyễn Ngọc Trúc Đào | API chuyến và báo cáo                                                                                                                                    | 8        | 2      | 2 view                                    | #42, #49      | [điền] |
+| Trần Văn Hoàng       | API xác thực và người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend, kiểm thử hồi quy và đóng gói bản cuối                                                                               | 7        | 2      | Hàm tiện ích `bo_dau`, `dat_cap_nhat_luc` | #43           | [điền] |
+| Huỳnh Hoàn Phúc      | API bến xe; dữ liệu mẫu danh mục, README; trigger đồng bộ tỉnh và mục 6.2.2, 6.4.2; nộp bài                                                                                                   | 5        | 7      | 1 trigger                                 | #41, #51      | [điền] |
+| Nguyễn Ngọc Trúc Đào | API chuyến và báo cáo                                                                                                                                    | 8        | 2      | 2 view                                    | #42, #49, #53 | [điền] |
 | Nguyễn Phú Thịnh     | API đặt chỗ                                                                                                                                              | 5        | 4      | 2 hàm, 1 trigger                          | #44           | [điền] |
-| Trần Quang Sơn       | Sơ đồ ER/EER, lược đồ quan hệ, chuẩn hóa, từ điển dữ liệu; frontend 4 màn hình; chạy và tổng hợp 50 ca kiểm thử API; cài thử trên máy sạch; ghép báo cáo | 0        | 0      | 0                                         | #47, #48, #50 | [điền] |
+| Trần Quang Sơn       | Sơ đồ ER/EER, lược đồ quan hệ, chuẩn hóa, từ điển dữ liệu; frontend 4 màn hình; chạy và tổng hợp 50 ca kiểm thử API; cài thử trên máy sạch; ghép báo cáo | 0        | 0      | 0                                         | #47, #48, #50, #52 | [điền] |
 | **Tổng**             |                                                                                                                                                          | **25**   | **15** |                                           |               | 100%   |
 
 Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng được thiết kế từ đồ án môn Web và dùng lại ở môn này.
 
 # Mục 12. Kết luận
 
-> Bản nháp ngày 15/12/2026, do Sơn soạn, cả nhóm góp ý.
+> Cập nhật ngày 17/12/2026 theo góp ý của nhóm.
 
 ## 12.1. Kết quả đạt được
 
@@ -42,14 +42,15 @@ Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng đư
 
 ## 12.4. Tài liệu tham khảo
 
-[Cả nhóm điền, chỉ ghi tài liệu thật sự đã dùng: bài giảng, tài liệu PostgreSQL, Express, Zod, Postman...]
+- Đặc tả yêu cầu đồ án môn Lập trình CSDL, mục 3.1–3.2.
+- Migration, dữ liệu mẫu, mã backend và collection Postman trong gói bàn giao. [Kịch bản CSDL](../../database/README.md) · [Danh mục API](muc-7-backend-api.md) · [Kiểm thử](khung-bao-cao.md)
 
 ## 12.5. Khai báo công cụ hỗ trợ
 
 | Thành viên           | Công cụ     | Dùng cho việc gì                                                                                                                        | Phần tự viết, tự kiểm tra                                           |
 | -------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Trần Văn Hoàng       | [điền]      | [điền]                                                                                                                                  | [điền]                                                              |
-| Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README                                          | Tự chạy thử, kiểm tra kết quả và giải thích được mã [Phúc xác nhận] |
-| Nguyễn Ngọc Trúc Đào | [điền]      | [điền]                                                                                                                                  | [điền]                                                              |
-| Nguyễn Phú Thịnh     | [điền]      | [điền]                                                                                                                                  | [điền]                                                              |
+| Trần Văn Hoàng       | Codex       | Hỗ trợ rà DDL, triển khai API quản trị người dùng, lấy ví dụ phản hồi đặt chỗ và kiểm tra bản bàn giao.                                 | Phần tự thực hiện chờ Hoàng xác nhận.                               |
+| Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README                                          | Tự chạy thử, kiểm tra kết quả và giải thích mã. |
+| Nguyễn Ngọc Trúc Đào | Chờ xác nhận | Chờ Đào xác nhận phạm vi công cụ hỗ trợ. | Chờ Đào xác nhận phần tự thực hiện. |
+| Nguyễn Phú Thịnh     | ChatGPT | Rà lược đồ, hỗ trợ triển khai, viết kiểm thử, soạn Postman, tài liệu và PR. | Chờ Thịnh xác nhận phần tự thực hiện. |
 | Trần Quang Sơn       | Claude Code | Viết mã frontend; vẽ sơ đồ ER và sơ đồ kiến trúc; tạo từ điển dữ liệu; soạn nháp báo cáo mục 1–5, 7–12; chạy và tổng hợp các bộ Postman | [điền]                                                              |

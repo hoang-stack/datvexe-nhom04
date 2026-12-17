@@ -4,7 +4,7 @@
 
 | Thành phần           | File                                                                                |
 | -------------------- | ----------------------------------------------------------------------------------- |
-| Mã nguồn API         | `src/modules/danh-muc/api-ben-xe.js` (câu SQL ở `src/modules/danh-muc/truy-van.js`) |
+| Mã nguồn API         | `backend/modules/danh-muc/api-ben-xe.js` (câu SQL ở `backend/modules/danh-muc/truy-van.js`) |
 | Trigger đồng bộ tỉnh | `database/migrations/110_danh-muc_dong-bo-tinh-diem.sql`                            |
 | Bộ Postman 10 ca     | `docs/ltcsdl/ben-xe.postman_collection.json`                                        |
 | Test tự động         | `tests/api-ben-xe.test.js` (chạy cùng `npm test`)                                   |
@@ -99,7 +99,7 @@ GET /api/v1/ben-xe?trang=0&sapXep=gia   → 400
 | 409  | `DU_LIEU_TRUNG`        | Trùng tên bến trong cùng tỉnh                                                                                              |
 | 409  | `DANG_DUOC_DUNG`       | Xóa bến còn là bến đi hoặc bến đến của tuyến, điểm của bến còn nằm trong tuyến hay chuyến, hoặc bến còn nhân viên được gán |
 
-Lỗi 409 sinh **từ chính CSDL**: ràng buộc `UNIQUE` và khóa ngoại báo lỗi, server đổi tên ràng buộc thành thông báo tiếng Việt (`src/lib/loi-csdl.js`). Vì vậy không gọi được API nào làm hỏng dữ liệu, kể cả khi hai người thao tác cùng lúc.
+Lỗi 409 sinh **từ chính CSDL**: ràng buộc `UNIQUE` và khóa ngoại báo lỗi, server đổi tên ràng buộc thành thông báo tiếng Việt (`backend/lib/loi-csdl.js`). Vì vậy không gọi được API nào làm hỏng dữ liệu, kể cả khi hai người thao tác cùng lúc.
 
 ## 3. Đăng nhập và CSRF
 

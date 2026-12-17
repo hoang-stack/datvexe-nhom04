@@ -1,15 +1,15 @@
-// Test các hàm dùng chung trong src/lib, src/db.js, src/middlewares.
+// Test các hàm dùng chung trong backend/lib, backend/db.js, backend/middlewares.
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const express = require('express');
 const { z } = require('zod');
 const { db, request } = require('./tro-giup');
-const dinhDang = require('../src/lib/dinh-dang');
-const phanTrang = require('../src/lib/phan-trang');
-const { dangKyThongBaoLoi, doiLoiCsdl } = require('../src/lib/loi-csdl');
-const { guiMail, guiMailTheoMau, thuDaGui } = require('../src/lib/mail');
-const { kiemTraJson } = require('../src/middlewares/kiem-tra');
+const dinhDang = require('../backend/lib/dinh-dang');
+const phanTrang = require('../backend/lib/phan-trang');
+const { dangKyThongBaoLoi, doiLoiCsdl } = require('../backend/lib/loi-csdl');
+const { guiMail, guiMailTheoMau, thuDaGui } = require('../backend/lib/mail');
+const { kiemTraJson } = require('../backend/middlewares/kiem-tra');
 
 after(() => db.pool.end());
 
