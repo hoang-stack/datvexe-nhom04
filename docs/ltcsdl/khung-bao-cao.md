@@ -1,38 +1,36 @@
 # Khung báo cáo đồ án Lập trình CSDL (nhóm 04)
 
-> Bản nháp ngày 13/12/2026, do Sơn dựng để cả nhóm điền. Chỗ trong ngoặc vuông là chỗ cần điền.
->
-> **Cần Phúc gửi mục 3.2 của đặc tả.** Sơn chưa có bản đặc tả, chỉ biết nội dung các mục 1–6, 9, 10 qua file hướng dẫn. Tên mục 7, 8, 11, 12 dưới đây để trống, không đoán. Bảng endpoint, phần frontend và bảng phân công đã soạn sẵn ở phần B, có đặc tả thì chuyển vào đúng mục.
+> Cập nhật ngày 15/12/2026 theo mục 3.2 của đặc tả. Chỗ trong ngoặc vuông là chỗ cần điền.
 
-# Phần A. 12 mục theo đặc tả
+## 12 mục theo đặc tả
 
-| Mục | Nội dung                                           | Người viết                     | Tình trạng                            | File                                                 |
-| --- | -------------------------------------------------- | ------------------------------ | ------------------------------------- | ---------------------------------------------------- |
-| 1   | Thông tin chung                                    | Sơn                            | Nháp, thiếu MSSV, giảng viên          | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)       |
-| 2   | Giới thiệu và yêu cầu                              | Sơn                            | Nháp, chờ soát                        | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)       |
-| 3   | Sơ đồ ER/EER                                       | Sơn                            | Nháp, chờ soát                        | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)     |
-| 4   | Lược đồ quan hệ, ánh xạ, chuẩn hóa                 | Sơn ghép, chủ bảng xác nhận    | Nháp, còn 5 câu hỏi, Trúc Đào đã soát | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md) |
-| 5   | Từ điển dữ liệu, ràng buộc, chỉ mục                | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình  | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md) |
-| 6   | Lập trình phía CSDL: hàm, trigger, view, giao dịch | Thịnh, Phúc, Trúc Đào          | Có tư liệu, chưa viết                 | Xem dưới                                             |
-| 7   | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
-| 8   | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
-| 9   | Kiểm thử API                                       | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                 | Xem dưới                                             |
-| 10  | Cài đặt và chạy                                    | Sơn                            | Viết sau khi cài thử ngày 17–18/12    | Xem dưới                                             |
-| 11  | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
-| 12  | [tên mục theo đặc tả]                              | [ai]                           | Chưa rõ                               |                                                      |
+| Mục | Nội dung                    | Người viết                     | Tình trạng                                                      | File                                                               |
+| --- | --------------------------- | ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 1   | Thông tin chung             | Sơn                            | Nháp, thiếu MSSV                                                | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 2   | Giới thiệu và yêu cầu       | Sơn                            | Nháp, chờ soát                                                  | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Nháp, chờ soát                                                  | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
+| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Nháp, Phúc và Trúc Đào đã trả lời, còn câu hỏi cho Hoàng, Thịnh | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
+| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình                            | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
+| 6   | Lập trình phía CSDL         | Thịnh, Phúc, Trúc Đào          | Xong phần Phúc, còn thiếu 2 hàm và 1 trigger của Thịnh          | [muc-6-lap-trinh-csdl.md](muc-6-lap-trinh-csdl.md)                 |
+| 7   | Thiết kế backend và API     | Sơn soạn nháp, Hoàng soát      | Nháp, chờ soát                                                  | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
+| 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                                  | [muc-8-frontend.md](muc-8-frontend.md)                             |
+| 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                           | Xem dưới                                                           |
+| 10  | Cài đặt và chạy             | Sơn                            | Viết sau khi cài thử ngày 17–18/12                              | Xem dưới                                                           |
+| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | Thiếu tỉ lệ đóng góp                                            | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Thiếu tài liệu tham khảo, khai báo công cụ                      | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
 
-## Mục 6. Lập trình phía CSDL
+## Việc còn thiếu so với đặc tả
 
-Mỗi đối tượng trình bày theo cùng một mẫu: mục đích, tham số, mã nguồn, câu lệnh chạy thử và kết quả, lý do đặt ở CSDL.
+Đối chiếu ngày 15/12/2026 trên nhánh `ltcsdl`. Gỡ phần này trước khi ghép báo cáo.
 
-| Đối tượng                           | Loại            | Migration | Người viết            | Tư liệu                                      |
-| ----------------------------------- | --------------- | --------- | --------------------- | -------------------------------------------- |
-| `dbp_tong_tien_ve(p_dat_cho_id)`    | Hàm             | 440       | Thịnh                 | [dat-cho.md](dat-cho.md) mục 3               |
-| `dbp_lich_su_dat_cho(p_dat_cho_id)` | Hàm trả về bảng | 440       | Thịnh                 | [dat-cho.md](dat-cho.md) mục 3               |
-| `dat_cho_ghi_lich_su_trang_thai`    | Trigger         | 410       | Thịnh                 | [dat-cho-minh-hoa.sql](dat-cho-minh-hoa.sql) |
-| `ben_xe_dong_bo_tinh_diem`          | Trigger         | 110       | Phúc                  | [ben-xe.md](ben-xe.md) mục 5                 |
-| `bc_doanh_thu`, `bc_lap_day`        | View            | 600       | Trúc Đào              | [chuyen-bao-cao.md](chuyen-bao-cao.md) mục 5 |
-| Giữ ghế, thêm bến, thêm chuyến      | Giao dịch       |           | Thịnh, Phúc, Trúc Đào | Tài liệu API của từng người                  |
+| Yêu cầu của đặc tả                                                                | Hiện trạng                                                                                                                                                                        | Người xử lý      |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Đã có ở bộ `nguoi-dung`, `xac-thuc`, `chuyen-bao-cao`, `ben-xe`. Bộ `dat-cho` chưa có, ảnh hưởng 5 API                                                                            | Thịnh, Sơn       |
+| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` có lọc, sắp xếp, phân trang nhưng chưa có ô tìm kiếm; gửi `q` thì bị bỏ qua                                                                                  | Trúc Đào         |
+| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Mã backend đang ở `src/`. Phúc đề xuất đổi tên thành `backend/`, phần còn lại để nguyên ở gốc. Sơn đã thử trên bản sao: lint, 208/208 test và Docker đều chạy. Chờ chốt người làm | Hoàng, Phúc      |
+| `README.md` ghi cách chạy, tài khoản demo                                         | Phúc đã sửa ở PR #51. Còn thiếu: lệnh tải đúng nhánh `ltcsdl` và các biến phải điền trước khi chạy Postman                                                                        | Phúc             |
+| Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                                                                                                            | Thịnh xác nhận   |
+| Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi                                                                                 | Phúc, Thịnh soát |
 
 ## Mục 9. Kiểm thử API
 
@@ -93,7 +91,7 @@ Cách chạy: nạp lại dữ liệu mẫu, rồi chạy lần lượt 5 bộ P
 | DC09  | 25  | `POST /api/v1/dat-cho/:maDatCho/huy`       | Đặt chỗ vừa tạo                        | 200, trạng thái `cancelled`     | 200, `cancelled`                                    | Đạt |
 | DC10  | 25  | `POST /api/v1/dat-cho/:maDatCho/huy`       | Hủy lại lần nữa                        | 409 `DAT_CHO_KHONG_THE_HUY`     | 409 `DAT_CHO_KHONG_THE_HUY`                         | Đạt |
 
-Mã ND đánh theo số API trong bộ `nguoi-dung.postman_collection.json`: a là ca thành công, b là ca lỗi. Cột API là số thứ tự ở bảng B1.
+Mã ND đánh theo số API trong bộ `nguoi-dung.postman_collection.json`: a là ca thành công, b là ca lỗi. Cột API là số thứ tự ở mục 7.3.
 
 Tổng kết: 50/50 ca đạt.
 
@@ -137,83 +135,3 @@ Số yêu cầu nhiều hơn số ca vì có các bước chuẩn bị (lấy m�
 | Khách chưa xác thực email   | `chuaxacthuc@datvexe.test` |
 
 Mật khẩu chung của tài khoản mẫu ghi trong `README.md`. Đây là dữ liệu giả để chạy thử.
-
-# Phần B. Nội dung soạn sẵn, chưa rõ thuộc mục nào
-
-## B1. Danh sách 25 API
-
-Quy ước chung:
-
-- Đăng nhập bằng phiên, cookie `datvexe.sid`. Yêu cầu ghi dữ liệu (POST, PUT, DELETE) gửi thêm header `X-CSRF-Token` lấy từ `GET /api/xac-thuc/csrf`; mã này đổi sau khi đăng nhập.
-- Thành công trả `{ duLieu, phanTrang? }`; API báo cáo trả `{ boLoc, duLieu, tong }`; xóa và đăng xuất trả 204, không có nội dung.
-- Lỗi trả `{ loi: { ma, thongBao, truong? } }`.
-- Trừ đăng nhập và đăng xuất, mọi API chỉ cho quản trị: chưa đăng nhập trả 401, sai vai trò trả 403.
-
-| #   | Phương thức | Đường dẫn                              | Việc                                                        | Thành công | Lỗi riêng          | Người viết |
-| --- | ----------- | -------------------------------------- | ----------------------------------------------------------- | ---------- | ------------------ | ---------- |
-| 1   | POST        | `/api/xac-thuc/dang-nhap`              | Đăng nhập                                                   | 200        | 400, 401, 403, 429 | Hoàng      |
-| 2   | POST        | `/api/xac-thuc/dang-xuat`              | Đăng xuất                                                   | 204        | 401, 403           | Hoàng      |
-| 3   | GET         | `/api/quan-tri/nguoi-dung`             | Danh sách người dùng: tìm, lọc, sắp xếp, phân trang         | 200        | 400                | Hoàng      |
-| 4   | GET         | `/api/quan-tri/nguoi-dung/:id`         | Chi tiết người dùng                                         | 200        | 400, 404           | Hoàng      |
-| 5   | POST        | `/api/quan-tri/nguoi-dung`             | Mời nhân viên                                               | 201        | 400, 409           | Hoàng      |
-| 6   | PUT         | `/api/quan-tri/nguoi-dung/:id`         | Đổi vai trò, trạng thái, bến                                | 200        | 400, 403, 404      | Hoàng      |
-| 7   | DELETE      | `/api/quan-tri/nguoi-dung/:id`         | Xóa người dùng chưa có dữ liệu liên quan                    | 204        | 400, 403, 404, 409 | Hoàng      |
-| 8   | GET         | `/api/v1/ben-xe`                       | Danh sách bến: tìm không dấu, lọc tỉnh, sắp xếp, phân trang | 200        | 400                | Phúc       |
-| 9   | GET         | `/api/v1/ben-xe/:id`                   | Chi tiết bến, số tuyến đi và đến, điểm đón trả              | 200        | 400, 404           | Phúc       |
-| 10  | POST        | `/api/v1/ben-xe`                       | Thêm bến kèm một điểm đón trả                               | 201        | 400, 409           | Phúc       |
-| 11  | PUT         | `/api/v1/ben-xe/:id`                   | Sửa bến                                                     | 200        | 400, 404, 409      | Phúc       |
-| 12  | DELETE      | `/api/v1/ben-xe/:id`                   | Xóa bến cùng điểm đón trả của bến                           | 204        | 400, 404, 409      | Phúc       |
-| 13  | GET         | `/api/v1/chuyen`                       | Danh sách chuyến: lọc tuyến, trạng thái, ngày               | 200        | 400                | Trúc Đào   |
-| 14  | GET         | `/api/v1/chuyen/:id`                   | Chi tiết chuyến, xe, điểm dừng                              | 200        | 400, 404           | Trúc Đào   |
-| 15  | POST        | `/api/v1/chuyen`                       | Thêm chuyến nháp, chép điểm dừng từ tuyến                   | 201        | 400, 409           | Trúc Đào   |
-| 16  | PUT         | `/api/v1/chuyen/:id`                   | Sửa chuyến nháp                                             | 200        | 400, 404, 409      | Trúc Đào   |
-| 17  | DELETE      | `/api/v1/chuyen/:id`                   | Xóa chuyến nháp                                             | 204        | 400, 404, 409      | Trúc Đào   |
-| 18  | GET         | `/api/v1/bao-cao/doanh-thu-theo-tuyen` | Doanh thu, số vé, số giao dịch theo tuyến                   | 200        | 400                | Trúc Đào   |
-| 19  | GET         | `/api/v1/bao-cao/ve-ban-theo-ngay`     | Số vé và doanh thu từng ngày                                | 200        | 400                | Trúc Đào   |
-| 20  | GET         | `/api/v1/bao-cao/lap-day-theo-tuyen`   | Tỉ lệ lấp đầy theo tuyến                                    | 200        | 400                | Trúc Đào   |
-| 21  | GET         | `/api/v1/dat-cho`                      | Danh sách đặt chỗ: tìm mã, lọc chuyến, ngày, trạng thái     | 200        | 400                | Thịnh      |
-| 22  | GET         | `/api/v1/dat-cho/:maDatCho`            | Chi tiết đặt chỗ, ghế, thanh toán, lịch sử                  | 200        | 400, 404           | Thịnh      |
-| 23  | POST        | `/api/v1/dat-cho`                      | Giữ ghế và ghi thông tin liên hệ                            | 201        | 400, 409           | Thịnh      |
-| 24  | PUT         | `/api/v1/dat-cho/:maDatCho`            | Sửa thông tin đặt chỗ đang giữ                              | 200        | 400, 404, 409      | Thịnh      |
-| 25  | POST        | `/api/v1/dat-cho/:maDatCho/huy`        | Hủy đặt chỗ, tính tiền hoàn                                 | 200        | 400, 404, 409      | Thịnh      |
-
-Tham số và ví dụ phản hồi của từng API: [xac-thuc.md](xac-thuc.md), [nguoi-dung.md](nguoi-dung.md), [ben-xe.md](ben-xe.md), [chuyen-bao-cao.md](chuyen-bao-cao.md), [dat-cho.md](dat-cho.md).
-
-## B2. Frontend gọi API
-
-Frontend nằm ở thư mục `frontend/`, là HTML và JavaScript thuần. Nó không truy cập CSDL và không dùng mã của website, chỉ gọi API.
-
-| Màn hình         | Đường dẫn           | API sử dụng |
-| ---------------- | ------------------- | ----------- |
-| Đăng nhập        | `/dang-nhap.html`   | 1, 2        |
-| Danh sách bến xe | `/ben-xe.html`      | 8           |
-| Thêm, sửa bến xe | `/ben-xe-form.html` | 9, 10, 11   |
-| Báo cáo          | `/bao-cao.html`     | 18, 19, 20  |
-
-Ảnh chụp trên dữ liệu mẫu:
-
-![Đăng nhập, báo lỗi khi sai mật khẩu](anh/1-dang-nhap.png)
-
-![Danh sách bến xe](anh/2-danh-sach.png)
-
-![Thêm bến xe, báo lỗi dưới từng ô](anh/3a-them-loi.png)
-
-![Sửa bến xe](anh/3b-sua.png)
-
-![Báo cáo](anh/4-bao-cao.png)
-
-## B3. Phân công và đóng góp
-
-Phần "Việc" lấy từ tin phân công của nhóm. Mỗi người tự xác nhận việc đã làm và điền link PR; tỉ lệ đóng góp do cả nhóm thống nhất.
-
-| Thành viên           | Việc                                                                                | PR     | Tỉ lệ đóng góp |
-| -------------------- | ----------------------------------------------------------------------------------- | ------ | -------------- |
-| Trần Văn Hoàng       | 7 API đăng nhập và người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend       | [điền] | [điền]         |
-| Huỳnh Hoàn Phúc      | 5 API bến xe; trigger đồng bộ tỉnh; dữ liệu mẫu, README, đóng gói                   | [điền] | [điền]         |
-| Nguyễn Ngọc Trúc Đào | 5 API chuyến, 3 API báo cáo; view báo cáo                                           | [điền] | [điền]         |
-| Nguyễn Phú Thịnh     | 5 API đặt chỗ; 2 hàm SQL; minh họa trigger                                          | [điền] | [điền]         |
-| Trần Quang Sơn       | ER/EER, mục 1–5, khung báo cáo; frontend; tổng hợp Postman, kiểm thử chung, cài thử | [điền] | [điền]         |
-
-## B4. Khai báo dùng AI
-
-Nhóm dùng AI trong quá trình làm và đã khai báo trong từng Pull Request. [Cả nhóm thống nhất cách trình bày theo yêu cầu của giảng viên]

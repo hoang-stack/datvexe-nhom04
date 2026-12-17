@@ -186,7 +186,50 @@
                 }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe?q=mien dong&sapXep=ten&trang=1&moiTrang=20",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe"],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "mien dong"
+                    },
+                    {
+                      "key": "sapXep",
+                      "value": "ten"
+                    },
+                    {
+                      "key": "trang",
+                      "value": "1"
+                    },
+                    {
+                      "key": "moiTrang",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": [\n    {\n      \"id\": 1,\n      \"ten\": \"Bến xe Miền Đông mới\",\n      \"tinhThanh\": \"TP. Hồ Chí Minh\",\n      \"diaChi\": \"Quốc lộ 1A, TP. Thủ Đức\",\n      \"soDienThoai\": \"0280000001\",\n      \"capNhatLuc\": \"2026-12-15T13:50:29.723Z\",\n      \"soDiem\": 1,\n      \"soTuyen\": 4\n    }\n  ],\n  \"phanTrang\": {\n    \"trang\": 1,\n    \"moiTrang\": 20,\n    \"tong\": 1,\n    \"tongTrang\": 1\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BX02 Danh sách: trang=abc (400)",
@@ -220,7 +263,38 @@
                 }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe?trang=abc",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe"],
+                  "query": [
+                    {
+                      "key": "trang",
+                      "value": "abc"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"trang phải là số nguyên từ 1\",\n    \"truong\": {\n      \"trang\": \"trang phải là số nguyên từ 1\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -254,7 +328,32 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "ben-xe", "{{idMienDong}}"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe/{{idMienDong}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe", "{{idMienDong}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 1,\n    \"ten\": \"Bến xe Miền Đông mới\",\n    \"tinhThanh\": \"TP. Hồ Chí Minh\",\n    \"diaChi\": \"Quốc lộ 1A, TP. Thủ Đức\",\n    \"soDienThoai\": \"0280000001\",\n    \"capNhatLuc\": \"2026-12-15T13:50:29.723Z\",\n    \"soTuyenDi\": 3,\n    \"soTuyenDen\": 1,\n    \"diemDonTra\": [\n      {\n        \"id\": 1,\n        \"ten\": \"Bến xe Miền Đông mới\",\n        \"diaChi\": \"Quốc lộ 1A, TP. Thủ Đức\",\n        \"tinhThanh\": \"TP. Hồ Chí Minh\",\n        \"loai\": \"ca_hai\"\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BX04 Chi tiết id không có (404)",
@@ -280,7 +379,32 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "ben-xe", "999999"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "404 Not Found, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe/999999",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe", "999999"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"KHONG_TIM_THAY\",\n    \"thongBao\": \"Không có bến xe id 999999\"\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -343,7 +467,54 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "201 Created, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Bình Dương\",\n  \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n  \"soDienThoai\": \"0274000001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/api/v1/ben-xe/10"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 10,\n    \"ten\": \"Bến xe Thử Postman 1797342631421\",\n    \"tinhThanh\": \"Bình Dương\",\n    \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n    \"soDienThoai\": \"0274000001\",\n    \"capNhatLuc\": \"2026-12-15T13:50:31.427Z\",\n    \"soTuyenDi\": 0,\n    \"soTuyenDen\": 0,\n    \"diemDonTra\": [\n      {\n        \"id\": 15,\n        \"ten\": \"Bến xe Thử Postman 1797342631421\",\n        \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n        \"tinhThanh\": \"Bình Dương\",\n        \"loai\": \"ca_hai\"\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BX06 Thêm trùng tên trong cùng tỉnh (409)",
@@ -389,7 +560,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "409 Conflict, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Bình Dương\",\n  \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n  \"soDienThoai\": \"0274000001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_TRUNG\",\n    \"thongBao\": \"Tỉnh/thành này đã có bến cùng tên\"\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -441,7 +655,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "200 OK, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe/{{idBenMoi}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Đồng Nai\",\n  \"diaChi\": \"Quốc lộ 1A, TP. Biên Hòa\",\n  \"soDienThoai\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"duLieu\": {\n    \"id\": 10,\n    \"ten\": \"Bến xe Thử Postman 1797342631421\",\n    \"tinhThanh\": \"Đồng Nai\",\n    \"diaChi\": \"Quốc lộ 1A, TP. Biên Hòa\",\n    \"soDienThoai\": null,\n    \"capNhatLuc\": \"2026-12-15T13:50:31.461Z\",\n    \"soTuyenDi\": 0,\n    \"soTuyenDen\": 0,\n    \"diemDonTra\": [\n      {\n        \"id\": 15,\n        \"ten\": \"Bến xe Thử Postman 1797342631421\",\n        \"diaChi\": \"Đại lộ Bình Dương, TP. Thủ Dầu Một\",\n        \"tinhThanh\": \"Đồng Nai\",\n        \"loai\": \"ca_hai\"\n      }\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BX08 Sửa bến: dữ liệu sai (400)",
@@ -487,7 +744,50 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe/{{idBenMoi}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ten\": \"{{tenBenMoi}}\",\n  \"tinhThanh\": \"Đồng Nai\",\n  \"diaChi\": \"QL1\",\n  \"soDienThoai\": \"12345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DU_LIEU_KHONG_HOP_LE\",\n    \"thongBao\": \"Địa chỉ phải có ít nhất 5 ký tự\",\n    \"truong\": {\n      \"diaChi\": \"Địa chỉ phải có ít nhất 5 ký tự\",\n      \"soDienThoai\": \"Số điện thoại gồm 10 số và bắt đầu bằng 0\"\n    }\n  }\n}"
+            }
+          ]
         }
       ]
     },
@@ -523,7 +823,37 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "ben-xe", "{{idMienDong}}"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "409 Conflict, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe/{{idMienDong}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe", "{{idMienDong}}"]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"DANG_DUOC_DUNG\",\n    \"thongBao\": \"Điểm đón/trả đang nằm trong một tuyến, không xóa được\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "BX10 Xóa bến vừa thêm (204)",
@@ -553,7 +883,32 @@
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "204 No Content, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-csrf-token",
+                    "value": "{{csrf}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe/{{idBenMoi}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe", "{{idBenMoi}}"]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
         }
       ]
     },
@@ -598,7 +953,46 @@
                 }
               }
             }
-          }
+          },
+          "response": [
+            {
+              "name": "403 Forbidden, phản hồi thật ngày 15/12/2026",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/ben-xe",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "ben-xe"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"ten\": \"Bến không token\", \"tinhThanh\": \"Bình Dương\", \"diaChi\": \"Đường số 1, Thủ Dầu Một\" }",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"loi\": {\n    \"ma\": \"CSRF\",\n    \"thongBao\": \"Phiên làm việc đã hết hạn, vui lòng tải lại trang\"\n  }\n}"
+            }
+          ]
         }
       ]
     }

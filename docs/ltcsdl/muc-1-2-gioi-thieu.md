@@ -124,12 +124,7 @@ Ngoài các trang trên, website có hộp trợ lý ảo (mã K11) trả lời 
 
 ## 2.5. Phạm vi dữ liệu
 
-CSDL có 20 bảng. Báo cáo này trình bày 15 bảng nghiệp vụ và 2 view báo cáo. Năm bảng không trình bày:
-
-- `phien`: lưu phiên đăng nhập, do thư viện quản lý.
-- `tin_tuc`, `khuyen_mai`, `cau_hoi`, `chinh_sach`: nội dung hiển thị trên website, không có khóa ngoại tới bảng nào.
-
-[Phúc xác nhận với giảng viên: được khoanh phạm vi như vậy không?]
+CSDL có 20 bảng. Báo cáo trình bày chi tiết 15 bảng nghiệp vụ và 2 view báo cáo:
 
 | Nhóm      | Bảng                                                                                        | Người phụ trách |
 | --------- | ------------------------------------------------------------------------------------------- | --------------- |
@@ -137,3 +132,13 @@ CSDL có 20 bảng. Báo cáo này trình bày 15 bảng nghiệp vụ và 2 vie
 | Tài khoản | `nguoi_dung`, `ma_xac_thuc`                                                                 | Hoàng           |
 | Chuyến xe | `chuyen`, `chuyen_diem_dung`, view `bc_doanh_thu`, `bc_lap_day`                             | Trúc Đào        |
 | Đặt vé    | `dat_cho`, `ve`, `thanh_toan`, `dat_cho_lich_su`                                            | Thịnh           |
+
+Năm bảng còn lại không có khóa ngoại tới bảng nào. `phien` do thư viện quản lý; bốn bảng nội dung chỉ phục vụ website, không API nào trong 25 API dùng tới. Vì vậy báo cáo chỉ nêu ngắn gọn:
+
+| Bảng         | Công dụng                                                      | Vì sao không trình bày chi tiết                            |
+| ------------ | -------------------------------------------------------------- | ---------------------------------------------------------- |
+| `phien`      | Lưu phiên đăng nhập của website và API                         | Cấu trúc do thư viện connect-pg-simple quy định và quản lý |
+| `tin_tuc`    | Bài viết ở trang tin tức                                       | Nội dung hiển thị, không tham gia nghiệp vụ bán vé         |
+| `khuyen_mai` | Thông tin khuyến mãi để giới thiệu, không dùng để tính giá vé  | Như trên                                                   |
+| `cau_hoi`    | Câu hỏi thường gặp, trợ lý ảo của website cũng dùng để trả lời | Như trên                                                   |
+| `chinh_sach` | Nội dung các trang chính sách                                  | Như trên                                                   |

@@ -45,10 +45,10 @@ Chuyên biệt hóa: NGƯỜI DÙNG chia thành KHÁCH HÀNG, NHÂN VIÊN, QUẢ
 - Không có mối kết hợp VÉ–GHẾ: `ve.ma_ghe` chỉ là thuộc tính, CSDL không có khóa ngoại tới `so_do_ghe_vi_tri`.
 - Bản số vẽ theo nghiệp vụ nên chặt hơn CSDL ở 3 chỗ: sơ đồ ghế có ít nhất 1 ghế, đặt chỗ có ít nhất 1 vé, đặt chỗ có ít nhất 1 dòng lịch sử (trigger ghi ngay khi tạo). CSDL không có ràng buộc buộc 3 điều này.
 
+Sơ đồ không vẽ `phien` và bốn bảng nội dung, vì chúng không có mối kết hợp nào với các thực thể khác (mục 2.5).
+
 ## Cần nhóm xác nhận khi soát
 
-1. Cả nhóm: giữ bản số (1,n) theo nghiệp vụ ở 3 chỗ trên, hay đổi về (0,n) cho khớp CSDL?
-2. Phúc: thầy có đồng ý bỏ `phien` và 4 bảng nội dung khỏi phạm vi không? Nếu không, cần thêm 4 thực thể rời (không có mối kết hợp nào).
-3. Phúc: `xe.tien_ich` có tách thành bảng riêng trước khi nộp không? Sơ đồ ER không đổi (vẫn là thuộc tính đa trị), chỉ mục 4 và mục 5 phải sửa theo.
+Cả nhóm: giữ bản số (1,n) theo nghiệp vụ ở 3 chỗ trên, hay đổi về (0,n) cho khớp CSDL?
 
 File `er.png` được xuất từ cùng bố cục với `er.drawio`. Sau khi sửa trong draw.io, xuất lại ảnh bằng File → Export as → PNG.
