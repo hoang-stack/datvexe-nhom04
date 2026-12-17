@@ -15,13 +15,13 @@
 
 ### Nhóm CRUD chuyến xe (`/api/v1/chuyen`)
 
-| Mã   | Phương thức, đường dẫn      | Việc                                                                        | Ai gọi được | Mã trạng thái                |
-| ---- | --------------------------- | --------------------------------------------------------------------------- | ----------- | ---------------------------- |
-| CH-1 | `GET /api/v1/chuyen`        | Danh sách chuyến, lọc theo tuyến/trạng thái/ngày, sắp xếp, phân trang       | Quản trị    | 200, 400, 401, 403           |
-| CH-2 | `GET /api/v1/chuyen/:id`    | Chi tiết chuyến kèm tuyến, xe và danh sách điểm dừng                        | Quản trị    | 200, 400, 401, 403, 404      |
-| CH-3 | `POST /api/v1/chuyen`       | Thêm chuyến nháp (`draft`) và chép điểm dừng từ tuyến trong **1 giao dịch** | Quản trị    | 201, 400, 401, 403, 409      |
-| CH-4 | `PUT /api/v1/chuyen/:id`    | Sửa chuyến nháp (`draft`), tính lại giờ đến và giờ ở các điểm dừng          | Quản trị    | 200, 400, 401, 403, 404, 409 |
-| CH-5 | `DELETE /api/v1/chuyen/:id` | Xóa chuyến nháp (`draft`); điểm dừng tự xóa theo `ON DELETE CASCADE`        | Quản trị    | 204, 400, 401, 403, 404, 409 |
+| Mã   | Phương thức, đường dẫn      | Việc                                                                                  | Ai gọi được | Mã trạng thái                |
+| ---- | --------------------------- | ------------------------------------------------------------------------------------- | ----------- | ---------------------------- |
+| CH-1 | `GET /api/v1/chuyen`        | Danh sách chuyến, tìm kiếm (`q`), lọc theo tuyến/trạng thái/ngày, sắp xếp, phân trang | Quản trị    | 200, 400, 401, 403           |
+| CH-2 | `GET /api/v1/chuyen/:id`    | Chi tiết chuyến kèm tuyến, xe và danh sách điểm dừng                                  | Quản trị    | 200, 400, 401, 403, 404      |
+| CH-3 | `POST /api/v1/chuyen`       | Thêm chuyến nháp (`draft`) và chép điểm dừng từ tuyến trong **1 giao dịch**           | Quản trị    | 201, 400, 401, 403, 409      |
+| CH-4 | `PUT /api/v1/chuyen/:id`    | Sửa chuyến nháp (`draft`), tính lại giờ đến và giờ ở các điểm dừng                    | Quản trị    | 200, 400, 401, 403, 404, 409 |
+| CH-5 | `DELETE /api/v1/chuyen/:id` | Xóa chuyến nháp (`draft`); điểm dừng tự xóa theo `ON DELETE CASCADE`                  | Quản trị    | 204, 400, 401, 403, 404, 409 |
 
 ### Nhóm báo cáo thống kê (`/api/v1/bao-cao`)
 
@@ -38,14 +38,15 @@ Mọi `:id` và `tuyenId` / `xeId` đều là số nguyên từ `1` đến `2147
 
 **CH-1 (`GET /api/v1/chuyen`)**:
 
-| Tham số     | Kiểu                                                    | Mặc định  | Ghi chú                                          |
-| ----------- | ------------------------------------------------------- | --------- | ------------------------------------------------ |
-| `tuyenId`   | số nguyên `1..2147483647`                               |           | Lọc theo tuyến                                   |
-| `trangThai` | `draft`, `active`, `cancelled`, `departed`, `completed` |           | Lọc theo trạng thái chuyến                       |
-| `ngay`      | `YYYY-MM-DD` (ngày lịch hợp lệ, giờ Việt Nam)           |           | Lọc theo ngày khởi hành                          |
-| `sapXep`    | `gio_moi`, `gio_cu`, `gia_tang`, `gia_giam`             | `gio_moi` | Mặc định chuyến mới nhất lên đầu                 |
-| `trang`     | số nguyên từ `1`                                        | `1`       | Vượt `tongTrang` thì về trang cuối (`phanTrang`) |
-| `moiTrang`  | số nguyên `1..100`                                      | `20`      |                                                  |
+| Tham số     | Kiểu                                                    | Mặc định  | Ghi chú                                                                             |
+| ----------- | ------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `q`         | chuỗi, tối đa 100 ký tự                                 |           | Tìm không dấu theo mã tuyến, tên bến đi/đến hoặc tỉnh đi/đến (`mien dong`, `SG-DL`) |
+| `tuyenId`   | số nguyên `1..2147483647`                               |           | Lọc theo tuyến                                                                      |
+| `trangThai` | `draft`, `active`, `cancelled`, `departed`, `completed` |           | Lọc theo trạng thái chuyến                                                          |
+| `ngay`      | `YYYY-MM-DD` (ngày lịch hợp lệ, giờ Việt Nam)           |           | Lọc theo ngày khởi hành                                                             |
+| `sapXep`    | `gio_moi`, `gio_cu`, `gia_tang`, `gia_giam`             | `gio_moi` | Mặc định chuyến mới nhất lên đầu                                                    |
+| `trang`     | số nguyên từ `1`                                        | `1`       | Vượt `tongTrang` thì về trang cuối (`phanTrang`)                                    |
+| `moiTrang`  | số nguyên `1..100`                                      | `20`      |                                                                                     |
 
 **Thân yêu cầu JSON của CH-3 (`POST`) và CH-4 (`PUT`)**:
 

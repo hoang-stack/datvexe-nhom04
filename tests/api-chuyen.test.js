@@ -63,6 +63,27 @@ test('GET danh sách: lọc, sắp xếp, phân trang; tham số sai thì 400', 
   assert.equal(res.status, 400);
   assert.equal(res.body.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
   assert.ok(res.body.loi.truong.ngay);
+
+  // Tìm kiếm không dấu theo mã tuyến, tên bến; không khớp trả rỗng; q quá 100 ký tự trả 400
+  res = await qt.get(GOC).query({ q: 'sg-dl', trangThai: 'active' });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.duLieu.length > 0);
+  assert.ok(res.body.duLieu.every((c) => c.maTuyen === 'SG-DL'));
+
+  res = await qt.get(GOC).query({ q: 'mien dong', trangThai: 'active' });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.duLieu.length > 0);
+  assert.ok(res.body.duLieu.every((c) => c.tenTuyen.includes('Miền Đông')));
+
+  res = await qt.get(GOC).query({ q: 'khong-co-tuyen-nao-nhu-vay' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.duLieu, []);
+  assert.equal(res.body.phanTrang.tong, 0);
+
+  res = await qt.get(GOC).query({ q: 'a'.repeat(101) });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.loi.ma, 'DU_LIEU_KHONG_HOP_LE');
+  assert.ok(res.body.loi.truong.q);
 });
 
 test('GET chi tiết: có tuyến, xe và điểm dừng; id không có thì 404, id sai thì 400', async () => {

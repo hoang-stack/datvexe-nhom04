@@ -1,6 +1,7 @@
 // Module chuyen (Trúc Đào): 5 API REST cho chuyến xe, đồ án môn Cơ sở dữ liệu (nhánh ltcsdl).
 //
-//   GET    /api/v1/chuyen        danh sách (quản trị): tuyenId, trangThai, ngay, sapXep, trang, moiTrang
+//   GET    /api/v1/chuyen        danh sách (quản trị): q (tìm không dấu theo mã tuyến/bến/tỉnh),
+//                                tuyenId, trangThai, ngay, sapXep, trang, moiTrang
 //   GET    /api/v1/chuyen/:id    chi tiết (quản trị): thông tin chuyến, tuyến, xe và danh sách điểm dừng
 //   POST   /api/v1/chuyen        thêm chuyến nháp (quản trị): chép điểm dừng từ tuyến trong một giao dịch
 //   PUT    /api/v1/chuyen/:id    sửa chuyến nháp (quản trị): cập nhật xe, giờ, giá và tính lại điểm dừng
@@ -13,6 +14,7 @@
 const { Router } = require('express');
 const { z } = require('zod');
 const AppError = require('../../lib/AppError');
+const { boDau } = require('../../lib/dinh-dang');
 const phanTrang = require('../../lib/phan-trang');
 const { kiemTraJson, gomLoi } = require('../../middlewares/kiem-tra');
 const { canVaiTro } = require('../tai-khoan/phan-quyen');
@@ -64,6 +66,7 @@ const schemaSoId = (ten) =>
 const schemaId = z.object({ id: schemaSoId('id') });
 
 const schemaLoc = z.object({
+  q: boTrongThanhKhong(z.string().trim().max(100, 'Từ khóa tối đa 100 ký tự').optional()),
   tuyenId: boTrongThanhKhong(schemaSoId('tuyenId').optional()),
   trangThai: boTrongThanhKhong(
     z
@@ -214,9 +217,42 @@ async function ghepThongTinDanhSach(dsChuyen) {
   });
 }
 
+const chuanTuKhoa = (s) =>
+  boDau(String(s ?? ''))
+    .toLowerCase()
+    .trim();
+
+/** Tìm id các tuyến khớp từ khóa q (không dấu) theo mã tuyến, tên bến đi/đến hoặc tỉnh đi/đến */
+async function timTuyenIdsTheoTuKhoa(q) {
+  const tuKhoa = chuanTuKhoa(q);
+  const [dsHoatDong, tatCaId] = await Promise.all([
+    layTuyenHoatDong(),
+    truyVan.layCacTuyenIdDaCoChuyen(),
+  ]);
+  const tuyenMap = new Map(dsHoatDong.map((t) => [t.id, t]));
+  const thieu = tatCaId.filter((id) => !tuyenMap.has(id));
+  if (thieu.length) {
+    const boSung = await Promise.all(thieu.map((id) => layTuyenTheoId(id)));
+    for (const t of boSung) if (t) tuyenMap.set(t.id, t);
+  }
+  const khop = [];
+  for (const t of tuyenMap.values()) {
+    const cacTruong = [t.maTuyen, t.benDi, t.benDen, t.tinhDi, t.tinhDen];
+    if (cacTruong.some((v) => chuanTuKhoa(v).includes(tuKhoa))) khop.push(t.id);
+  }
+  return khop;
+}
+
 async function danhSach(req, res) {
-  const { tuyenId, trangThai, ngay, sapXep, trang, moiTrang } = req.duLieu;
-  const loc = { tuyenId: tuyenId ?? 0, trangThai: trangThai ?? '', ngay: ngay ?? '', sapXep };
+  const { q, tuyenId, trangThai, ngay, sapXep, trang, moiTrang } = req.duLieu;
+  const tuyenIds = q ? await timTuyenIdsTheoTuKhoa(q) : undefined;
+  const loc = {
+    tuyenId: tuyenId ?? 0,
+    tuyenIds,
+    trangThai: trangThai ?? '',
+    ngay: ngay ?? '',
+    sapXep,
+  };
   const pt = phanTrang({ tong: await truyVan.demChuyen(loc), trang, moiTrang });
   const rows = await truyVan.danhSachChuyen(loc, pt);
   res.json({
