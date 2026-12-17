@@ -16,7 +16,7 @@
 | 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                                    | [muc-8-frontend.md](muc-8-frontend.md)                             |
 | 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                             | Xem dưới                                                           |
 | 10  | Cài đặt và chạy             | Sơn                            | Đã cài thử trên Docker Compose với CSDL mới                       | Xem dưới                                                           |
-| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | Thiếu tỉ lệ đóng góp                                              | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | 20% mỗi thành viên, tổng 100%                                              | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
 | 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Đã bổ sung nguồn và khai báo của Hoàng, còn phần xác nhận cá nhân | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
 
 ## Đối chiếu yêu cầu của đặc tả
@@ -103,16 +103,16 @@ Tổng kết: 50/50 ca đạt.
 | `dat-cho`                                                | 14      | 14            | 0     |
 | `xac-thuc`, bộ riêng cho đăng nhập, không tính vào 50 ca | 12      | 32            | 0     |
 
-Lần kiểm tra bản ghép cục bộ ngày 15/12/2026 đạt **208/208 kiểm thử Node**, **84/84 yêu cầu Newman** và **132/132 phép kiểm tra Newman** trên 5 collection. Trong đó có 50 ca nghiệp vụ.
+Lần kiểm tra bản ghép ngày 17/12/2026 với thư mục `backend/` đạt **208/208 kiểm thử Node**, **84/84 yêu cầu Newman** và **132/132 phép kiểm tra Newman** trên 5 collection. Trong đó có **50/50 ca nghiệp vụ**. Lint và Docker Compose đều đạt. Trên trình duyệt đã chạy đăng nhập, tìm bến, thêm bến, sửa bến và tải ba báo cáo.
 
 Số yêu cầu nhiều hơn số ca vì có các bước chuẩn bị (lấy mã CSRF, đăng nhập) và ca kiểm tra thêm về bảo mật.
 
-Điều kiện chạy: ngày 15/12/2026, nhánh `ltcsdl` đã có migration 310 (PR #49), CSDL tạo mới và nạp dữ liệu mẫu ngay trước khi chạy, công cụ Newman 6.2.3 (bản dòng lệnh của Postman). Lần chạy trước ngày 13/12/2026 cũng đạt 50/50. Nếu API hoặc CSDL thay đổi thì phải chạy lại.
+Điều kiện chạy: PostgreSQL 18 tạo mới qua Docker Compose, có migration 310 (PR #49), nạp dữ liệu mẫu khi chạy lần đầu. Dùng Newman 6.2.3 với cookie và CSRF; chạy Node test trên `datvexe_test`, tách khỏi CSDL demo.
 
 ## Mục 10. Cài đặt và chạy
 
 - Yêu cầu phần mềm: Docker có Compose, Node.js 22 trở lên để chạy máy chủ frontend, Git nếu lấy mã từ kho.
-- Cài thử ngày 15/12/2026 từ bản ghép cục bộ. Docker Compose build backend và tạo mới PostgreSQL 18.7, áp dụng đủ migration, nạp 401 chuyến mẫu và trả HTTP 200 ở API CSRF. Chạy frontend theo [README](../../README.md).
+- Cài thử ngày 17/12/2026. Docker Compose build backend, khởi tạo PostgreSQL 18, chạy migration và seed. API lấy CSRF trả HTTP 200. Chạy frontend theo [README](../../README.md).
 - Thứ tự script CSDL: các file trong `database/migrations/` theo số từ 000 đến 600, rồi `database/seeds/` từ 100 đến 510. App tự chạy cả hai khi khởi động; chạy tay bằng `npm run db:reset`.
 - Frontend: `node frontend/may-chu.js`, mở http://localhost:4000. Xem `frontend/README.md`.
 

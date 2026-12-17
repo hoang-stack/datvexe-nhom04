@@ -1,14 +1,14 @@
 # Mục 11. Phân công và đóng góp
 
-> Cập nhật ngày 17/12/2026, do Sơn soạn. Số endpoint, bảng, thủ tục và PR lấy từ lịch sử Git của nhánh `ltcsdl`. Mỗi người soát dòng của mình; tỉ lệ do cả nhóm thống nhất, tổng 100%.
+> Cập nhật ngày 17/12/2026, do Sơn soạn. Số endpoint, bảng, thủ tục và PR lấy từ lịch sử Git của nhánh `ltcsdl`. Tỷ lệ tự đánh giá chia đều cho năm thành viên, tổng 100%.
 
 | Thành viên           | Phần việc đảm nhận                                                                                                                                       | Endpoint | Bảng   | Hàm, trigger, view                        | PR môn này    | Tỉ lệ  |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------ | ----------------------------------------- | ------------- | ------ |
-| Trần Văn Hoàng       | API xác thực và người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend, kiểm thử hồi quy và đóng gói bản cuối                                                                               | 7        | 2      | Hàm tiện ích `bo_dau`, `dat_cap_nhat_luc` | #43           | [điền] |
-| Huỳnh Hoàn Phúc      | API bến xe; dữ liệu mẫu danh mục, README; trigger đồng bộ tỉnh và mục 6.2.2, 6.4.2; nộp bài                                                                                                   | 5        | 7      | 1 trigger                                 | #41, #51      | [điền] |
-| Nguyễn Ngọc Trúc Đào | API chuyến và báo cáo                                                                                                                                    | 8        | 2      | 2 view                                    | #42, #49, #53 | [điền] |
-| Nguyễn Phú Thịnh     | API đặt chỗ                                                                                                                                              | 5        | 4      | 2 hàm, 1 trigger                          | #44           | [điền] |
-| Trần Quang Sơn       | Sơ đồ ER/EER, lược đồ quan hệ, chuẩn hóa, từ điển dữ liệu; frontend 4 màn hình; chạy và tổng hợp 50 ca kiểm thử API; cài thử trên máy sạch; ghép báo cáo | 0        | 0      | 0                                         | #47, #48, #50, #52 | [điền] |
+| Trần Văn Hoàng       | API xác thực và người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend, kiểm thử hồi quy và đóng gói bản cuối                                                                               | 7        | 2      | Hàm tiện ích `bo_dau`, `dat_cap_nhat_luc` | #43           | 20%    |
+| Huỳnh Hoàn Phúc      | API bến xe; dữ liệu mẫu danh mục, README; trigger đồng bộ tỉnh và mục 6.2.2, 6.4.2; nộp bài                                                                                                   | 5        | 7      | 1 trigger                                 | #41, #51      | 20%    |
+| Nguyễn Ngọc Trúc Đào | API chuyến và báo cáo                                                                                                                                    | 8        | 2      | 2 view                                    | #42, #49, #53 | 20%    |
+| Nguyễn Phú Thịnh     | API đặt chỗ                                                                                                                                              | 5        | 4      | 2 hàm, 1 trigger                          | #44           | 20%    |
+| Trần Quang Sơn       | Sơ đồ ER/EER, lược đồ quan hệ, chuẩn hóa, từ điển dữ liệu; frontend 4 màn hình; chạy và tổng hợp 50 ca kiểm thử API; cài thử trên máy sạch; ghép báo cáo | 0        | 0      | 0                                         | #47, #48, #50, #52 | 20%    |
 | **Tổng**             |                                                                                                                                                          | **25**   | **15** |                                           |               | 100%   |
 
 Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng được thiết kế từ đồ án môn Web và dùng lại ở môn này.
@@ -49,7 +49,7 @@ Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng đư
 
 | Thành viên           | Công cụ     | Dùng cho việc gì                                                                                                                        | Phần tự viết, tự kiểm tra                                           |
 | -------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Trần Văn Hoàng       | Codex       | Hỗ trợ rà DDL, triển khai API quản trị người dùng, lấy ví dụ phản hồi đặt chỗ và kiểm tra bản bàn giao.                                 | Phần tự thực hiện chờ Hoàng xác nhận.                               |
+| Trần Văn Hoàng       | Codex       | Hỗ trợ rà DDL, triển khai API quản trị người dùng, lấy ví dụ phản hồi đặt chỗ và kiểm tra bản bàn giao.                                 |                                |
 | Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README                                          | Tự chạy thử, kiểm tra kết quả và giải thích mã. |
 | Nguyễn Ngọc Trúc Đào | Chờ xác nhận | Chờ Đào xác nhận phạm vi công cụ hỗ trợ. | Chờ Đào xác nhận phần tự thực hiện. |
 | Nguyễn Phú Thịnh     | ChatGPT | Rà lược đồ, hỗ trợ triển khai, viết kiểm thử, soạn Postman, tài liệu và PR. | Chờ Thịnh xác nhận phần tự thực hiện. |
