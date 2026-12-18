@@ -1,23 +1,23 @@
 # Khung báo cáo đồ án Lập trình CSDL (nhóm 04)
 
-> Cập nhật ngày 17/12/2026 theo mục 3.2 của đặc tả.
+> Cập nhật ngày 18/12/2026 theo mục 3.2 của đặc tả.
 
 ## 12 mục theo đặc tả
 
 | Mục | Nội dung                    | Người viết                     | Tình trạng                                                        | File                                                               |
 | --- | --------------------------- | ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 1   | Thông tin chung             | Sơn                            | Đã điền giảng viên, MSSV trong bản nộp                        | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
-| 2   | Giới thiệu và yêu cầu       | Sơn                            | Nháp, chờ soát                                                    | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
-| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Nháp, chờ soát                                                    | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
-| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Đã đối chiếu bảng tài khoản và cập nhật góp ý của Thịnh      | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
-| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Nháp, Trúc Đào đã soát phần của mình                              | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
+| 1   | Thông tin chung             | Sơn                            | Đã điền giảng viên, MSSV trong bản nộp                            | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 2   | Giới thiệu và yêu cầu       | Sơn                            | Đã viết                                                           | [muc-1-2-gioi-thieu.md](muc-1-2-gioi-thieu.md)                     |
+| 3   | Thiết kế CSDL mức quan niệm | Sơn                            | Đã viết                                                           | [er.png](er.png), [er-ghi-chu.md](er-ghi-chu.md)                   |
+| 4   | Thiết kế CSDL mức luận lý   | Sơn ghép, chủ bảng xác nhận    | Đã đối chiếu bảng tài khoản và cập nhật góp ý của Thịnh           | [muc-4-luoc-do-quan-he.md](muc-4-luoc-do-quan-he.md)               |
+| 5   | Thiết kế CSDL mức vật lý    | Sơn, chủ bảng xác nhận         | Đã viết, Trúc Đào đã soát phần của mình                           | [muc-5-tu-dien-du-lieu.md](muc-5-tu-dien-du-lieu.md)               |
 | 6   | Lập trình phía CSDL         | Thịnh, Phúc, Trúc Đào          | Đã ghép hàm, trigger, view, giao dịch và ví dụ SQL                | [muc-6-lap-trinh-csdl.md](muc-6-lap-trinh-csdl.md)                 |
-| 7   | Thiết kế backend và API     | Sơn soạn nháp, Hoàng soát      | Đã đối chiếu danh mục API với bản ghép                            | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
-| 8   | Frontend                    | Sơn                            | Nháp, chờ soát                                                    | [muc-8-frontend.md](muc-8-frontend.md)                             |
+| 7   | Thiết kế backend và API     | Sơn soạn, Hoàng soát           | Đã đối chiếu danh mục API với bản ghép                            | [muc-7-backend-api.md](muc-7-backend-api.md)                       |
+| 8   | Frontend                    | Sơn                            | Đã viết                                                           | [muc-8-frontend.md](muc-8-frontend.md)                             |
 | 9   | Kiểm thử                    | Sơn tổng hợp, chủ API xác nhận | Đã chạy, 50/50 ca đạt                                             | Xem dưới                                                           |
 | 10  | Cài đặt và chạy             | Sơn                            | Đã cài thử trên Docker Compose với CSDL mới                       | Xem dưới                                                           |
-| 11  | Phân công và đóng góp       | Sơn soạn nháp, cả nhóm điền    | 20% mỗi thành viên, tổng 100%                                              | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
-| 12  | Kết luận                    | Sơn soạn nháp, cả nhóm góp ý   | Đã bổ sung nguồn và khai báo của Hoàng, còn phần xác nhận cá nhân | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| 11  | Phân công và đóng góp       | Sơn soạn, cả nhóm điền         | 20% mỗi thành viên, tổng 100%                                     | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
+| 12  | Kết luận                    | Sơn soạn, cả nhóm góp ý        | Đã bổ sung nguồn và khai báo của Hoàng, còn phần xác nhận cá nhân | [muc-11-12-phan-cong-ket-luan.md](muc-11-12-phan-cong-ket-luan.md) |
 
 ## Đối chiếu yêu cầu của đặc tả
 
@@ -26,8 +26,8 @@
 | Yêu cầu của đặc tả                                                                | Hiện trạng                                                                                        | Người xử lý      |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------- |
 | Endpoint phải có ví dụ phản hồi trong Swagger hoặc Postman mới tính là hoàn thiện | Đã có ví dụ cho 25 API trong 5 collection. Bộ `dat-cho` bổ sung 10 ví dụ phản hồi thực tế         | Thịnh, Sơn       |
-| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` tìm không dấu qua `q`, đã kiểm thử trên bản ghép                      | Trúc Đào         |
-| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Đã chuyển mã backend sang `backend/` trong bản bàn giao.                                   | Hoàng, Phúc      |
+| Danh sách của mỗi thực thể có tìm kiếm, lọc, sắp xếp, phân trang                  | `GET /api/v1/chuyen` tìm không dấu qua `q`, đã kiểm thử trên bản ghép                             | Trúc Đào         |
+| Gói nộp có `README.md`, `docs/`, `database/`, `backend/`, `frontend/`             | Đã chuyển mã backend sang `backend/` trong bản bàn giao.                                          | Hoàng, Phúc      |
 | `README.md` ghi cách chạy, tài khoản demo                                         | Đã ghép phần cài đặt PR #51, có lệnh tải nhánh và bảng biến Postman                               | Phúc             |
 | Mỗi thực thể có API xóa                                                           | Đặt chỗ dùng `POST .../huy` thay cho `DELETE`, đã giải thích ở mục 7.3                            | Thịnh            |
 | Lược đồ quan hệ đạt tối thiểu 3NF                                                 | 12/15 bảng đạt. Mục 4.5 đưa lược đồ 3NF của 3 bảng còn lại, mục 4.4 nêu lý do bản cài đặt khác đi | Phúc, Thịnh soát |

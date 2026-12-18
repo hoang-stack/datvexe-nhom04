@@ -1,6 +1,6 @@
 # Mục 1. Thông tin chung
 
-> Bản nháp ngày 13/12/2026, do Sơn soạn. Chỗ trong ngoặc vuông cần nhóm điền.
+> Cập nhật ngày 18/12/2026.
 
 - **Tên đề tài:** Hệ thống đặt vé xe khách liên tỉnh
 - **Môn học:** Lập trình khai thác cơ sở dữ liệu (BIT117)
@@ -9,8 +9,8 @@
 - **Mã nguồn:** https://github.com/hoang-stack/datvexe-nhom04 (nhánh `ltcsdl`)
 - **Video demo:** [Chạy thử bốn màn hình](demo-nhom04.mp4)
 
-| Họ tên               | MSSV       | Phần phụ trách trong môn này                                                                      |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------------- |
+| Họ tên               | MSSV        | Phần phụ trách trong môn này                                                                      |
+| -------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
 | Trần Văn Hoàng       | Xem bản nộp | 7 API đăng nhập, đăng xuất, người dùng; quy ước JSON, phân quyền, mã lỗi; ghép backend            |
 | Huỳnh Hoàn Phúc      | Xem bản nộp | 5 API bến xe; trigger đồng bộ tỉnh; dữ liệu mẫu, README, đóng gói nộp                             |
 | Nguyễn Ngọc Trúc Đào | Xem bản nộp | 5 API chuyến xe, 3 API báo cáo; view báo cáo                                                      |

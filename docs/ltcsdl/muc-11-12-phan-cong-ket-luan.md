@@ -53,4 +53,4 @@ Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng đư
 | Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README                                          | Tự chạy thử, kiểm tra kết quả và giải thích mã. |
 | Nguyễn Ngọc Trúc Đào | Chờ xác nhận | Chờ Đào xác nhận phạm vi công cụ hỗ trợ. | Chờ Đào xác nhận phần tự thực hiện. |
 | Nguyễn Phú Thịnh     | ChatGPT | Rà lược đồ, hỗ trợ triển khai, viết kiểm thử, soạn Postman, tài liệu và PR. | Chờ Thịnh xác nhận phần tự thực hiện. |
-| Trần Quang Sơn       | Claude Code | Viết mã frontend; vẽ sơ đồ ER và sơ đồ kiến trúc; tạo từ điển dữ liệu; soạn nháp báo cáo mục 1–5, 7–12; chạy và tổng hợp các bộ Postman | [điền]                                                              |
+| Trần Quang Sơn       | Claude Code | Viết mã frontend; vẽ sơ đồ ER và sơ đồ kiến trúc; tạo từ điển dữ liệu; soạn nháp báo cáo mục 1–5, 7–12; bổ sung mã nguồn và ví dụ chạy cho 6.1, 6.2.1, 6.4.1; chạy và tổng hợp các bộ Postman | [điền]                                                              |

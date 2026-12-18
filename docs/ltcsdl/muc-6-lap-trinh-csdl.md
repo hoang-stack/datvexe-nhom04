@@ -1,6 +1,6 @@
 # Mục 6. Lập trình phía CSDL
 
-> Bản ghép ngày 15/12/2026 từ migration và ví dụ của Thịnh, phần bến xe của Phúc, cùng phần view và giao dịch của Trúc Đào.
+> Cập nhật ngày 18/12/2026. Thịnh phụ trách 6.1, 6.2.1, 6.4.1; Phúc phụ trách 6.2.2, 6.4.2; Trúc Đào phụ trách 6.3, 6.4.3.
 
 Đặc tả yêu cầu ít nhất 2 hàm hoặc thủ tục và 1 trigger. Nhóm có 2 hàm nghiệp vụ và 2 trigger nghiệp vụ, ngoài ra trình bày thêm view và giao dịch.
 
@@ -23,17 +23,148 @@ CSDL còn có hàm tiện ích `bo_dau` (tìm kiếm không dấu) và trigger `
 
 ### 6.1.1. Hàm `dbp_tong_tien_ve`
 
-Hàm nhận `p_dat_cho_id integer`, trả `numeric` bằng tổng giá vé của đơn. Hàm cộng cả vé đã hủy để giữ nguyên giá lịch sử và trả 0 nếu đơn chưa có vé. Phép tổng hợp ở PostgreSQL giúp các luồng đọc dùng cùng một cách tính. Kịch bản tạo một đơn một vé, gọi `dbp_tong_tien_ve(id)` và nhận **380.000 đồng**. [Mã nguồn hàm](../../database/migrations/440_dat-ve_ham-dat-cho.sql) · [Kịch bản SQL](dat-cho-minh-hoa.sql)
+**Mục đích.** Tính tổng giá các vé của một đặt chỗ. API chi tiết đặt chỗ trả số này ở trường `tongTienVe`, cạnh `tongTien` đang lưu trong `dat_cho`, để đối chiếu hai số (xem giá trị tính được ở mục 4.4).
+
+**Tham số.** `p_dat_cho_id integer`: id của đặt chỗ. Trả về `numeric`, bằng 0 nếu đặt chỗ không có vé hoặc không tồn tại. Hàm cộng cả vé đã hủy để giữ giá lịch sử.
+
+**Mã nguồn** (`database/migrations/440_dat-ve_ham-dat-cho.sql`):
+
+```sql
+CREATE FUNCTION dbp_tong_tien_ve(p_dat_cho_id integer)
+RETURNS numeric LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(SUM(v.gia), 0) FROM ve v WHERE v.dat_cho_id = p_dat_cho_id;
+$$;
+```
+
+**Ví dụ chạy.** File [dat-cho-minh-hoa.sql](dat-cho-minh-hoa.sql) tạo một đặt chỗ một vé trong giao dịch, gọi hàm rồi `ROLLBACK`. Kết quả ngày 18/12/2026 trên dữ liệu mẫu:
+
+```sql
+SELECT dbp_tong_tien_ve(id) AS tong_tien_ve FROM dat_cho WHERE ma_dat_cho = 'DBP44001';
+```
+
+```
+ tong_tien_ve
+       380000
+```
+
+Gọi với id không có, `SELECT dbp_tong_tien_ve(-1);` trả về 0.
+
+**Lý do đặt ở CSDL.** Cách tính tổng chỉ viết một lần: API và câu SQL kiểm tra dữ liệu gọi chung một hàm nên không thể ra hai số khác nhau. CSDL cộng ngay tại chỗ, backend không phải tải từng vé về.
 
 ### 6.1.2. Hàm `dbp_lich_su_dat_cho`
 
-Hàm nhận `p_dat_cho_id integer`, trả bảng gồm ID, trạng thái mới, trạng thái cũ, ghi chú và thời điểm. Hàm sắp xếp mới nhất trước theo thời điểm và ID để API đọc theo cùng một thứ tự. Kịch bản tạo rồi hủy một đơn và đọc được hai dòng `cancelled` và `pending`. [Mã nguồn hàm](../../database/migrations/440_dat-ve_ham-dat-cho.sql) · [Kịch bản SQL](dat-cho-minh-hoa.sql)
+**Mục đích.** Lấy lịch sử đổi trạng thái của một đặt chỗ, mới nhất trước. API chi tiết đặt chỗ dùng kết quả này cho trường `lichSu`.
+
+**Tham số.** `p_dat_cho_id integer`: id của đặt chỗ. Trả về một bảng:
+
+| Cột             | Kiểu        | Ý nghĩa                                |
+| --------------- | ----------- | -------------------------------------- |
+| `id`            | integer     | Khóa của dòng lịch sử                  |
+| `trang_thai`    | text        | Trạng thái mới                         |
+| `trang_thai_cu` | text        | Trạng thái trước đó, trống khi mới tạo |
+| `ghi_chu`       | text        | Nội dung, với đơn hủy là lý do hủy     |
+| `luc`           | timestamptz | Thời điểm đổi                          |
+
+**Mã nguồn** (`database/migrations/440_dat-ve_ham-dat-cho.sql`):
+
+```sql
+CREATE FUNCTION dbp_lich_su_dat_cho(p_dat_cho_id integer)
+RETURNS TABLE (id integer, trang_thai text, trang_thai_cu text, ghi_chu text, luc timestamptz)
+LANGUAGE sql STABLE AS $$
+  SELECT l.id, l.trang_thai, l.trang_thai_cu, l.ghi_chu, l.luc
+  FROM dat_cho_lich_su l WHERE l.dat_cho_id = p_dat_cho_id
+  ORDER BY l.luc DESC, l.id DESC;
+$$;
+```
+
+**Ví dụ chạy.** Vẫn trong [dat-cho-minh-hoa.sql](dat-cho-minh-hoa.sql), sau khi tạo rồi hủy đặt chỗ. Câu lệnh sắp lại theo thứ tự thời gian để dễ đọc:
+
+```sql
+SELECT l.* FROM dat_cho d CROSS JOIN LATERAL dbp_lich_su_dat_cho(d.id) l
+WHERE d.ma_dat_cho = 'DBP44001' ORDER BY l.luc, l.id;
+```
+
+```
+ id  | trang_thai | trang_thai_cu |     ghi_chu      |              luc
+ 361 | pending    |               | Tạo đặt chỗ      | 2026-12-18 21:45:17.120704+07
+ 362 | cancelled  | pending       | Minh hoa trigger | 2026-12-18 21:45:17.120704+07
+```
+
+Hai dòng cùng giờ vì `now()` trả về giờ bắt đầu giao dịch. Vì vậy hàm sắp thêm theo `id` để thứ tự luôn cố định.
+
+**Lý do đặt ở CSDL.** Hàm cố định thứ tự và các cột trả về, nơi gọi không cần biết cấu trúc bảng `dat_cho_lich_su`. Hàm dùng được ngay trong câu `SELECT` lấy chi tiết, nên đặt chỗ, vé, thanh toán và lịch sử được đọc trong cùng một câu lệnh.
 
 ## 6.2. Trigger
 
 ### 6.2.1. Trigger `dat_cho_ghi_lich_su_trang_thai`
 
-Trigger chạy sau mỗi `INSERT` hoặc `UPDATE OF trang_thai` trên `dat_cho`, dùng `OLD` và `NEW` để ghi lần tạo hoặc lần trạng thái thực sự thay đổi. Lịch sử nằm trong cùng giao dịch nên mọi luồng ghi đều được ghi nhận và các dòng thử biến mất khi rollback. Kịch bản in hai mốc trạng thái và cho kết quả **0 đơn thử** sau rollback. [Mã nguồn trigger](../../database/migrations/410_dat_cho_lich_su.sql) · [Kịch bản SQL](dat-cho-minh-hoa.sql)
+**Mục đích.** Mỗi lần đặt chỗ được tạo hoặc đổi trạng thái, tự ghi một dòng vào `dat_cho_lich_su`.
+
+**Tham số.** Trigger không có tham số gọi. Hàm `ghi_lich_su_trang_thai_dat_cho()` đọc `TG_OP` (loại thao tác), `OLD` và `NEW` (dòng `dat_cho` trước và sau khi sửa).
+
+**Thời điểm chạy.** `AFTER INSERT OR UPDATE OF trang_thai ON dat_cho`, `FOR EACH ROW`. Câu `UPDATE` ghi lại đúng trạng thái cũ thì trigger vẫn chạy nhưng không ghi gì, nhờ điều kiện `IS DISTINCT FROM`.
+
+**Mã nguồn** (`database/migrations/410_dat_cho_lich_su.sql`):
+
+```sql
+CREATE OR REPLACE FUNCTION ghi_lich_su_trang_thai_dat_cho()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO dat_cho_lich_su(dat_cho_id, trang_thai, trang_thai_cu, ghi_chu)
+    VALUES (NEW.id, NEW.trang_thai, NULL, 'Tạo đặt chỗ');
+  ELSIF NEW.trang_thai IS DISTINCT FROM OLD.trang_thai THEN
+    INSERT INTO dat_cho_lich_su(dat_cho_id, trang_thai, trang_thai_cu, ghi_chu)
+    VALUES (
+      NEW.id, NEW.trang_thai, OLD.trang_thai,
+      CASE
+        WHEN NEW.trang_thai = 'cancelled' THEN COALESCE(NULLIF(NEW.ly_do_huy, ''), 'Hủy đặt chỗ')
+        WHEN NEW.trang_thai = 'expired' THEN 'Hết hạn giữ chỗ'
+        WHEN NEW.trang_thai = 'paid' THEN 'Đã thanh toán'
+        WHEN NEW.trang_thai = 'checked_in' THEN 'Đã check-in'
+        ELSE 'Cập nhật trạng thái'
+      END
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER dat_cho_ghi_lich_su_trang_thai
+AFTER INSERT OR UPDATE OF trang_thai ON dat_cho
+FOR EACH ROW EXECUTE FUNCTION ghi_lich_su_trang_thai_dat_cho();
+```
+
+**Ví dụ chạy.**
+
+Ca 1, tạo rồi hủy một đặt chỗ. [dat-cho-minh-hoa.sql](dat-cho-minh-hoa.sql) chỉ ghi vào `dat_cho` và `ve`, không có lệnh nào ghi vào `dat_cho_lich_su`. Kết quả ở 6.1.2 có đủ hai dòng `pending` và `cancelled`. Sau `ROLLBACK`, đặt chỗ thử không còn:
+
+```
+NOTICE:  Ham 2 + trigger: 2 dong lich su, pending -> cancelled
+ROLLBACK
+ so_don_con_lai
+              0
+```
+
+Ca 2, sửa họ tên và ghi lại trạng thái cũ thì không sinh thêm lịch sử. Chạy trong giao dịch rồi `ROLLBACK`, với một đặt chỗ đang có 1 dòng lịch sử:
+
+```sql
+UPDATE dat_cho SET ho_ten = 'Khach thu' WHERE id = (SELECT id FROM t);
+UPDATE dat_cho SET trang_thai = trang_thai WHERE id = (SELECT id FROM t);
+SELECT count(*) AS lich_su_sau FROM dat_cho_lich_su WHERE dat_cho_id = (SELECT id FROM t);
+```
+
+```
+ lich_su_sau
+           1
+```
+
+`t` là bảng tạm giữ id của đặt chỗ được chọn.
+
+**Lý do đặt ở CSDL.**
+
+1. **Không bỏ sót.** Trạng thái đặt chỗ đổi từ nhiều nơi: giữ ghế, thanh toán, tác vụ hết hạn, khách hủy, nhà xe hủy chuyến, API. Trigger bắt được tất cả, kể cả khi sửa bằng SQL trực tiếp.
+2. **Cùng giao dịch với thay đổi.** Giao dịch bị hủy thì dòng lịch sử cũng mất theo, nên lịch sử không bao giờ ghi một việc chưa xảy ra.
 
 ### 6.2.2. Trigger `ben_xe_dong_bo_tinh_diem`
 
@@ -270,7 +401,111 @@ Qua API (mục 9): ca `BC05` (`GET /api/v1/bao-cao/lap-day-theo-tuyen`, 30 ngày
 
 ### 6.4.1. Giao dịch giữ ghế
 
-API nhận chuyến, danh sách ghế và thông tin liên hệ. Backend mở giao dịch, khóa dòng chuyến, kiểm tra ghế trống, ghi đơn và vé, rồi ghi liên hệ trước khi commit. Giao dịch thứ hai cho cùng chuyến chờ khóa và kiểm tra lại khi tiếp tục. Chỉ mục duy nhất riêng phần trên `(chuyen_id, ma_ghe)` bảo vệ ghế còn hiệu lực ở tầng CSDL. [Kiểm thử tích hợp DC05/DC06](../../tests/api-dat-cho.test.js#L90) dùng hai phiên quản trị gửi đồng thời yêu cầu giữ cùng một ghế và xác nhận đúng một phản hồi `201` và một `409 GHE_DA_DUOC_GIU`. Hai ca Postman DC05 và DC06 chạy lần lượt để minh họa luồng API. Nếu ghi liên hệ lỗi, cả đơn, vé và lịch sử do trigger ghi được rollback. [Luồng tạo đơn](../../backend/modules/dat-ve/dbp-dat-cho.js) · [Giữ ghế](../../backend/modules/dat-ve/truy-van.js) · [Postman DC05–DC06](dat-cho.postman_collection.json)
+**Mục đích.**
+
+- Giữ từ 1 đến 5 ghế của một chuyến trong 10 phút: tạo một đặt chỗ `pending` và mỗi ghế một vé. Tất cả cùng thành công hoặc không có gì.
+- Hai người chọn cùng một ghế cùng lúc thì chỉ một người giữ được.
+
+**Tham số** (thân yêu cầu `POST /api/v1/dat-cho`, đã kiểm tra bằng zod):
+
+| Tham số                         | Kiểu      | Ràng buộc                                          |
+| ------------------------------- | --------- | -------------------------------------------------- |
+| `chuyenId`                      | integer   | Chuyến đang bán và chưa khởi hành                  |
+| `ghe`                           | mảng text | 1 đến 5 mã ghế, không trùng nhau, có trên sơ đồ xe |
+| `hoTen`, `soDienThoai`, `email` | text      | Thông tin liên hệ                                  |
+| `diemDonId`, `diemTraId`        | integer   | Điểm dừng của đúng chuyến đó                       |
+
+Giá vé lấy từ `chuyen.gia_ve`, không nhận từ phía gọi. API trả 201 kèm header `Location`.
+
+**Mã nguồn.** Bước khóa chuyến (`backend/modules/chuyen/truy-van.js`):
+
+```js
+async function khoaChuyen(client, id) {
+  const {
+    rows: [chuyen],
+  } = await client.query(`SELECT ${COT_CHUYEN} FROM chuyen c WHERE c.id = $1 FOR UPDATE`, [id]);
+  return chuyen ?? null;
+}
+```
+
+Phần chính của `giuGheTrongGiaoDich` (`backend/modules/dat-ve/truy-van.js`), chạy sau khi khóa chuyến và chuyển các vé quá 10 phút sang `expired`:
+
+```js
+const { rows: daChiem } = await client.query(
+  `SELECT ma_ghe FROM ve
+       WHERE chuyen_id = $1
+         AND ma_ghe = ANY($2::text[])
+         AND trang_thai IN ('pending', 'paid', 'checked_in')`,
+  [id, ghe],
+);
+
+if (daChiem.length > 0) {
+  throw new AppError(409, 'GHE_DA_DUOC_GIU', 'Một hoặc nhiều ghế đã được giữ hoặc bán.');
+}
+
+// ... sinh maDatCho
+
+const { rows: datChoRows } = await client.query(
+  `INSERT INTO dat_cho
+       (ma_dat_cho, chuyen_id, nguoi_dung_id,
+        tong_tien, trang_thai, giu_den)
+       VALUES
+       ($1, $2, $3, $4, 'pending',
+        NOW() + INTERVAL '10 minutes')
+       RETURNING id, giu_den`,
+  [maDatCho, id, userId, giaVe * ghe.length],
+);
+
+const datCho = datChoRows[0];
+
+for (const maGhe of ghe) {
+  await client.query(
+    `INSERT INTO ve
+         (dat_cho_id, chuyen_id, ma_ghe, gia, trang_thai)
+         VALUES ($1, $2, $3, $4, 'pending')`,
+    [datCho.id, id, maGhe, giaVe],
+  );
+}
+```
+
+Nếu chỉ mục duy nhất báo trùng, hàm đổi lỗi `23505` thành 409:
+
+```js
+if (err.code === '23505') {
+  throw new AppError(409, 'XUNG_DOT_DAT_CHO', 'Có xung đột đặt chỗ. Vui lòng thử lại.');
+}
+```
+
+Hàm `tao` trong `backend/modules/dat-ve/dbp-dat-cho.js` bọc bước giữ ghế và bước ghi thông tin liên hệ trong cùng một `db.giaoDich`. Ghi liên hệ lỗi thì đặt chỗ, vé và dòng lịch sử do trigger ghi đều bị hủy.
+
+**Hai lớp chống trùng ghế.**
+
+1. `SELECT ... FOR UPDATE` trên dòng `chuyen`: các yêu cầu giữ ghế của cùng một chuyến phải chạy lần lượt. Người đến sau chờ, rồi thấy ghế đã có người giữ.
+2. Chỉ mục duy nhất `ve_chuyen_ma_ghe_dang_hieu_luc_idx` trên (chuyen_id, ma_ghe), chỉ xét vé `pending`, `paid`, `checked_in`. Dù ứng dụng quên khóa hoặc quên kiểm tra, CSDL vẫn không nhận vé trùng. Vé đã hủy hoặc hết hạn không nằm trong chỉ mục nên ghế bán lại được.
+
+**Ví dụ chạy.** Hai phiên psql cùng nối vào một CSDL, cùng giữ ghế A01 của chuyến 40. Các khối lệnh nằm ở [chay-thu-muc-6-giu-ghe.sql](chay-thu-muc-6-giu-ghe.sql), kết quả ngày 18/12/2026:
+
+| Bước | Phiên | Lệnh                                              | Kết quả                                                        |
+| ---- | ----- | ------------------------------------------------- | -------------------------------------------------------------- |
+| A1   | A     | `BEGIN`, khóa chuyến, thêm đặt chỗ và vé          | Thành công, chưa `COMMIT`                                      |
+| B1   | B     | `BEGIN`, khóa cùng chuyến bằng `FOR UPDATE`       | Đứng chờ; `pg_stat_activity` ghi `wait_event_type` là `Lock`   |
+| A2   | A     | `COMMIT`                                          | Phiên B chạy tiếp ngay                                         |
+| B2   | B     | Tìm vé còn hiệu lực của ghế A01                   | 1 dòng, `pending`. API dừng ở đây và trả 409 `GHE_DA_DUOC_GIU` |
+| B3   | B     | Cố tình bỏ qua bước kiểm tra, thêm vé cho ghế A01 | Lỗi trùng khóa, phiên B `ROLLBACK`                             |
+
+Lỗi ở bước B3 và kết quả sau cùng, chỉ còn đặt chỗ của phiên A:
+
+```
+ERROR:  duplicate key value violates unique constraint "ve_chuyen_ma_ghe_dang_hieu_luc_idx"
+DETAIL:  Key (chuyen_id, ma_ghe)=(40, A01) already exists.
+
+ ma_dat_cho | ma_ghe | trang_thai
+ DEMOGHE1   | A01    | pending
+```
+
+Qua API, [kiểm thử DC05/DC06](../../tests/api-dat-cho.test.js#L90) gửi đồng thời hai yêu cầu giữ cùng một ghế từ hai phiên quản trị và nhận đúng một 201, một 409. Hai ca DC05, DC06 trong [bộ Postman](dat-cho.postman_collection.json) chạy lần lượt, chỉ minh họa phản hồi của API.
+
+**Lý do dùng giao dịch và ràng buộc ở CSDL.** Kiểm tra ghế trống chỉ ở ứng dụng là chưa đủ: hai yêu cầu có thể cùng thấy ghế trống trước khi yêu cầu nào kịp ghi. Website và API đều dùng chung hàm giữ ghế này và chung một CSDL, nên khóa dòng và chỉ mục duy nhất có tác dụng với cả hai.
 
 ### 6.4.2. Giao dịch thêm bến xe
 
