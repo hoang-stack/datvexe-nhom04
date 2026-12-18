@@ -146,20 +146,39 @@ ROLLBACK
               0
 ```
 
-Ca 2, sửa họ tên và ghi lại trạng thái cũ thì không sinh thêm lịch sử. Chạy trong giao dịch rồi `ROLLBACK`, với một đặt chỗ đang có 1 dòng lịch sử:
+Ca 2, sửa họ tên và ghi lại trạng thái cũ thì không sinh thêm lịch sử. Chạy cả khối dưới đây trên CSDL demo đã nạp dữ liệu mẫu. Khối tự tạo một đặt chỗ thử rồi hoàn tác toàn bộ:
 
 ```sql
+BEGIN;
+
+CREATE TEMP TABLE t ON COMMIT DROP AS
+WITH don_thu AS (
+  INSERT INTO dat_cho (ma_dat_cho, chuyen_id, ho_ten, trang_thai, giu_den)
+  SELECT 'DBP41002', id, 'Khach mau', 'pending', now() + interval '10 minutes'
+  FROM chuyen ORDER BY id LIMIT 1
+  RETURNING id
+)
+SELECT id FROM don_thu;
+
+SELECT count(*) AS lich_su_truoc FROM dat_cho_lich_su WHERE dat_cho_id = (SELECT id FROM t);
 UPDATE dat_cho SET ho_ten = 'Khach thu' WHERE id = (SELECT id FROM t);
 UPDATE dat_cho SET trang_thai = trang_thai WHERE id = (SELECT id FROM t);
 SELECT count(*) AS lich_su_sau FROM dat_cho_lich_su WHERE dat_cho_id = (SELECT id FROM t);
+
+ROLLBACK;
+SELECT count(*) AS so_don_con_lai FROM dat_cho WHERE ma_dat_cho = 'DBP41002';
 ```
 
 ```
+ lich_su_truoc
+             1
+
  lich_su_sau
            1
-```
 
-`t` là bảng tạm giữ id của đặt chỗ được chọn.
+ so_don_con_lai
+              0
+```
 
 **Lý do đặt ở CSDL.**
 

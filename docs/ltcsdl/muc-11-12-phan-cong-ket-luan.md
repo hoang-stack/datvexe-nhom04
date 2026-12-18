@@ -47,10 +47,12 @@ Cột Bảng chỉ tính 15 bảng trình bày trong báo cáo. Các bảng đư
 
 ## 12.5. Khai báo công cụ hỗ trợ
 
-| Thành viên           | Công cụ     | Dùng cho việc gì                                                                                                                        | Phần tự viết, tự kiểm tra                                           |
-| -------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Trần Văn Hoàng       | Codex       | Hỗ trợ rà DDL, triển khai API quản trị người dùng, lấy ví dụ phản hồi đặt chỗ và kiểm tra bản bàn giao.                                 |                                |
-| Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README                                          | Tự chạy thử, kiểm tra kết quả và giải thích mã. |
-| Nguyễn Ngọc Trúc Đào | Chờ xác nhận | Chờ Đào xác nhận phạm vi công cụ hỗ trợ. | Chờ Đào xác nhận phần tự thực hiện. |
-| Nguyễn Phú Thịnh     | ChatGPT | Rà lược đồ, hỗ trợ triển khai, viết kiểm thử, soạn Postman, tài liệu và PR. | Chờ Thịnh xác nhận phần tự thực hiện. |
-| Trần Quang Sơn       | Claude Code | Viết mã frontend; vẽ sơ đồ ER và sơ đồ kiến trúc; tạo từ điển dữ liệu; soạn nháp báo cáo mục 1–5, 7–12; bổ sung mã nguồn và ví dụ chạy cho 6.1, 6.2.1, 6.4.1; chạy và tổng hợp các bộ Postman | [điền]                                                              |
+| Thành viên           | Công cụ     | Dùng cho việc gì | Phần tự thực hiện hoặc kết quả kiểm thử đã ghi nhận |
+| -------------------- | ----------- | ---------------- | --------------------------------------------------- |
+| Trần Văn Hoàng       | Codex       | Hỗ trợ rà DDL, triển khai API quản trị người dùng, lấy ví dụ phản hồi đặt chỗ và kiểm tra bản bàn giao. Rà PR tài liệu, sửa và chạy lại ví dụ mục 6.2.1, kiểm tra gói nộp. | [PR #43](https://github.com/hoang-stack/datvexe-nhom04/pull/43) ghi nhận đối chiếu bản tích hợp và chạy bộ 7 API xác thực, người dùng bằng Newman, đạt 24/24 yêu cầu. |
+| Huỳnh Hoàn Phúc      | Claude      | Hỗ trợ viết mã và tài liệu phần bến xe: 5 API, trigger đồng bộ tỉnh, bộ Postman, mục 6, README. | Tự chạy thử, kiểm tra kết quả và giải thích mã. |
+| Nguyễn Ngọc Trúc Đào | Gemini      | Hỗ trợ API chuyến và báo cáo, truy vấn, kiểm thử, bộ Postman, ví dụ SQL và tài liệu mục 6. | Tự rà yêu cầu, chuẩn bị môi trường Docker và kiểm tra đầu ra, đối chiếu khoảng ngày có dữ liệu của hai view báo cáo. [PR #42](https://github.com/hoang-stack/datvexe-nhom04/pull/42), [PR #53](https://github.com/hoang-stack/datvexe-nhom04/pull/53). |
+| Nguyễn Phú Thịnh     | ChatGPT     | Rà lược đồ, hỗ trợ triển khai, viết kiểm thử, soạn Postman, tài liệu và PR. | [PR #44](https://github.com/hoang-stack/datvexe-nhom04/pull/44) ghi nhận kiểm tra hai hàm SQL, trigger lịch sử, rollback và bộ 10 ca API đặt chỗ với Newman. |
+| Trần Quang Sơn       | Claude Code | Hỗ trợ frontend, sơ đồ ER/EER và sơ đồ kiến trúc, từ điển dữ liệu, báo cáo mục 1–5 và 7–12, ví dụ chạy mục 6.1, 6.2.1, 6.4.1 và tổng hợp Postman. | [PR #50](https://github.com/hoang-stack/datvexe-nhom04/pull/50) ghi nhận chạy 5 bộ Postman trên CSDL mới, đạt 50/50 ca nghiệp vụ. [PR #55](https://github.com/hoang-stack/datvexe-nhom04/pull/55) đối chiếu dữ liệu mẫu với lược đồ 3NF đề xuất. |
+
+Các kết quả trích từ PR là bằng chứng kiểm thử trong bàn giao. Phần tự thực hiện được ghi riêng khi thành viên có khai báo cụ thể.
