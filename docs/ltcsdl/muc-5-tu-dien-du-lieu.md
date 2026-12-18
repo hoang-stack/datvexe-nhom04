@@ -1,6 +1,6 @@
 # Mục 5. Từ điển dữ liệu, ràng buộc và chỉ mục
 
-> Bản nháp ngày 15/12/2026, chờ chủ bảng soát. Tên cột, kiểu, ràng buộc và chỉ mục lấy thẳng từ CSDL đã chạy đến migration 600. Ý nghĩa cột lấy từ chú thích trong migration và mã nguồn nhánh `ltcsdl`.
+> Cập nhật ngày 18/12/2026. Tên cột, kiểu, ràng buộc và chỉ mục lấy thẳng từ CSDL đã chạy đến migration 600. Ý nghĩa cột lấy từ chú thích trong migration và mã nguồn nhánh `ltcsdl`.
 
 ## 5.1. Hệ quản trị CSDL và cách chọn kiểu dữ liệu
 

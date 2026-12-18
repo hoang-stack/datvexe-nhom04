@@ -1,4 +1,4 @@
-# Ghi chú sơ đồ ER/EER (bản nháp cho mục 3)
+# Mục 3. Thiết kế CSDL mức quan niệm
 
 Sơ đồ: [er.png](er.png), file chỉnh sửa: [er.drawio](er.drawio) (mở bằng https://app.diagrams.net).
 
@@ -46,9 +46,5 @@ Chuyên biệt hóa: NGƯỜI DÙNG chia thành KHÁCH HÀNG, NHÂN VIÊN, QUẢ
 - Bản số vẽ theo nghiệp vụ nên chặt hơn CSDL ở 3 chỗ: sơ đồ ghế có ít nhất 1 ghế, đặt chỗ có ít nhất 1 vé, đặt chỗ có ít nhất 1 dòng lịch sử (trigger ghi ngay khi tạo). CSDL không có ràng buộc buộc 3 điều này.
 
 Sơ đồ không vẽ `phien` và bốn bảng nội dung, vì chúng không có mối kết hợp nào với các thực thể khác (mục 2.5).
-
-## Cần nhóm xác nhận khi soát
-
-Cả nhóm: giữ bản số (1,n) theo nghiệp vụ ở 3 chỗ trên, hay đổi về (0,n) cho khớp CSDL?
 
 File `er.png` được xuất từ cùng bố cục với `er.drawio`. Sau khi sửa trong draw.io, xuất lại ảnh bằng File → Export as → PNG.

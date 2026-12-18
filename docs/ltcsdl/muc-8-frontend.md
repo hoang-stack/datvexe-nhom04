@@ -1,6 +1,6 @@
 # Mục 8. Frontend
 
-> Bản nháp ngày 15/12/2026, do Sơn soạn.
+> Cập nhật ngày 18/12/2026.
 
 Frontend nằm ở thư mục `frontend/`, viết bằng HTML và JavaScript thuần. Nó không truy cập CSDL và không dùng mã của website, mọi dữ liệu lấy qua API.
 
